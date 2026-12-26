@@ -6,6 +6,7 @@ import SearchField from "../components/SearchField/SearchField.jsx";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack } from "../hass/navigation.js";
 import { entityName, isVisible } from "../hass/selectors.js";
+import { otherEntity, otherPart } from "../hass/content.js";
 import { byRoom, roomIcon, roomOf } from "../hass/rooms.js";
 import { entityIcon, iconById } from "../icons/index.js";
 import { badgesOf, subtitleOf } from "../settings/header.js";
@@ -93,6 +94,22 @@ export function PickCondition({ tabId, groupId, tileId }) {
           updateTile(hass, tabId, groupId, tileId, (x) => ({ ...x, showIf: { entity: e.entity_id, state: e.state } }));
           goBack();
         }}
+      />
+    </SettingsScreen>
+  );
+}
+
+// Tick which other entities are in the text below the name of a tile. The entity of the tile itself is its own state.
+export function PickContent({ tabId, groupId, tileId }) {
+  const { hass } = useHass();
+  const tile = tabsFrom(useSettings().values).find((t) => t.id === tabId)?.groups.find((g) => g.id === groupId)?.tiles.find((x) => x.id === tileId);
+  const partOf = (id) => (id === tile.entity ? "state" : otherPart(id));
+  const content = tile?.content ?? ["state"];
+  return (
+    <SettingsScreen title="Andere entiteit" subtitle="In de tekst onder de naam" backTo={settingsPath(tabId, groupId, tileId)} exists={Boolean(tile?.entity)}>
+      <EntityList
+        selected={content.map((part) => (part === "state" ? tile?.entity : otherEntity(part))).filter(Boolean)}
+        onPick={(e, on) => updateTile(hass, tabId, groupId, tileId, (x) => ({ ...x, content: on ? content.filter((y) => y !== partOf(e.entity_id)) : [...content, partOf(e.entity_id)] }))}
       />
     </SettingsScreen>
   );

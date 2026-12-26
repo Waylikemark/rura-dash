@@ -2,6 +2,11 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.20.0 (26 december 2026)
+
+### Nieuw
+- In de tekst onder de naam van een tegel kun je ook de waarde van een andere entiteit tonen, zoals het stroomverbruik bij een schakelaar (#55).
+
 ## 1.19.2 (26 december 2026)
 
 ### Gewijzigd

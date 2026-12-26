@@ -171,7 +171,8 @@ function SizePanel({ hass, tile, e, ids, update }) {
 }
 
 // Name, text below it, color and icon.
-function LookPanel({ hass, tile, e, update, set }) {
+function LookPanel({ hass, tile, e, ids, update, set }) {
+  const navigate = useNavigate();
   const kind = kindOfTile(tile);
   const content = tile.content;
   const setContent = (list) => update(({ content: _removed, ...x }) => (list ? { ...x, content: list } : x));
@@ -183,8 +184,8 @@ function LookPanel({ hass, tile, e, update, set }) {
         <FieldRow icon={TextAa} label="Naam" value={tile.name ?? ""} placeholder={tileName(hass, { ...tile, name: "" })} onChange={(t) => set("name", t)} />
       </Section>
       {e && (
-        <Section title="Tekst onder de naam" note={content?.length ? "Sleep aan het greepje voor de volgorde. Meldt het apparaat iets even niet, dan blijft het weg." : undefined}>
-          <ContentChoice e={e} content={content} label="Tekst onder de naam" none="Geen" onChange={setContent} />
+        <Section title="Tekst onder de naam" note={content?.length ? "Sleep aan het greepje voor de volgorde. Meldt het apparaat iets even niet, dan blijft het weg. Bij een andere entiteit staat er dan een streepje." : undefined}>
+          <ContentChoice e={e} content={content} label="Tekst onder de naam" none="Geen" onChange={setContent} onOther={() => navigate(settingsPath(ids.tabId, ids.groupId, ids.tileId, "content"))} />
         </Section>
       )}
       {ownColor && (

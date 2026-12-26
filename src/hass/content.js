@@ -1,6 +1,6 @@
 // The text below the name of a tile: the state by default, or what you choose (like "state content" in HA).
-// Parts: "state", "changed", "updated", "area" or "attr:<attribute>".
-import { formatNumber, brightnessPct, isUnavailable, statusText, domainOf } from "./selectors.js";
+// Parts: "state", "changed", "updated", "area", "attr:<attribute>", or "entity:<id>": the state of another entity, such as the power sensor of a plug.
+import { formatNumber, brightnessPct, entityName, isUnavailable, isVisible, statusText, domainOf } from "./selectors.js";
 
 const SKIP = /^(friendly_name|icon|entity_picture.*|supported_.*|device_class|state_class|unit_of_measurement|attribution|options|assumed_state|editable|id|restored|(min|max)_.*|(min|max|step|mode|color_mode)|target_temp_step|.*_(modes|list|xy|unit)|xy_color|hs_color|rgb.*_color|access_token|entity_id)$/;
 const NAMES = {
@@ -42,15 +42,39 @@ export function contentOptions(hass, e) {
   ].filter(Boolean);
 }
 
+const OTHER = "entity:";
+export const otherPart = (entityId) => OTHER + entityId;
+export const otherEntity = (part) => (part.startsWith(OTHER) ? part.slice(OTHER.length) : null);
+
+// Measurements of the same device that are not in the list yet: most likely what you are looking for.
+export function sameDevice(hass, e, content) {
+  const device = hass.entities?.[e.entity_id]?.device_id;
+  if (!device) return [];
+  return Object.values(hass.states)
+    .filter((x) => x.entity_id !== e.entity_id && hass.entities[x.entity_id]?.device_id === device && ["sensor", "binary_sensor"].includes(domainOf(x.entity_id)) && isVisible(hass, x.entity_id))
+    .map((x) => ({ id: otherPart(x.entity_id), label: entityName(x) }))
+    .filter((o) => !content?.includes(o.id))
+    .sort((a, b) => a.label.localeCompare(b.label, "nl"));
+}
+
 // What you chose, in your order, and what is left to choose. Something you chose that the device does not report right now stays in the list,
 // otherwise you could not move or remove it.
 export function contentChoice(hass, e, content) {
   const options = contentOptions(hass, e);
-  const find = (id) => options.find((o) => o.id === id) ?? { id, label: { changed: "Laatst veranderd", updated: "Laatst bijgewerkt", area: "Ruimte" }[id] ?? NAMES[id.replace("attr:", "")] ?? id.replace("attr:", "").replaceAll("_", " ") };
+  const other = (id) => otherEntity(id) && { id, label: hass.states?.[otherEntity(id)] ? entityName(hass.states[otherEntity(id)]) : otherEntity(id) };
+  const find = (id) => other(id) || options.find((o) => o.id === id) || { id, label: { changed: "Laatst veranderd", updated: "Laatst bijgewerkt", area: "Ruimte" }[id] ?? NAMES[id.replace("attr:", "")] ?? id.replace("attr:", "").replaceAll("_", " ") };
   return { chosen: (content ?? []).map(find), rest: options.filter((o) => !content?.includes(o.id)) };
 }
 
+// Another entity always keeps its place: a dash if it reports nothing, so it never looks as if the text is about the device itself.
+function otherText(hass, id, now) {
+  const x = hass.states?.[id];
+  if (!x || isUnavailable(x) || x.state === "unknown") return "–";
+  return attempt(() => statusText(hass, x, now)) ?? "–";
+}
+
 function partText(hass, e, id, now) {
+  if (otherEntity(id)) return otherText(hass, otherEntity(id), now);
   if (id === "state") return statusText(hass, e, now);
   if (id === "changed") return ago(e.last_changed, now);
   if (id === "updated") return ago(e.last_updated, now);
