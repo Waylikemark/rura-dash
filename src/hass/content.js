@@ -1,12 +1,13 @@
 // The text below the name of a tile: the state by default, or what you choose (like "state content" in HA).
 // Parts: "state", "changed", "updated", "area", "attr:<attribute>", or "entity:<id>": the state of another entity, such as the power sensor of a plug.
 import { formatNumber, brightnessPct, entityName, isUnavailable, isVisible, statusText, domainOf } from "./selectors.js";
+import { DIRECTIONS, OSCILLATING, isFan, presetText, speedText } from "./fans.js";
 
-const SKIP = /^(friendly_name|icon|entity_picture.*|supported_.*|device_class|state_class|unit_of_measurement|attribution|options|assumed_state|editable|id|restored|(min|max)_.*|(min|max|step|mode|color_mode)|target_temp_step|.*_(modes|list|xy|unit)|xy_color|hs_color|rgb.*_color|access_token|entity_id)$/;
+const SKIP = /^(friendly_name|icon|entity_picture.*|supported_.*|device_class|state_class|unit_of_measurement|attribution|options|assumed_state|editable|id|restored|(min|max)_.*|(min|max|step|mode|color_mode)|target_temp_step|percentage_step|.*_(modes|list|xy|unit)|xy_color|hs_color|rgb.*_color|access_token|entity_id)$/;
 const NAMES = {
   brightness: "Helderheid", color_temp_kelvin: "Kleurtemperatuur", current_position: "Positie", current_temperature: "Gemeten temperatuur",
   temperature: "Ingestelde temperatuur", humidity: "Vochtigheid", hvac_action: "Wat hij doet", battery_level: "Batterij", volume_level: "Volume",
-  media_title: "Titel", media_artist: "Artiest", source: "Bron", app_name: "App", effect: "Effect", last_triggered: "Laatst uitgevoerd",
+  media_title: "Titel", media_artist: "Artiest", source: "Bron", app_name: "App", effect: "Effect", percentage: "Snelheid", preset_mode: "Programma", oscillating: "Zwenken", direction: "Draairichting", last_triggered: "Laatst uitgevoerd",
 };
 
 const attempt = (fn) => {
@@ -66,6 +67,11 @@ export function contentChoice(hass, e, content) {
   return { chosen: (content ?? []).map(find), rest: options.filter((o) => !content?.includes(o.id)) };
 }
 
+const FAN_TEXT = {
+  percentage: (hass, e, v) => speedText(e, v), preset_mode: presetText,
+  oscillating: (hass, e, v) => OSCILLATING.find((o) => o.value === v)?.label ?? null, direction: (hass, e, v) => DIRECTIONS.find((d) => d.value === v)?.label ?? v,
+};
+
 // Another entity always keeps its place: a dash if it reports nothing, so it never looks as if the text is about the device itself.
 function otherText(hass, id, now) {
   const x = hass.states?.[id];
@@ -83,6 +89,7 @@ function partText(hass, e, id, now) {
   const v = e.attributes[k];
   if (v == null || v === "") return null; // if the device does not report this right now, we leave it out
   if (k === "last_triggered") return ago(v, now);
+  if (isFan(e) && FAN_TEXT[k]) return FAN_TEXT[k](hass, e, v);
   const translated = attempt(() => hass.formatEntityAttributeValue?.(e, k));
   if (translated) return translated;
   if (k === "brightness") return `${brightnessPct(e)}%`;
@@ -105,6 +112,7 @@ const FIRST = {
   cover: ["current_position", "current_tilt_position"],
   media_player: ["media_title", "media_artist", "app_name", "source", "volume_level"],
   vacuum: ["battery_level", "status"],
+  fan: ["percentage", "preset_mode", "oscillating", "direction"],
   automation: ["last_triggered", "mode"],
   script: ["last_triggered"],
 };

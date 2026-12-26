@@ -189,6 +189,15 @@ Staat de gemelde waarde niet in de lijst, dan toont de knop hem toch, zonder vin
 
 Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont het detailblad twee knoppen, Aan en Uit, in plaats van een schakelaar (`Detail/OnOffButtons.jsx`).
 
+### Ventilatoren
+
+`hass/fans.js`, `controls/FanSpeed/` en `Detail/FanControls.jsx`. Alleen wat `supported_features` meldt, is te bedienen: snelheid, programma (`preset_mode`), zwenken en draairichting.
+
+- Home Assistant meldt de snelheid als percentage. `percentage_step` geeft aan hoeveel snelheden er echt zijn. Twee of drie snelheden heten Laag, Midden en Hoog, tot tien heten ze Stand 1, 2, 3, en daarboven staat er een percentage. Een ventilator met één snelheid heeft alleen aan en uit.
+- Een snelheid wordt naar beneden afgerond verstuurd (33, 66, 100), zoals Home Assistant doet. Met 34% kiest een ventilator met drie snelheden al de tweede.
+- In een tegel zijn het knoppen tot vijf snelheden, en in een smalle tegel tot drie. Anders is het een schuif. In het detailblad is het altijd een schuif, die stopt op de echte snelheden.
+- Meldt een ventilator niet hoe hard hij draait, bijvoorbeeld op een programma, dan is de schuif leeg en staat alleen het programma er.
+
 ### Thermostaten
 
 - De kleur en tekst volgen `hvac_action` (`thermostatNow()`): oranje bij verwarmen, blauw bij koelen, neutraal in rust. De modus is daarvoor niet geschikt, want die staat vaak altijd op `heat`.

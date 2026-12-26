@@ -9,6 +9,7 @@
 // or when it takes too long. Nothing needs to be rolled back: the real state was there all along.
 
 import { appOf } from "./appletv.js";
+import { fanSpeed, speedIndex } from "./fans.js";
 import { isPlayerOn, sameColor } from "./selectors.js";
 
 const domainOf = (id) => id.split(".")[0];
@@ -36,11 +37,15 @@ const REACHED = {
     Math.abs((e.attributes.current_position ?? NaN) - w) <= 1 && e.state !== "opening" && e.state !== "closing",
   volume: (e, w) => Math.abs((e.attributes.volume_level ?? -1) * 100 - w) <= 1.5,
   value: (e, w) => Number(e.state) === w,
+  speed: (e, w) => (w <= 0 ? e.state === "off" : e.state === "on" && fanSpeed(e) != null && speedIndex(e, fanSpeed(e)) === speedIndex(e, w)),
+  preset: (e, w) => e.attributes.preset_mode === w,
+  oscillating: (e, w) => e.attributes.oscillating === w,
+  direction: (e, w) => e.attributes.direction === w,
   playing: (e, w) => (e.state === "playing") === w,
 };
 
 // States that exclude each other: a new brightness replaces a pending "on/off", and vice versa.
-const REPLACES = { on: ["brightness"], brightness: ["on"], position: ["mode"], mode: ["position"], color: ["kelvin"], kelvin: ["color"] };
+const REPLACES = { on: ["brightness", "speed", "preset"], speed: ["on", "preset"], preset: ["on", "speed"], brightness: ["on"], position: ["mode"], mode: ["position"], color: ["kelvin"], kelvin: ["color"] };
 
 let requests = {}; // entity_id -> { kind: { value, until, begin } }
 let version = 0;

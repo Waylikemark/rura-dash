@@ -1,5 +1,6 @@
 // Helpers that turn Home Assistant data into what the dashboard shows.
 import { isStreamer, streamerStatus } from "./appletv.js";
+import { fanText } from "./fans.js";
 
 const numberFormat = (n) => new Intl.NumberFormat("nl-NL", { minimumFractionDigits: n, maximumFractionDigits: n });
 
@@ -157,6 +158,7 @@ export function statusText(hass, e, now = new Date()) {
   if (e.state === "unknown") return "Onbekend";
   if (domain === "media_player" && isStreamer(hass, e)) { const text = streamerStatus(e); if (text) return text; }
   if (domain === "light" && isOn(e) && a.brightness != null) return `${brightnessPct(e)}%`;
+  if (domain === "fan" && isOn(e)) return fanText(hass, e) ?? "Aan";
   if (domain === "cover") {
     const p = a.current_position;
     return `${STATE_TEXT[e.state] ?? e.state}${p > 0 && p < 100 ? ` · ${Math.round(p)}%` : ""}`;

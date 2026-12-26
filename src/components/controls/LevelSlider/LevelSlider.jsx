@@ -19,6 +19,7 @@ export default function LevelSlider({
   min = 0,
   max = 100,
   step = 1,
+  keyStep = step * 5, // for the arrow keys
   orientation = "horizontal",
   mode = "fill",
   label,
@@ -84,7 +85,7 @@ export default function LevelSlider({
     const delta = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key];
     if (!delta || disabled) return;
     ev.preventDefault();
-    const next = snap((requested ?? shown) + delta * step * 5);
+    const next = snap((requested ?? shown) + delta * keyStep);
     onChange?.(next);
   };
 
