@@ -1,11 +1,11 @@
 // All icons come from Phosphor Icons (MIT license, free to use): https://phosphoricons.com
 // "regular" for off/inactive, "fill" for on/active (like iOS).
 import {
-  Armchair, Baby, Barbell, Bathtub, Bed, Bell, BookOpen, Broom, Car, Clock, Cloud, CloudFog, CloudLightning, CloudRain,
-  CloudSnow, CloudSun, CookingPot, Couch, Desk, Door, Drop, Fan, Fire, Fish, FlagCheckered, ForkKnife, GameController, Garage, Gauge,
-  HardDrives, House, Lightning, Lock, MapTrifold, MoonStars, MusicNotes, Pause, Plant, Play, Plug, Power,
-  Robot, Rows, SpeakerHifi, Sparkle, SquaresFour, Stairs, Stop, Sun, Television, Thermometer, Toilet, Trash, TreeEvergreen,
-  User, WashingMachine, Wind,
+  Armchair, Article, Baby, Barbell, Bathtub, Bed, Bell, BookOpen, Broom, CalendarDots, Car, ChartLine, Clock, Cloud, CloudFog, CloudLightning, CloudRain,
+  CloudSnow, CloudSun, CookingPot, Couch, Desk, Door, Drop, Fan, Fire, Fish, FlagCheckered, ForkKnife, GameController, Garage, Gauge, GearSix,
+  HardDrives, House, Lightning, ListBullets, ListChecks, Lock, MapTrifold, MoonStars, MusicNotes, Pause, Plant, Play, Plug, Power,
+  Robot, Rows, SpeakerHifi, Sparkle, ShieldCheck, SquaresFour, Stairs, Storefront, Stop, Sun, Television, Thermometer, Toilet, Trash, TreeEvergreen,
+  User, WashingMachine, Wind, Wrench,
 } from "@phosphor-icons/react";
 import { Helmet, RaceCar } from "./race.jsx";
 import { Awning, Curtain, Gate, WindowPane } from "./covers.jsx";
@@ -57,6 +57,13 @@ const DEVICE_CLASS = {
 // Lamps get an icon that matches their name (floor lamp, table lamp, LED strip…).
 export const entityIcon = (entityId, e, selected, name, coverType) =>
   BY_ID.get(selected) ?? (entityId.startsWith("cover.") ? COVER_ICON[coverKindOf(e, coverType)] : null) ?? (entityId.startsWith("light.") ? lampIcon(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) : null) ?? (entityId.startsWith("media_player.") && STREAMER_NAME.test(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) ? Streamer : null) ?? DEVICE_CLASS[e?.attributes.device_class] ?? DOMAIN[entityId.split(".")[0]] ?? Gauge;
+
+// Icon for a page of Home Assistant, by its address. Its own icons are not from Phosphor, so these are the closest ones.
+const PAGE = {
+  home: House, lovelace: SquaresFour, light: Bulb, climate: Thermometer, security: ShieldCheck, energy: Lightning, maintenance: Wrench, map: MapTrifold,
+  logbook: ListBullets, history: ChartLine, calendar: CalendarDots, todo: ListChecks, "media-browser": Play, config: GearSix, profile: User, marketplace: Storefront,
+};
+export const pageIcon = (path) => (Object.hasOwn(PAGE, path ?? "") ? PAGE[path] : Article);
 
 const WEATHER = {
   "clear-night": MoonStars, cloudy: Cloud, fog: CloudFog, hail: CloudSnow, lightning: CloudLightning,

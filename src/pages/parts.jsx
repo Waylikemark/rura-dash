@@ -1,3 +1,4 @@
+import { COLOR_NAMES, TAB_COLORS } from "../components/Background/Background.jsx";
 import { useEffect, useState } from "react";
 import { CaretLeft, Trash, Warning } from "@phosphor-icons/react";
 import Glass from "../components/Glass/Glass.jsx";
@@ -65,6 +66,18 @@ export function IconPicker({ selected, automatic: Auto, onChange }) {
       {Auto && button(null, "Automatisch", Auto)}
       {ICONS.map((i) => button(i.id, i.label, i.icon))}
     </Glass>
+  );
+}
+
+// Colored circles; "A" = automatic (nothing chosen).
+export function ColorPicker({ value, onChange }) {
+  return (
+    <div className="settings-colors" role="radiogroup" aria-label="Kleur">
+      <button type="button" role="radio" aria-checked={!value} aria-label="Automatisch" className="is-auto" style={{ "--color": "var(--gray)" }} onClick={() => onChange(undefined)}>A</button>
+      {TAB_COLORS.map((k) => (
+        <button key={k} type="button" role="radio" aria-label={COLOR_NAMES[k]} aria-checked={value === k} style={{ "--color": `var(--${k})` }} onClick={() => onChange(k)} />
+      ))}
+    </div>
   );
 }
 

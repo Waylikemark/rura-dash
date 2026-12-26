@@ -15,6 +15,7 @@ function sanitizeTile(x) {
   if (hasId(x) && Array.isArray(x.members)) return { ...x, members: x.members.filter(isTile) };
   if (hasId(x) && typeof x.heading === "string") return { id: x.id, heading: x.heading, ...(x.sub === true && { sub: true }) };
   if (hasId(x) && typeof x.f1 === "string") return x; // a block with F1 data, see f1/blocks.js
+  if (hasId(x) && typeof x.link === "string") return x; // a shortcut, see links.js
   return isTile(x) ? x : null;
 }
 

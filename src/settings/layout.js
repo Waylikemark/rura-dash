@@ -2,6 +2,7 @@
 // and applies to all devices right away.
 import { save, settings } from "./store.js";
 import { DEFAULT_TABS } from "./defaultLayout.js";
+import { isLink, targetOf } from "./links.js";
 
 export const tabsFrom = (values) => values.tabs ?? DEFAULT_TABS;
 export const currentTabs = () => tabsFrom(settings());
@@ -55,6 +56,13 @@ export const isF1 = (x) => typeof x?.f1 === "string";
 export function addF1(hass, tabId, groupId, options) {
   const id = newId();
   updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, ...options }] }));
+  return id;
+}
+
+// A shortcut to a tab or a page of Home Assistant, still without a destination (links.js).
+export function addLink(hass, tabId, groupId) {
+  const id = newId();
+  updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, link: "" }] }));
   return id;
 }
 
@@ -116,11 +124,12 @@ export const removeTile = (hass, tabId, groupId, tileId) =>
 export const addTile = (hass, tabId, groupId, entity, options = {}) =>
   updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id: newId(), entity, ...options }] }));
 // Bundle: several devices in one card.
-export const tileEntities = (tile) => (isHeading(tile) || isF1(tile) ? [] : (tile.members ?? [tile]).map((x) => x.entity));
+export const tileEntities = (tile) => (isHeading(tile) || isF1(tile) || isLink(tile) ? [] : (tile.members ?? [tile]).map((x) => x.entity));
 // Never fails, whatever the entity contains: the settings have to open to be able to remove a broken tile.
 export function tileName(hass, tile) {
   if (tile.name) return tile.name;
   if (tile.members) return "Gegroepeerde kaart";
+  if (isLink(tile)) return targetOf(hass, currentTabs(), tile.link).name;
   try {
     return String(hass.states[tile.entity]?.attributes.friendly_name || tile.entity);
   } catch {

@@ -10,6 +10,8 @@ import { sizeOf } from "./size.js";
 import { controlLayout } from "./controls.js";
 import { useTileActions } from "./tapActions.js";
 import Control from "./Control.jsx";
+import LinkTile from "./LinkTile.jsx";
+import { isLink } from "../../settings/links.js";
 import { domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
 import { isStreamer } from "../../hass/appletv.js";
 import { setPower, playPause, moveCover, sendVacuum, toggle, execute } from "../../hass/actions.js";
@@ -25,7 +27,7 @@ function EmptyTile({ tile, status }) {
   return (
     <div className={`tile is-bare is-unavailable ${sizeClasses(sizeOf(tile))}`}>
       <span className="tile-in">
-        <TileText icon={entityIcon(tile.entity ?? "group.x", null, tile.icon)} name={tile.name || tile.entity || "Gegroepeerde kaart"} status={status} />
+        <TileText icon={entityIcon(tile.entity ?? "group.x", null, tile.icon)} name={tile.name || tile.entity || (isLink(tile) ? "Snelkoppeling" : "Gegroepeerde kaart")} status={status} />
       </span>
     </div>
   );
@@ -35,7 +37,7 @@ function EmptyTile({ tile, status }) {
 export default function Tile({ tile }) {
   const { hass } = useHass();
   return (
-    <Guard name={tile.entity} watch={[tile, hass.states[tile.entity]]} fallback={<EmptyTile tile={tile} status={PROBLEM} />}>
+    <Guard name={tile.entity ?? tile.id} watch={[tile, hass.states[tile.entity]]} fallback={<EmptyTile tile={tile} status={PROBLEM} />}>
       <TileOf tile={tile} />
     </Guard>
   );
@@ -47,6 +49,7 @@ function TileOf({ tile }) {
   const { hass } = useHass();
   const size = sizeOf(tile);
   if (tile.members) return <Bundle tile={tile} size={size} />;
+  if (isLink(tile)) return <LinkTile tile={tile} />;
   const e = hass.states[tile.entity];
   if (!e) return <EmptyTile tile={tile} status="Niet gevonden" />;
   const props = { e, tile, label: tile.name || entityName(e) };

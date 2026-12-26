@@ -114,7 +114,7 @@ Onder de titel staan een ondertitel (datum, weer of waarden) en badges (personen
 ### Groepen en titels
 
 - Een groep is op een breed scherm een eigen kolom. "Samenvoegen met de groep erboven" (`mergeWithPrevious`) zet hem in dezelfde kolom, met zijn naam als titel. "Eigen groep maken" (`splitAtHeading`) draait dat terug.
-- Tussen de tegels kan een titel staan: `{ id, heading, sub? }`. Code die door `group.tiles` loopt, moet dus rekening houden met items zonder `entity`.
+- Tussen de tegels kan een titel staan: `{ id, heading, sub? }`. Code die door `group.tiles` loopt, moet rekening houden met items zonder `entity`: titels, F1-blokken en snelkoppelingen.
 - `sectionsOf` verdeelt een groep in stukken. Een titel zonder tekst of zonder zichtbare tegels eronder wordt niet getoond.
 
 ## Tegels
@@ -149,6 +149,15 @@ Een tegel is een entiteit met opties. Het soort volgt uit het domein (`kindOf` i
 ### Gegroepeerde kaart
 
 Een tegel met `members` bedient meerdere apparaten samen en klapt uit om ze apart te bedienen (`components/Bundle/`). "Alles dicht" staat er alleen als dat voor elk apparaat geldt. Anders telt de kaart: "2 dicht · 1 onbekend". Beweegt er een, dan staat er "Gaat open" of "Gaat dicht".
+
+### Snelkoppeling
+
+Een tegel die ergens naartoe gaat in plaats van een apparaat te tonen: `{ id, link, … }` (`settings/links.js`, `Tile/LinkTile.jsx`, `pages/SettingsLinkPage.jsx`). Hij heeft geen `entity`.
+
+- `link` is `tab:<id>`, `page:<pad>` of leeg als er nog niets is gekozen. De pagina's komen uit `hass.panels`, met de vertaalde naam.
+- Naam en icoon volgen de bestemming, tenzij je ze zelf kiest. Home Assistant gebruikt andere iconen dan wij, dus `pageIcon` kiest het best passende.
+- Bestaat de bestemming niet meer, dan staat dat in de tegel en is hij niet aan te tikken. Een pagina die alleen voor beheerders is, geeft Home Assistant niet door aan andere accounts; daar staat "Pagina niet beschikbaar".
+- Bij Aanraken van een gewone tegel is een tabblad bewust geen keuze meer. Een oude keuze (`actions.tap = "tab:<id>"`) blijft werken.
 
 ### Grafiek in een tegel
 
