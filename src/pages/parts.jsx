@@ -4,14 +4,16 @@ import { CaretLeft, Trash, Warning } from "@phosphor-icons/react";
 import Glass from "../components/Glass/Glass.jsx";
 import GlassButton from "../components/GlassButton/GlassButton.jsx";
 import Page from "../components/Page/Page.jsx";
+import ListGroup from "../components/ListGroup/ListGroup.jsx";
 import Section from "../components/Section/Section.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
 import Stepper from "../components/controls/Stepper/Stepper.jsx";
 import { COLUMNS, MAX_ROWS, sizeOf } from "../components/Tile/size.js";
 import TextField from "../components/controls/TextField/TextField.jsx";
 import { useHass } from "../hass/HassContext.jsx";
-import { useGoBack } from "../hass/navigation.js";
-import { ICONS } from "../icons/index.js";
+import { useGoBack, useNavigate } from "../hass/navigation.js";
+import { iconName } from "../icons/catalog.js";
+import { iconById } from "../icons/index.js";
 import { useSettings } from "../settings/store.js";
 
 // Shared building blocks of the settings screens.
@@ -54,19 +56,11 @@ export const FieldRow = ({ icon, tone = "blue", label, value, placeholder, onCha
   </Glass>
 );
 
-// Grid of icons. automatic: icon when nothing is chosen (shown first, as the automatic option).
-export function IconPicker({ selected, automatic: Auto, onChange }) {
-  const button = (id, label, Icon) => (
-    <button key={id ?? "auto"} type="button" role="radio" aria-checked={(selected ?? null) === id} aria-label={label} title={label} onClick={() => onChange(id ?? undefined)}>
-      <Icon size={22} weight="fill" />
-    </button>
-  );
-  return (
-    <Glass className="settings-icons" role="radiogroup" aria-label="Icoon">
-      {Auto && button(null, "Automatisch", Auto)}
-      {ICONS.map((i) => button(i.id, i.label, i.icon))}
-    </Glass>
-  );
+// The chosen icon; tapping it opens the page with all icons (IconPage.jsx). automatic: the icon when nothing is chosen.
+export function IconRow({ selected, automatic, to }) {
+  const navigate = useNavigate();
+  const icon = iconById(selected) ?? automatic ?? iconById("squares");
+  return <ListGroup rows={[{ icon, tone: "blue", label: "Icoon", value: iconName(iconById(selected) && selected) ?? "Automatisch", onClick: () => navigate(to) }]} />;
 }
 
 // Colored circles; "A" = automatic (nothing chosen).

@@ -12,7 +12,7 @@ import { entityIcon } from "../icons/index.js";
 import { badgesOf, showsName, subtitleOf } from "../settings/header.js";
 import { setBadges, setSubtitle, tabsFrom } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
-import { DangerButton, FieldRow, IconPicker, SettingsScreen, settingsPath } from "./parts.jsx";
+import { DangerButton, FieldRow, IconRow, SettingsScreen, settingsPath } from "./parts.jsx";
 
 // Gear › a tab › subtitle and badges › one entity: name, what it shows, icon. The same choices as for a tile.
 export default function SettingsHeaderItemPage({ tabId, kind, itemId }) {
@@ -62,7 +62,7 @@ export default function SettingsHeaderItemPage({ tabId, kind, itemId }) {
             </Section>
           )}
           <Section title="Icoon">
-            <IconPicker selected={item.icon} automatic={entityIcon(item.entity, e, undefined, item.name)} onChange={(id) => set("icon", id)} />
+            <IconRow selected={item.icon} automatic={entityIcon(item.entity, e, undefined, item.name)} to={settingsPath(tabId, "header", kind, itemId, "icon")} />
           </Section>
           <Section note="Het apparaat zelf blijft gewoon in Home Assistant bestaan.">
             <DangerButton

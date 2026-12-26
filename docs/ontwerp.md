@@ -347,9 +347,14 @@ Dit probleem is in Chromium niet na te bootsen, dus de tests tonen niet aan dat 
 
 ### Iconen
 
-- De meeste iconen komen van Phosphor. Eigen tekeningen staan in `src/icons`: lampen, zonwering, streamingkastjes, racen en gebouwen in Roermond.
-- Lampen en streamingkastjes krijgen automatisch een icoon op basis van hun naam. De gebouwen kies je alleen zelf. Combinaties van drie of vier gebouwen zijn op 22 px niet herkenbaar en zitten er daarom niet in.
-- We gebruiken geen logo's van merken, zoals dat van F1 of Apple. De set Custom Brand Icons heeft een licentie die commercieel gebruik verbiedt en is niet overgenomen.
+Een icoon kies je op een eigen pagina (`pages/IconPage.jsx`): suggesties, groepen die één voor één openklappen, en zoeken. Op de instelpagina's staat alleen het gekozen icoon (`IconRow`).
+
+- **Vaste iconen** (`icons/index.js`) zitten in het dashboard: een deel van Phosphor en onze eigen tekeningen van lampen, zonwering, huishoudelijke apparaten, streamingkastjes, racen en gebouwen in Roermond.
+- **De rest van Phosphor** heeft een id met `ph:` ervoor en staat in een los bestand (`rura-dash-icons-<code>.js`, 0,3 MB gecomprimeerd). Dat laadt alleen als een dashboard zo'n icoon gebruikt of als je de iconenpagina opent. De gebruikte iconen blijven op het apparaat bewaard (`rura-dash-icons` in de browser), zodat ze daarna meteen in beeld zijn. Tot een icoon geladen is, blijft de plek leeg.
+- **Groepen en Nederlandse namen** staan in `icons/catalog.js`. Wat daar niet in staat, vind je alleen via zoeken, op de Engelse naam. Een id wordt in de indeling bewaard: wijzig hem nooit.
+- **Suggesties** (`icons/search.js`) kijken eerst naar de naam van het apparaat en dan naar het soort.
+- Lampen, zonwering en streamingkastjes krijgen automatisch een passend icoon. De gebouwen kies je alleen zelf. Combinaties van drie of vier gebouwen zijn op 22 px niet herkenbaar en zitten er daarom niet in.
+- Merklogo's komen alleen uit Phosphor (MIT). We tekenen zelf geen logo's na en nemen ze niet over uit andere sets, zoals Custom Brand Icons, waarvan de licentie commercieel gebruik verbiedt. Automatisch kiest het dashboard nooit een logo.
 
 ## Integratie
 

@@ -3,12 +3,14 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import iconData from "./scripts/icon-data.js";
 
 // Builds these files into dist/. scripts/package.sh puts them in the folder www of the integration:
 //   rura-dash.js                small loader (the file the integration registers)
 //   rura-dash-app-<version>.js  the dashboard itself
 //   rura-dash-version.txt       version number of the dashboard
 //   rura-dash-pdf-<code>.js     for showing pdfs, only loaded when needed (vite.pdf.config.js, built just before this)
+//   rura-dash-icons-<code>.js   every icon of Phosphor, only loaded when needed (vite.icons.config.js)
 //   rura-dash-files.txt         names of such extra files, only used while building
 //
 // Why a loader? Home Assistant lets browsers and the app keep files for 31 days.
@@ -46,7 +48,8 @@ await import(new URL("rura-dash-app-" + version + ".js", folder).href);
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
-const pdfFile = existsSync("dist/rura-dash-files.txt") ? readFileSync("dist/rura-dash-files.txt", "utf8").trim() : "";
+const extraFiles = existsSync("dist/rura-dash-files.txt") ? readFileSync("dist/rura-dash-files.txt", "utf8").split("\n") : [];
+const extraFile = (part) => JSON.stringify(extraFiles.find((name) => name.includes(`-${part}-`)) ?? "");
 
 function loader() {
   return {
@@ -65,10 +68,10 @@ function loader() {
 }
 
 export default defineConfig({
-  plugins: [react(), loader()],
-  define: { __VERSION__: JSON.stringify(pkg.version), __PDF_FILE__: JSON.stringify(pdfFile), "process.env.NODE_ENV": JSON.stringify("production") },
+  plugins: [react(), iconData(), loader()],
+  define: { __VERSION__: JSON.stringify(pkg.version), __PDF_FILE__: extraFile("pdf"), __ICONS_FILE__: extraFile("icons"), "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
-    emptyOutDir: false, // the pdf file is already there; that build starts with an empty folder
+    emptyOutDir: false, // the pdf and icon files are already there
     lib: {
       entry: "src/panel.jsx",
       formats: ["es"],

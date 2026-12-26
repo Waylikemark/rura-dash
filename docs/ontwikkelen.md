@@ -62,6 +62,7 @@ Maak `local/mockHome.js` met dezelfde exports als `src/dev/demoHome.js`. De map 
 | `rura-dash-version.txt` | Het versienummer van het dashboard |
 | `rura-dash-app-<versie>-<code>.js` | Het dashboard |
 | `rura-dash-pdf-<code>.js` | pdf.js, wordt pas geladen als je een pdf opent |
+| `rura-dash-icons-<code>.js` | Alle iconen van Phosphor, wordt pas geladen als er een nodig is |
 
 Browsers bewaren bestanden van Home Assistant tot 31 dagen. Daarom vraagt de lader bij elk openen het versiebestand op, en laadt hij het dashboard dat daarbij hoort. Een update van alleen het dashboard is zo zichtbaar zonder herstart. Gebruik een bestandsnaam nooit opnieuw voor andere inhoud.
 

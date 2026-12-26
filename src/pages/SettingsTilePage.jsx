@@ -27,7 +27,7 @@ import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
 import { isLink } from "../settings/links.js";
 import { useSettings } from "../settings/store.js";
-import { ColorPicker, SizeFields, DangerButton, IconPicker, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
+import { ColorPicker, SizeFields, DangerButton, IconRow, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
 
 // If the options of a tile cannot be shown, you can still remove it.
 export default function SettingsTilePage(props) {
@@ -208,9 +208,7 @@ function LookPanel({ hass, tile, e, ids, update, set }) {
         {e && isFan(e) && isFanIcon(entityIcon(tile.entity, e, tile.icon)) && (
           <ListGroup rows={[{ icon: Fan, tone: "teal", label: "Draaien als hij aan is", value: <Switch checked={!tile.noSpin} label="Draaien als hij aan is" onChange={(on) => set("noSpin", !on)} /> }]} />
         )}
-        <IconPicker
-          selected={tile.icon} automatic={entityIcon(tile.entity ?? tile.members[0]?.entity ?? "", e, undefined, tileName(hass, tile), tile.coverType)} onChange={(id) => set("icon", id)}
-        />
+        <IconRow selected={tile.icon} automatic={entityIcon(tile.entity ?? tile.members[0]?.entity ?? "", e, undefined, tileName(hass, tile), tile.coverType)} to={settingsPath(ids.tabId, ids.groupId, ids.tileId, "icon")} />
       </Section>
     </>
   );
