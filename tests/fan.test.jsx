@@ -81,6 +81,10 @@ describe("only facts", () => {
   });
 });
 
+it("names the usual presets in Dutch", () => {
+  expect(statusText({}, fan("on", { ...UNIT, preset_mode: "low", percentage: 8 }))).toBe("Laag · 8%");
+});
+
 describe("in a tile", () => {
   it("offers only what the fan can do", () => {
     expect(possibleControls(fan("on", THREE))).toEqual(["speed", "direction"]);

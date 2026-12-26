@@ -34,7 +34,7 @@ export function speedText(e, pct) {
   return NAMED[count]?.[index - 1] ?? `Stand ${index}`;
 }
 
-const PRESETS = { on: "Aan", auto: "Automatisch", smart: "Slim", sleep: "Slaap", night: "Nacht", eco: "Eco", boost: "Boost", normal: "Normaal", quiet: "Stil", silent: "Stil", breeze: "Bries", nature: "Natuurlijk", manual: "Handmatig" };
+const PRESETS = { on: "Aan", low: "Laag", medium: "Midden", high: "Hoog", auto: "Automatisch", smart: "Slim", sleep: "Slaap", night: "Nacht", eco: "Eco", boost: "Boost", normal: "Normaal", quiet: "Stil", silent: "Stil", breeze: "Bries", nature: "Natuurlijk", manual: "Handmatig" };
 // Home Assistant knows the translation of some integrations; otherwise it gives the name back as it is.
 export function presetText(hass, e, preset) {
   let text = null;

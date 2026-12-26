@@ -42,7 +42,11 @@
 @keyframes fan-spin { to { transform: rotate(360deg); } }
 
 /* Color only when something is really on. */
-.tile.is-on { background: var(--tile-on-bg); color: var(--tile-on-label); }
+/* On is white in dark mode too, so what is in the tile gets the colors of light mode there (tokens.css). */
+.tile.is-on {
+  background: var(--tile-on-bg); color: var(--tile-on-label);
+  --label: rgba(0, 0, 0, 0.88); --label-2: rgba(60, 60, 67, 0.72); --label-3: rgba(60, 60, 67, 0.32); --pressed: rgba(0, 0, 0, 0.08); --segment-thumb: #fff; --teal: #30b0c7;
+}
 .tile.is-on .tile-icon { background: var(--color); color: #fff; }
 .tile.is-on .tile-status { color: rgba(0, 0, 0, 0.58); }
 .tile.is-active .tile-icon { background: var(--color); color: #fff; }
