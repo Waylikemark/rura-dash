@@ -37,27 +37,15 @@
 .settings button.list-row:disabled { cursor: default; }
 .settings button.list-row:disabled:active { background: none; }
 
-/* Picking an icon */
-.settings-icons {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 8px;
-  padding: 12px;
-  border-radius: var(--radius-l);
-}
-.settings-icons button {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--pressed);
-  color: var(--label-2);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-.settings-icons button:active { transform: scale(0.92); }
-.settings-icons button[aria-checked="true"] { background: var(--blue); color: #fff; }
+/* Picking an icon (IconPage.jsx): a round button with its name below it. */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px 4px; padding: 14px 8px; }
+.icon-grid button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--label); cursor: pointer; }
+.icon-grid button > span { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--pressed); transition: background-color 0.2s ease, transform 0.2s ease; }
+.icon-grid button:active > span { transform: scale(0.92); }
+.icon-grid button[aria-checked="true"] > span { background: var(--blue); color: #fff; }
+.icon-grid button:focus-visible { outline: none; }
+.icon-grid button:focus-visible > span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.icon-grid small { max-width: 100%; padding: 0 2px; font-size: 11px; line-height: 1.2; color: var(--label-2); text-align: center; overflow-wrap: anywhere; }
 
 
 .settings-colors { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px; }

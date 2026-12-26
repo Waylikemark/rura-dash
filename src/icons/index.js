@@ -7,15 +7,17 @@ import {
   Robot, Rows, SpeakerHifi, Sparkle, ShieldCheck, SquaresFour, Stairs, Storefront, Stop, Sun, Television, Thermometer, Toilet, Trash, TreeEvergreen,
   User, WashingMachine, Wind, Wrench,
 } from "@phosphor-icons/react";
+import { Airco, Barbecue, Dishwasher, Dryer, Fridge, Hood, Microwave, Radiator, VacuumCleaner } from "./appliances.jsx";
 import { Helmet, RaceCar } from "./race.jsx";
 import { Awning, Curtain, Gate, WindowPane } from "./covers.jsx";
 import { Streamer } from "./media.jsx";
 import { Cathedral, Cuypershuis, Munsterkerk, Skyline, TownHall } from "./roermond.jsx";
+import { libraryIcon } from "./library.jsx";
 import { coverKindOf } from "../hass/covers.js";
 import { STREAMER_NAME } from "../hass/appletv.js";
 import { PendantLamp, LedStrip, Bulb, CeilingLamp, RingLamp, Spot, TableLamp, FloorLamp, lampIcon } from "./lamps.jsx";
 
-// Icons to choose from for a tab or tile. The id is stored: do not change it.
+// Icons that are always there, for a tab or tile (which group they are in: catalog.js). The id is stored: do not change it.
 export const ICONS = [
   ["house", "Huis", House], ["couch", "Bank", Couch], ["armchair", "Stoel", Armchair], ["tv", "Tv", Television],
   ["kitchen", "Keuken", CookingPot], ["food", "Eten", ForkKnife], ["bed", "Bed", Bed], ["baby", "Baby", Baby],
@@ -34,11 +36,14 @@ export const ICONS = [
   ["cuypershuis", "Cuypershuis", Cuypershuis], ["town-hall", "Stadhuis", TownHall], ["music", "Muziek", MusicNotes],
   ["speaker", "Speaker", SpeakerHifi], ["streamer", "Streamer", Streamer], ["person", "Persoon", User], ["server", "Server", HardDrives],
   ["play", "Start", Play], ["pause", "Pauze", Pause], ["stop", "Stop", Stop], ["power", "Aan/uit", Power],
+  ["dishwasher", "Vaatwasser", Dishwasher], ["dryer", "Droger", Dryer], ["fridge", "Koelkast", Fridge], ["microwave", "Magnetron", Microwave], ["airco", "Airco", Airco],
+  ["radiator", "Radiator", Radiator], ["vacuum-cleaner", "Stofzuiger", VacuumCleaner], ["hood", "Afzuigkap", Hood], ["barbecue", "Barbecue", Barbecue],
   ["star", "Scène", Sparkle], ["squares", "Overig", SquaresFour],
 ].map(([id, label, icon]) => ({ id, label, icon }));
 
 const BY_ID = new Map(ICONS.map((i) => [i.id, i.icon]));
-export const iconById = (id) => BY_ID.get(id);
+// "ph:<name>" is an icon of the big set, see library.jsx.
+export const iconById = (id) => BY_ID.get(id) ?? (id?.startsWith("ph:") ? libraryIcon(id.slice(3)) : undefined);
 
 const DOMAIN = {
   switch: Plug, fan: Fan, cover: Rows, media_player: MusicNotes, climate: Thermometer, vacuum: Robot,
@@ -56,7 +61,7 @@ const DEVICE_CLASS = {
 // Icon for an entity: your own choice, otherwise based on the type of device.
 // Lamps get an icon that matches their name (floor lamp, table lamp, LED strip…).
 export const entityIcon = (entityId, e, selected, name, coverType) =>
-  BY_ID.get(selected) ?? (entityId.startsWith("cover.") ? COVER_ICON[coverKindOf(e, coverType)] : null) ?? (entityId.startsWith("light.") ? lampIcon(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) : null) ?? (entityId.startsWith("media_player.") && STREAMER_NAME.test(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) ? Streamer : null) ?? DEVICE_CLASS[e?.attributes.device_class] ?? DOMAIN[entityId.split(".")[0]] ?? Gauge;
+  iconById(selected) ?? (entityId.startsWith("cover.") ? COVER_ICON[coverKindOf(e, coverType)] : null) ?? (entityId.startsWith("light.") ? lampIcon(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) : null) ?? (entityId.startsWith("media_player.") && STREAMER_NAME.test(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) ? Streamer : null) ?? DEVICE_CLASS[e?.attributes.device_class] ?? DOMAIN[entityId.split(".")[0]] ?? Gauge;
 
 // Icon for a page of Home Assistant, by its address. Its own icons are not from Phosphor, so these are the closest ones.
 const PAGE = {

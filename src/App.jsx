@@ -2,6 +2,7 @@ import { useLayoutEffect } from "react";
 import { IconContext } from "@phosphor-icons/react";
 import { navigateTo, useGoBack, useRoute } from "./hass/navigation.js";
 import TabsPage from "./pages/TabsPage.jsx";
+import { HeaderIconPage, TabIconPage, TileIconPage } from "./pages/IconPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import SettingsAppearancePage from "./pages/SettingsAppearancePage.jsx";
 import SettingsBackupPage from "./pages/SettingsBackupPage.jsx";
@@ -34,6 +35,7 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 //   /settings/views                         views (a layout per screen) and who sees which
 //   /settings/views/<id>                    one view: name, look at it, copy, remove
 //   /settings/<tab>                         tab: name, icon, groups
+//   /settings/<tab>/icon                    icon of the tab
 //   /settings/<tab>/header                  subtitle and badges of the tab
 //   /settings/<tab>/header/subtitle         pick entities for the subtitle (or /badges)
 //   /settings/<tab>/header/subtitle/<item>  one entity there: name, text, icon, remove
@@ -41,18 +43,22 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 //   /settings/<tab>/<group>/new             add something: a device, a title, a block
 //   /settings/<tab>/<group>/new/<entity>    how should this device look?
 //   /settings/<tab>/<group>/<tile>          tile: name, icon, options
+//   /settings/<tab>/<group>/<tile>/icon     its icon (also under .../header/subtitle/<item>/icon)
 //   /settings/<tab>/<group>/<tile>/condition pick a condition
 //   /settings/<tab>/<group>/<tile>/content  pick other entities for the text below the name
 //   /settings/<tab>/<group>/<tile>/members  pick the cards of a bundle
-function choosePage([first, tab, group, tile, sub]) {
+function choosePage([first, tab, group, tile, sub, last]) {
   if (first !== "settings") return <TabsPage />;
   const ids = { tabId: tab, groupId: group, tileId: tile };
   if (tab === "appearance") return <SettingsAppearancePage />;
   if (tab === "backup") return <SettingsBackupPage />;
   if (tab === "views") return group ? <SettingsViewPage viewId={group} /> : <SettingsViewsPage />;
+  if (group === "icon" && !tile) return <TabIconPage tabId={tab} />;
+  if (group === "header" && last === "icon") return <HeaderIconPage tabId={tab} kind={tile} itemId={sub} />;
   if (group === "header" && sub) return <SettingsHeaderItemPage tabId={tab} kind={tile} itemId={sub} />;
   if (group === "header") return tile ? <PickHeader tabId={tab} kind={tile} /> : <SettingsHeaderPage tabId={tab} />;
   if (tile === "new") return sub ? <PickLook {...ids} entityId={sub} /> : <AddPage {...ids} />;
+  if (sub === "icon") return <TileIconPage {...ids} />;
   if (sub === "content") return <PickContent {...ids} />;
   if (sub === "members") return <PickMembers {...ids} />;
   if (sub) return <PickCondition {...ids} />;

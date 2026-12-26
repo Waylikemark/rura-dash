@@ -9,7 +9,7 @@ import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { badgesOf, greets, subtitleOf } from "../settings/header.js";
 import { NEW_TAB, addGroup, inOrder, isHeading, tabsFrom, removeTab, updateTab } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
-import { DangerButton, IconPicker, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
+import { DangerButton, IconRow, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
 
 // Gear › a tab: name, icon and groups.
 export default function SettingsTabPage({ tabId }) {
@@ -64,7 +64,7 @@ export default function SettingsTabPage({ tabId }) {
           </Section>
           <Section title="Naam en icoon">
             <FieldRow icon={TextAa} label="Naam" value={tab.name === NEW_TAB ? "" : tab.name} placeholder={NEW_TAB} onChange={(t) => t && update({ name: t })} />
-            <IconPicker selected={tab.icon} onChange={(icon) => update({ icon })} />
+            <IconRow selected={tab.icon} to={settingsPath(tabId, "icon")} />
           </Section>
           {values.appearance.background === "tab" && (
             <Section title="Kleur van de achtergrond">

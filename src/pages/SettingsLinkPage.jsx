@@ -11,7 +11,7 @@ import { tabsFrom, updateTile, withOption } from "../settings/layout.js";
 import { pagesOf, targetOf } from "../settings/links.js";
 import { useSettings } from "../settings/store.js";
 import { MorePanel } from "./SettingsTilePage.jsx";
-import { ColorPicker, FieldRow, IconPicker, RowIcon, SettingsScreen, SizeFields, settingsPath } from "./parts.jsx";
+import { ColorPicker, FieldRow, IconRow, RowIcon, SettingsScreen, SizeFields, settingsPath } from "./parts.jsx";
 
 const PARTS = [{ value: "target", label: "Bestemming" }, { value: "size", label: "Formaat" }, { value: "look", label: "Uiterlijk" }, { value: "more", label: "Meer" }];
 
@@ -66,7 +66,7 @@ export default function SettingsLinkPage({ tile, ids }) {
             <FieldRow icon={TextAa} label="Naam" value={tile.name ?? ""} placeholder={target.name} onChange={(t) => set("name", t)} />
           </Section>
           <Section title="Kleur van het icoon"><ColorPicker value={tile.color} onChange={(c) => set("color", c)} /></Section>
-          <Section title="Icoon"><IconPicker selected={tile.icon} automatic={target.icon} onChange={(id) => set("icon", id)} /></Section>
+          <Section title="Icoon"><IconRow selected={tile.icon} automatic={target.icon} to={settingsPath(ids.tabId, ids.groupId, ids.tileId, "icon")} /></Section>
         </>
       )}
       {part === "more" && <MorePanel hass={hass} tile={tile} tabs={tabs} ids={ids} set={set} />}

@@ -2,6 +2,15 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.22.0 (26 december 2026)
+
+### Nieuw
+- Ruim 400 iconen in groepen met Nederlandse namen, en nog eens zo'n 1100 via zoeken op de Engelse naam (#58).
+- Eigen iconen voor onder meer vaatwasser, koelkast, droger, magnetron, airco en radiator (#58).
+
+### Gewijzigd
+- Een icoon kies je op een eigen pagina, met zoeken en iconen die bij het apparaat passen bovenaan (#58).
+
 ## 1.21.1 (26 december 2026)
 
 ### Opgelost
