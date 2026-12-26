@@ -36,6 +36,11 @@
 .tile-name { font-size: 15px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .tile-status { font-size: 13px; line-height: 1.25; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* A fan that is on (can be turned off per tile). Not for who prefers less motion, see base.css. */
+.tile.is-spinning .tile-icon svg { animation: fan-spin 4s linear infinite; }
+.tile.is-spinning.is-reversed .tile-icon svg { animation-direction: reverse; }
+@keyframes fan-spin { to { transform: rotate(360deg); } }
+
 /* Color only when something is really on. */
 .tile.is-on { background: var(--tile-on-bg); color: var(--tile-on-label); }
 .tile.is-on .tile-icon { background: var(--color); color: #fff; }

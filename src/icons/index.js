@@ -65,6 +65,9 @@ const PAGE = {
 };
 export const pageIcon = (path) => (Object.hasOwn(PAGE, path ?? "") ? PAGE[path] : Article);
 
+// A fan icon can turn while the fan is on; any other icon would look odd doing that.
+export const isFanIcon = (icon) => icon === Fan;
+
 const WEATHER = {
   "clear-night": MoonStars, cloudy: Cloud, fog: CloudFog, hail: CloudSnow, lightning: CloudLightning,
   "lightning-rainy": CloudLightning, partlycloudy: CloudSun, pouring: CloudRain, rainy: CloudRain, snowy: CloudSnow,

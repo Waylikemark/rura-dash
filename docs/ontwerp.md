@@ -197,6 +197,7 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Een snelheid wordt naar beneden afgerond verstuurd (33, 66, 100), zoals Home Assistant doet. Met 34% kiest een ventilator met drie snelheden al de tweede.
 - In een tegel zijn het knoppen tot vijf snelheden, en in een smalle tegel tot drie. Anders is het een schuif. In het detailblad is het altijd een schuif, die stopt op de echte snelheden.
 - Meldt een ventilator niet hoe hard hij draait, bijvoorbeeld op een programma, dan is de schuif leeg en staat alleen het programma er.
+- Het icoon in de tegel draait zolang Home Assistant "aan" meldt, andersom als de draairichting achteruit is. De snelheid van het draaien zegt niets. Per tegel uit te zetten (`noSpin`), en alleen met het ventilatoricoon. Wie op zijn apparaat minder beweging heeft ingesteld, ziet het niet draaien.
 
 ### Thermostaten
 

@@ -108,3 +108,17 @@ it("translates the details", () => {
   expect(contentText({}, e, ["attr:percentage", "attr:direction", "attr:oscillating"], "x")).toBe("Laag · Achteruit · Zwenkt");
   expect(detailRows({}, e).slice(0, 3)).toEqual([["Snelheid", "Laag"], ["Zwenken", "Zwenkt"], ["Draairichting", "Achteruit"]]);
 });
+
+describe("the turning icon", () => {
+  const tile = (e, more) => show(e, <Tile tile={{ id: "t", entity: "fan.a", ...more }} />);
+  it("turns only while the fan is reported on, and can be turned off", () => {
+    expect(tile(fan("on"))).toContain("is-spinning");
+    for (const state of ["off", "unknown", "unavailable"]) expect(tile(fan(state))).not.toContain("is-spinning");
+    expect(tile(fan("on"), { noSpin: true })).not.toContain("is-spinning");
+  });
+  it("turns the other way in reverse, and never with another icon", () => {
+    expect(tile(fan("on", { direction: "forward" }))).not.toContain("is-reversed");
+    expect(tile(fan("on", { direction: "reverse" }))).toContain("is-reversed");
+    expect(tile(fan("on"), { icon: "house" })).not.toContain("is-spinning");
+  });
+});
