@@ -6,7 +6,7 @@ import SortableList from "../components/SortableList/SortableList.jsx";
 import SizePicker from "../components/SizePicker/SizePicker.jsx";
 import { kindOfTile } from "../components/Tile/size.js";
 import { CONTROLS, GRAPH_HOURS, canInline, chooseControls, graphHoursOf, possibleControls, setInline, visibleControls } from "../components/Tile/controls.js";
-import { GESTURES, TOGGLE_TEXT, actionsOf, powerDefault } from "../components/Tile/tapActions.js";
+import { GESTURES, TOGGLE_TEXT, actionsOf, gestureChoices, powerDefault } from "../components/Tile/tapActions.js";
 import TextField from "../components/controls/TextField/TextField.jsx";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
@@ -239,9 +239,6 @@ function TouchPanel({ tile, e, tabs, values, update, set }) {
     ({ toggle: TOGGLE_TEXT[kind], power: "Aan of uit", detail: "Bediening openen", ha: "Home Assistant-venster", none: "Niets" })[action] ?? `Naar ${tabs.find((t) => `tab:${t.id}` === action)?.name ?? "tabblad"}`;
   const canPower = kind === "media" && e && mediaCan(e).power; // a media player that can be switched on and off
   const defaults = powerDefault(hass, e);
-  const choices = [TOGGLE_TEXT[kind] && "toggle", canPower && "power", "detail", "ha", "none"].filter(Boolean);
-  // Going to a tab is what a shortcut is for (settings/links.js). A tile that got it before 1.19.0 keeps it until something else is chosen.
-  const choicesFor = (gesture) => (tile.actions?.[gesture]?.startsWith("tab:") ? [...choices, tile.actions[gesture]] : choices);
   const setAction = (gesture, action) =>
     update(({ actions, ...x }) => {
       const next = withOption(actions ?? {}, gesture, action ?? undefined);
@@ -253,17 +250,13 @@ function TouchPanel({ tile, e, tabs, values, update, set }) {
       <Section title="Aanraken" note="Bediening openen: het blad met alles wat dit apparaat kan, zoals helderheid en kleur.">
         <ListGroup
           rows={GESTURES.map(([gesture, label]) => {
-            const { [gesture]: _removed, ...rest } = tile.actions ?? {};
-            const fallback = actionsOf({ ...tile, actions: rest }, defaults)[gesture];
+            const { value, actions } = gestureChoices(tile, gesture, { power: defaults, canPower });
             return {
               label,
               value: (
                 <Select
-                  label={label} value={tile.actions?.[gesture] ?? null} onChange={(action) => setAction(gesture, action)}
-                  options={[
-                    { value: null, label: actionName(fallback) },
-                    ...choicesFor(gesture).map((k) => ({ value: k, label: k === fallback ? `${actionName(k)} (altijd)` : actionName(k) })),
-                  ]}
+                  label={label} value={value} onChange={(action) => setAction(gesture, action)}
+                  options={actions.map((action, i) => ({ value: i ? action : null, label: actionName(action) }))}
                 />
               ),
             };

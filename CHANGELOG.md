@@ -2,6 +2,11 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.19.1 (26 december 2026)
+
+### Gewijzigd
+- Bij Aanraken staat de standaardkeuze nog maar één keer in de lijst. De keuze met "(altijd)" is weg (#53).
+
 ## 1.19.0 (26 december 2026)
 
 ### Nieuw

@@ -40,6 +40,16 @@ export function actionsOf(tile, power = false) {
   };
 }
 
+// The list for one gesture in the settings: { value, actions }. actions[0] is the default (stored as nothing), then everything else that is possible.
+// A choice that is the same as the default counts as the default. Going to a tab is what a shortcut is for (settings/links.js): only a tile
+// that got it before 1.19.0 still has it, until something else is chosen.
+export function gestureChoices(tile, gesture, { power = false, canPower = false } = {}) {
+  const { [gesture]: own, ...rest } = tile.actions ?? {};
+  const fallback = actionsOf({ ...tile, actions: rest }, power)[gesture];
+  const possible = [TOGGLE_TEXT[kindOfTile(tile)] && "toggle", canPower && "power", "detail", "ha", "none", own?.startsWith("tab:") && own].filter(Boolean);
+  return { value: own === fallback ? null : own ?? null, actions: [fallback, ...possible.filter((a) => a !== fallback)] };
+}
+
 export function openInHA(element, entityId) {
   element?.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
 }
