@@ -48,12 +48,23 @@ De indeling bestaat uit tabbladen, groepen en tegels: `tabs › groups › tiles
 | `settings/defaultLayout.js` | De lege beginindeling |
 | `settings/layout.js` | De indeling wijzigen |
 | `settings/store.js` | Laden en opslaan in Home Assistant |
-| `settings/backup.js` | Alles als tekst bewaren en terugzetten |
+| `settings/backup.js` | Alles als tekst, en terugzetten |
+| `settings/backups.js` | De back-ups in Home Assistant |
 
 - **De opslag heeft de oude naam van het project**: `calm_dashboard` in Home Assistant, `calm-dashboard-settings` en `calm-dashboard-map` in de browser. Wijzig die namen nooit, anders is ieders indeling weg.
 - Opslaan kan pas als de indeling van Home Assistant binnen is (`loaded`, bewaakt in `saveAll`). Anders kan een lege of oude kopie de echte indeling overschrijven. Mislukt het laden, dan volgt elke 10 seconden een nieuwe poging.
 - Tests die iets opslaan, roepen eerst `loadSettings()` aan (`tests/loaded.js`).
 - Een nieuw tabblad heet "Nieuw" (`NEW_TAB`). Het naamveld toont dat als voorbeeldtekst. Een nieuwe groep heeft geen naam en dus geen kopje.
+
+### Back-ups
+
+De back-ups staan in Home Assistant onder een eigen sleutel, `rura_dash_backups`. De indeling zelf gaat naar elk scherm; de back-ups alleen naar de back-uppagina's. Ook deze naam wijzigen we nooit.
+
+- Er zijn drie soorten (`kind`): `self` (zelf bewaard), `day` (voor de eerste wijziging van een dag) en `restore` (voor het terugzetten). Van de laatste twee samen blijven er 10 staan (`trim`). Wat je zelf bewaart, blijft tot je het verwijdert.
+- De dagelijkse back-up hangt aan `saveAll` (`beforeChange`) en loopt op de achtergrond. Mislukt hij, dan gaat de wijziging gewoon door en probeert de volgende het opnieuw. Is er niets veranderd sinds de nieuwste back-up, dan komt er geen bij.
+- Terugzetten bewaart eerst wat er staat. Lukt dat niet, dan verandert er niets.
+- Samen mogen ze 3 MB zijn, omdat Home Assistant bij een bericht van 4 MB de verbinding verbreekt.
+- De tekst is alleen nog bedoeld om een indeling naar een ander Home Assistant te brengen. Kopiëren gaat via `hass/copy.js`, omdat een browser op een http-adres geen toegang tot het klembord geeft.
 
 ## Weergaven en startpagina
 

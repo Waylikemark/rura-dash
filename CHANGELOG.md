@@ -2,6 +2,16 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.25.0 (27 december 2026)
+
+### Nieuw
+- Back-ups van je indeling staan nu in Home Assistant zelf. Je bewaart ze met één tik en zet ze ook zo terug (#61).
+- Voor je eerste wijziging van een dag wordt je indeling vanzelf bewaard. De laatste 10 automatische back-ups blijven staan (#61).
+- Voor het terugzetten wordt eerst bewaard wat er staat, zodat je altijd terug kunt (#61).
+
+### Gewijzigd
+- De indeling als tekst kopiëren en plakken is alleen nog nodig voor een ander Home Assistant (#61).
+
 ## 1.24.0 (27 december 2026)
 
 ### Nieuw

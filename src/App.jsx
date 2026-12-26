@@ -5,7 +5,7 @@ import TabsPage from "./pages/TabsPage.jsx";
 import { HeaderIconPage, TabIconPage, TileIconPage } from "./pages/IconPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import SettingsAppearancePage from "./pages/SettingsAppearancePage.jsx";
-import SettingsBackupPage from "./pages/SettingsBackupPage.jsx";
+import SettingsBackupPage, { BackupPage, PasteBackupPage } from "./pages/SettingsBackupPage.jsx";
 import SettingsViewsPage from "./pages/SettingsViewsPage.jsx";
 import SettingsViewPage from "./pages/SettingsViewPage.jsx";
 import SettingsTabPage from "./pages/SettingsTabPage.jsx";
@@ -31,7 +31,9 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 //   /tab/<id>                               another tab
 //   /settings                               the gear
 //   /settings/appearance                    light/dark, background, tab bar
-//   /settings/backup                        keep or restore the layout
+//   /settings/backup                        keep the layout, and the copies there are
+//   /settings/backup/<id>                   one copy: put it back or remove it
+//   /settings/backup/paste                  a layout as text, from another Home Assistant
 //   /settings/views                         views (a layout per screen) and who sees which
 //   /settings/views/<id>                    one view: name, look at it, copy, remove
 //   /settings/<tab>                         tab: name, icon, groups
@@ -51,7 +53,7 @@ function choosePage([first, tab, group, tile, sub, last]) {
   if (first !== "settings") return <TabsPage />;
   const ids = { tabId: tab, groupId: group, tileId: tile };
   if (tab === "appearance") return <SettingsAppearancePage />;
-  if (tab === "backup") return <SettingsBackupPage />;
+  if (tab === "backup") return !group ? <SettingsBackupPage /> : group === "paste" ? <PasteBackupPage /> : <BackupPage backupId={group} />;
   if (tab === "views") return group ? <SettingsViewPage viewId={group} /> : <SettingsViewsPage />;
   if (group === "icon" && !tile) return <TabIconPage tabId={tab} />;
   if (group === "header" && last === "icon") return <HeaderIconPage tabId={tab} kind={tile} itemId={sub} />;
