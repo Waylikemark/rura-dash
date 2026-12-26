@@ -118,8 +118,9 @@ export function thermostatNow(e) {
 // ---- Alarm: only if the sensor really reports it now ----
 const ALARM = ["smoke", "gas", "moisture", "carbon_monoxide", "safety", "problem"];
 export const isAlarmSensor = (e) => domainOf(e.entity_id) === "binary_sensor" && ALARM.includes(e.attributes.device_class);
-export const isAlarm = (e) =>
-  isOn(e) && isAlarmSensor(e);
+export const isAlarm = (e) => isOn(e) && isAlarmSensor(e);
+// Danger is red. "problem" can be anything, such as an empty ink cartridge: that is a warning, in orange.
+export const alarmColor = (e) => (e.attributes.device_class === "problem" ? "orange" : "red");
 
 // ---- Status text ----
 const STATE_TEXT = {

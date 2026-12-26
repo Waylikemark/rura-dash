@@ -50,12 +50,12 @@
 .tile.is-on .tile-icon { background: var(--color); color: #fff; }
 .tile.is-on .tile-status { color: rgba(0, 0, 0, 0.58); }
 .tile.is-active .tile-icon { background: var(--color); color: #fff; }
-/* An alarm glows red the way a lamp glows in its own color; same look as the bar above the tab bar (AlarmBar.css). */
+/* An alarm glows (red, or orange for a warning: --alarm) the way a lamp glows in its own color; same look as the bar above the tab bar (AlarmBar.css). */
 .tile.is-alarm {
-  background-image: linear-gradient(120deg, color-mix(in srgb, var(--red) 34%, transparent), color-mix(in srgb, var(--red) 12%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 55%, transparent), 0 8px 24px -10px color-mix(in srgb, var(--red) 70%, transparent);
+  background-image: linear-gradient(120deg, color-mix(in srgb, var(--alarm) 34%, transparent), color-mix(in srgb, var(--alarm) 12%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alarm) 55%, transparent), 0 8px 24px -10px color-mix(in srgb, var(--alarm) 70%, transparent);
 }
-.tile.is-alarm .tile-icon { background: var(--red); color: #fff; box-shadow: 0 0 16px color-mix(in srgb, var(--red) 70%, transparent); }
+.tile.is-alarm .tile-icon { background: var(--alarm); color: #fff; box-shadow: 0 0 16px color-mix(in srgb, var(--alarm) 70%, transparent); }
 .tile.is-alarm .tile-status { color: var(--label); font-weight: 600; }
 .tile.is-done .tile-icon { background: var(--green); color: #fff; }
 .tile.is-error .tile-icon { background: var(--red); color: #fff; }

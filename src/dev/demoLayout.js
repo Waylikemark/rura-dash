@@ -110,6 +110,7 @@ export const DEMO_TABS = [
         id: "dryer", name: "Droger",
         tiles: [t("switch.demo_droger_power", "Droger", { icon: "wind" }), t("sensor.demo_droger_program_finish_time", "Klaar")],
       },
+      { id: "printer", name: "Printer", tiles: [t("binary_sensor.demo_printer_problem", "Printer")] },
     ],
   },
   {

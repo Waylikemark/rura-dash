@@ -44,8 +44,8 @@ export default function SettingsPage() {
 
       <Section>
         <ListGroup rows={[
-          { icon: Browsers, tone: "teal", label: "Weergaven", value: several ? `${all.views.length} weergaves` : "Eén per scherm", onClick: () => navigate(settingsPath("views")) },
-          { icon: PaintBrush, tone: "indigo", label: "Weergave", value: "Achtergrond, tabbalk", onClick: () => navigate(settingsPath("appearance")) },
+          { icon: Browsers, tone: "teal", label: "Weergaven", value: several ? `${all.views.length} weergaven` : "Eén per scherm", onClick: () => navigate(settingsPath("views")) },
+          { icon: PaintBrush, tone: "indigo", label: "Uiterlijk", value: "Achtergrond, tabbalk", onClick: () => navigate(settingsPath("appearance")) },
           { icon: ClipboardText, tone: "gray", label: "Back-up", value: "Bewaren, terugzetten", onClick: () => navigate(settingsPath("backup")) },
         ]} />
       </Section>
@@ -60,7 +60,7 @@ export default function SettingsPage() {
         />
       </Section>
 
-      <Section note="Wijzigingen worden meteen in Home Assistant bewaard. Herstellen gooit de indeling van deze weergave weg; je begint dan met één leeg tabblad. Andere weergaves blijven.">
+      <Section note="Wijzigingen worden meteen in Home Assistant bewaard. Herstellen gooit de indeling van deze weergave weg; je begint dan met één leeg tabblad. Andere weergaven blijven.">
         <DangerButton icon={ArrowCounterClockwise} label="Startindeling herstellen" confirmLabel="Tik nogmaals om alles te herstellen" onClick={() => resetSettings(hass)} />
       </Section>
     </SettingsScreen>

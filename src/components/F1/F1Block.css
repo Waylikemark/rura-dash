@@ -13,7 +13,7 @@
 .f1-name small { display: block; font-size: 12px; font-weight: 400; color: var(--label-2); }
 .f1-session > :not(.f1-name) { color: var(--label-2); font-size: 14px; white-space: nowrap; }
 .f1-session .f1-time { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
-.f1-session.is-past > * { color: var(--label-3); }
+.f1-session.is-past > * { color: var(--label-2); }
 .f1-session.is-next > *, .f1-session.is-now > * { color: var(--blue); font-weight: 600; }
 .f1-position { width: 20px; text-align: right; font-variant-numeric: tabular-nums; color: var(--label-2); }
 .f1-team { width: 4px; height: 24px; border-radius: 2px; }

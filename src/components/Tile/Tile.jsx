@@ -13,7 +13,7 @@ import { useTileActions } from "./tapActions.js";
 import Control from "./Control.jsx";
 import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
-import { domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
+import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
 import { isStreamer } from "../../hass/appletv.js";
 import { setPower, playPause, moveCover, sendVacuum, toggle, execute } from "../../hass/actions.js";
 
@@ -62,7 +62,7 @@ function TileOf({ tile }) {
     case "cover": return <CoverTile {...props} />;
     case "vacuum": return <VacuumTile {...props} />;
     case "toggle": return <SwitchTile {...props} />;
-    default: return <Card {...props} className={isAlarm(e) ? "is-alarm" : ""} filled={isAlarm(e)} />;
+    default: return <Card {...props} className={isAlarm(e) ? "is-alarm" : ""} filled={isAlarm(e)} style={isAlarm(e) ? { ...colorStyle(tile), "--alarm": `var(--${alarmColor(e)})` } : undefined} />;
   }
 }
 

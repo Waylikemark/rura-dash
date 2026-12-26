@@ -41,7 +41,7 @@ De testmodus bootst Home Assistant na. Wat je instelt, blijft in je browser. Ach
 | `fast` | Apparaten reageren meteen in plaats van vertraagd |
 | `guest` | Een account zonder beheerrechten |
 | `tablet` | Het account van een wandtablet, zonder beheerrechten |
-| `alarm` | Een actieve lekkagemelding. `alarm=smoke` is rook, `alarm=all` allebei. |
+| `alarm` | Een actieve lekkagemelding. `alarm=smoke` is rook, `alarm=all` allebei, `alarm=problem` een probleem met de printer. |
 | `error` | Home Assistant weigert elke opdracht |
 | `old` | Home Assistant zonder opslag voor de indeling |
 | `noload` | Het laden van de indeling mislukt |
@@ -71,8 +71,9 @@ Browsers bewaren bestanden van Home Assistant tot 31 dagen. Daarom vraagt de lad
 1. Verhoog het nummer met `npm version <nummer> --no-git-tag-version`. Iets nieuws verhoogt het middelste nummer, een reparatie het laatste.
 2. Beschrijf de wijziging bovenaan `CHANGELOG.md`, met het nummer van de PR. Dit stuk wordt ook de tekst van de release.
 3. Zet er **Herstart nodig** bij als er Python in `custom_components/` is gewijzigd.
-4. Merge de PR naar `main`. GitHub test en bouwt het project en publiceert de versie als pre-release (`.github/workflows/build.yml`).
-5. Test de versie. Is alles goed, open hem dan bij Releases, kies **Edit** en zet **Set as a pre-release** uit. Daarna krijgt iedereen hem.
+4. Wacht tot de test bij de PR groen is (`.github/workflows/test.yml`).
+5. Merge de PR naar `main`. GitHub test en bouwt het project en publiceert de versie als pre-release (`.github/workflows/build.yml`).
+6. Test de versie. Is alles goed, open hem dan bij Releases, kies **Edit** en zet **Set as a pre-release** uit. Daarna krijgt iedereen hem.
 
 Bestaat het versienummer al, dan publiceert GitHub niets. De versie in `manifest.json` is in de repo altijd `0.0.0`; `scripts/package.sh` vult het nummer uit `package.json` in.
 

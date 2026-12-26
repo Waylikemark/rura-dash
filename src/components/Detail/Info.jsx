@@ -4,7 +4,7 @@ import { useHass } from "../../hass/HassContext.jsx";
 import { useNow } from "../../hass/useNow.js";
 import { useWoke } from "../../hass/useWoke.js";
 import { detailRows } from "../../hass/content.js";
-import { ACTION_TEXT, HVAC_TEXT, domainOf, formatNumber, isAlarmSensor, statusText } from "../../hass/selectors.js";
+import { ACTION_TEXT, HVAC_TEXT, alarmColor, domainOf, formatNumber, isAlarmSensor, statusText } from "../../hass/selectors.js";
 import { at, average, climateSeries, fetchActivity, fetchClimate, fetchHistory, hasActivity, hasAverage, historyKind, linePath, numbers, pointOf, since, segmentAt, shares, stats, thin, timeline, tone, trendRuns } from "./history.js";
 import { timeTicks, unitSuffix, valueTicks } from "./axis.js";
 import { isStreamer, streamerPast } from "../../hass/appletv.js";
@@ -12,6 +12,9 @@ import { useSettings } from "../../settings/store.js";
 import Scrub from "./Scrub.jsx";
 import { causeText, loadAccounts, userNames } from "./cause.js";
 import { useRemote } from "./useRemote.js";
+
+// What decides the colors in the history.
+const colorDomain = (e) => (isAlarmSensor(e) ? (alarmColor(e) === "red" ? "alarm" : "warning") : domainOf(e.entity_id));
 
 const RANGES = [{ value: 6, label: "6 u" }, { value: 24, label: "24 u" }, { value: 168, label: "7 d" }];
 const HOUR = 3600_000;
@@ -77,7 +80,7 @@ function Axes({ start, end, yTicks = [], children }) {
 
 // Bar of colours like the history of HA: every state a colour, below it how much of the time.
 function Timeline({ hass, e, segments, start, end, now }) {
-  const domain = isAlarmSensor(e) ? "alarm" : domainOf(e.entity_id); // for the colors
+  const domain = colorDomain(e);
   const legend = shares(segments);
   const range = end - start;
   return (
@@ -321,7 +324,7 @@ function Activity({ e, now }) {
     if (stranger) loadAccounts(hass).then((list) => current && setAccounts(list));
     return () => void (current = false);
   }, [stranger]); // eslint-disable-line react-hooks/exhaustive-deps
-  const domain = isAlarmSensor(e) ? "alarm" : domainOf(e.entity_id); // for the colors
+  const domain = colorDomain(e);
   if (failed) return <Section title="Activiteit"><p className="detail-empty">Activiteit is nu niet beschikbaar.</p></Section>;
   if (!data) return <Section title="Activiteit"><div className="detail-skeleton" /></Section>;
   return (

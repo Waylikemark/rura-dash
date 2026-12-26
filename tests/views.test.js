@@ -130,19 +130,19 @@ describe("back-up with views", () => {
     const text = exportSettings();
     const before = structuredClone(allSettings());
     await saveAll(hass, () => ({ views: [] }));
-    expect(await importSettings(hass, text)).toBe(true);
+    expect(await importSettings(hass, text)).toBe("saved");
     expect(allSettings()).toEqual(before);
   });
   it("puts an old text (one layout) into the view that is shown and leaves the others alone", async () => {
     const id = addView(hass, "standard");
     setPreview(id);
     const old = JSON.stringify({ tabs: [{ id: "x", name: "X", groups: [] }] });
-    expect(await importSettings(hass, old)).toBe(true);
+    expect(await importSettings(hass, old)).toBe("saved");
     expect(allSettings().views[1].tabs.map((t) => t.id)).toEqual(["x"]);
     expect(allSettings().views[0].tabs).toHaveLength(DEMO_TABS.length);
   });
   it("refuses text without a layout", async () => {
-    for (const text of ['{"views":[]}', '{"views":[{"id":"a","name":"A"}]}', "[]"]) expect(await importSettings(hass, text)).toBe(false);
+    for (const text of ['{"views":[]}', '{"views":[{"id":"a","name":"A"}]}', "[]"]) expect(await importSettings(hass, text)).toBe("invalid");
   });
 });
 

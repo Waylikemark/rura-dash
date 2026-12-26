@@ -159,13 +159,13 @@ describe("backup", () => {
     const text = exportSettings();
     const before = structuredClone(allSettings());
     await resetSettings(hass);
-    expect(await importSettings(hass, text)).toBe(true);
+    expect(await importSettings(hass, text)).toBe("saved");
     expect(allSettings()).toEqual(before);
     expect(stored).toEqual(before);
   });
   it("rejects anything that is not a layout and changes nothing", async () => {
     const before = settings();
-    for (const text of ["", "hello", "{}", "null", "[]", '{"tabs":[]}', '{"tabs":"x"}']) expect(await importSettings(hass, text)).toBe(false);
+    for (const text of ["", "hello", "{}", "null", "[]", '{"tabs":[]}', '{"tabs":"x"}']) expect(await importSettings(hass, text)).toBe("invalid");
     expect(settings()).toBe(before);
   });
 });

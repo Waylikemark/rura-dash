@@ -1,12 +1,12 @@
-/* Just above the tab bar (TabBar.css: 62px high), in the same glass, lit in red like a lamp that is on. */
+/* Just above the tab bar (TabBar.css: 62px high), in the same glass, lit like a lamp that is on: red, or orange for a warning (--alarm). */
 .alarm-wrap {
   position: absolute; z-index: 19; left: 0; right: 0; bottom: calc(max(14px, var(--safe-bottom)) + 62px + 8px);
   display: flex; justify-content: center; padding: 0 10px; pointer-events: none;
 }
 .alarm-bar {
   pointer-events: auto; width: 100%; max-width: 480px; border-radius: 28px; overflow: hidden;
-  background: color-mix(in srgb, var(--red) 26%, color-mix(in srgb, var(--sheet) 72%, transparent));
-  box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 0 0 1px color-mix(in srgb, var(--red) 55%, transparent), 0 10px 30px -8px color-mix(in srgb, var(--red) 65%, transparent);
+  background: color-mix(in srgb, var(--alarm) 26%, color-mix(in srgb, var(--sheet) 72%, transparent));
+  box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 0 0 1px color-mix(in srgb, var(--alarm) 55%, transparent), 0 10px 30px -8px color-mix(in srgb, var(--alarm) 65%, transparent);
   animation: alarm-in 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 @keyframes alarm-in { from { transform: translateY(24px); opacity: 0; } }
@@ -18,7 +18,7 @@
 }
 .alarm-row:active { background: var(--pressed); }
 .alarm-row:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
-.alarm-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--red); color: #fff; box-shadow: 0 0 16px color-mix(in srgb, var(--red) 70%, transparent); }
+.alarm-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--alarm); color: #fff; box-shadow: 0 0 16px color-mix(in srgb, var(--alarm) 70%, transparent); }
 .alarm-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .alarm-text b { font-size: 15px; font-weight: 600; line-height: 1.2; }
 .alarm-text small { font-size: 13px; line-height: 1.25; color: var(--label); opacity: 0.72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
