@@ -109,7 +109,8 @@ Meldt een sensor rook, gas, koolmonoxide, lekkage, onveilig of een probleem (`is
 - Alleen sensoren die ergens op een tabblad staan tellen mee, ook in een gegroepeerde kaart of achter een voorwaarde. Het gevaarlijkste staat vooraan.
 - De balk is niet weg te vegen. Hij verdwijnt als de sensor meldt dat het voorbij is.
 - Bij één melding opent tikken de sensor. Bij meer staat er een samenvatting die openklapt.
-- De balk en de tegel gloeien rood zoals een lamp in zijn eigen kleur gloeit. Een alarm is ook in de geschiedenis rood.
+- De balk en de tegel gloeien zoals een lamp in zijn eigen kleur gloeit. Gevaar is rood. Een probleem (`problem`) kan van alles zijn, zoals een lege inktpatroon, en is daarom oranje (`alarmColor`). Staat er ook gevaar in de balk, dan is de balk rood. De geschiedenis gebruikt dezelfde kleuren.
+- Per tegel is de balk uit te zetten (`noAlarm`, bij **Meer**). De tegel zelf kleurt dan nog wel. Staat de sensor ook op een andere tegel waar het aan staat, dan komt hij in de balk.
 - Een sensor die een fout geeft, mag het alarm van een andere nooit verbergen.
 - Het dashboard stuurt geen meldingen naar een telefoon. Daarvoor is een automatisering in Home Assistant nodig.
 

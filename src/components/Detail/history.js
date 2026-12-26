@@ -273,7 +273,7 @@ export function tone(state, domain) {
   if (state === "maintenance" || state === "cool" || state === "cooling") return "blue";
   if (ORANGE.test(state)) return "orange";
   if (GRAY.test(state)) return "gray";
-  if (state === "on" || state === "open" || state === "playing") return { light: "yellow", alarm: "red" }[domain] ?? "blue"; // alarm: a sensor for smoke, water and so on
+  if (state === "on" || state === "open" || state === "playing") return { light: "yellow", alarm: "red", warning: "orange" }[domain] ?? "blue"; // alarm: a sensor for smoke, water and so on; warning: for a problem
   return SPARE[[...state].reduce((a, c) => a + c.charCodeAt(0), 0) % SPARE.length];
 }
 

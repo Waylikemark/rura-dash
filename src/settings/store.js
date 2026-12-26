@@ -192,18 +192,23 @@ export function followSettings(connection) {
 // Changes everything at once (views, assignments) and stores it in Home Assistant.
 // update: function that receives all settings and returns the new ones.
 // Not before they were loaded: until then we only have the copy on this device (perhaps old) or nothing at all, and saving that would
-// overwrite the real layout of everyone in the house.
+// overwrite the real layout of everyone in the house. Returns whether Home Assistant stored it.
 export async function saveAll(hass, update) {
-  if (!state.loaded) return console.warn("Not saved: the settings have not been loaded yet");
+  if (!state.loaded) {
+    console.warn("Not saved: the settings have not been loaded yet");
+    return false;
+  }
   const previous = state.all;
   const next = sanitizeAll(update(structuredClone(previous)));
   patch({ all: next }); // show right away, do not wait for Home Assistant
   try {
     await hass.callWS({ type: "frontend/set_system_data", key: STORAGE_KEY, value: next });
     patch({ status: "ready", error: null });
+    return true;
   } catch (err) {
     console.error("Saving settings failed", err);
     patch({ all: previous, status: isTooOld(err) ? "too-old" : "error", error: err?.message ?? String(err) });
+    return false;
   }
 }
 

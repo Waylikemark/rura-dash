@@ -34,7 +34,23 @@ describe("which alarms there are", () => {
   });
 });
 
+describe("a tile that stays out of the bar", () => {
+  it("counts for the tile and for everything in a bundle", () => {
+    const hass = house(sensor("a", "problem"), sensor("b", "smoke"));
+    expect(alarmsOf(hass, tabs([{ ...tile("a"), noAlarm: true }, { id: "x", noAlarm: true, members: [tile("b")] }]))).toEqual([]);
+  });
+  it("does not silence another tile of the same sensor", () => {
+    expect(ids(alarmsOf(house(sensor("a", "smoke")), tabs([{ ...tile("a"), noAlarm: true }], [tile("a")])))).toEqual(["a"]);
+  });
+});
+
 describe("the bar", () => {
+  it("is orange for a problem, and red as soon as there is danger", () => {
+    const bar = (html) => html.match(/alarm-bar" style="--alarm:var\(--(\w+)\)/)[1];
+    const hass = house(sensor("a", "problem"), sensor("b", "smoke"));
+    expect(bar(show(hass, tabs([tile("a")])))).toBe("orange");
+    expect(bar(show(hass, tabs([tile("a"), tile("b")])))).toBe("red");
+  });
   it("is not there without an alarm", () => {
     expect(show(house(), tabs([]))).not.toContain("alarm-bar");
   });
@@ -56,5 +72,5 @@ describe("the bar", () => {
 
 it("has a name for every kind, and is red in the history", () => {
   for (const kind of ["smoke", "gas", "moisture", "carbon_monoxide", "safety", "problem"]) expect(alarmName(sensor("x", kind))).toBeTruthy();
-  expect([tone("on", "alarm"), tone("off", "alarm"), tone("on", "binary_sensor")]).toEqual(["red", "gray", "blue"]);
+  expect([tone("on", "alarm"), tone("off", "alarm"), tone("on", "warning"), tone("on", "binary_sensor")]).toEqual(["red", "gray", "orange", "blue"]);
 });

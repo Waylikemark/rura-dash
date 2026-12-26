@@ -6,10 +6,12 @@ import { useDetail } from "../Detail/Detail.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { useNow } from "../../hass/useNow.js";
 import { alarmName, alarmsOf } from "../../hass/alarms.js";
-import { entityName, momentText } from "../../hass/selectors.js";
+import { alarmColor, entityName, momentText } from "../../hass/selectors.js";
 
 const ICONS = { smoke: Fire, gas: Fire, moisture: Drop };
 const iconOf = (e) => ICONS[e.attributes.device_class] ?? WarningCircle;
+
+const colorStyle = (color) => ({ "--alarm": `var(--${color})` });
 
 const Row = ({ icon: Icon, title, text, end: End, ...button }) => (
   <button type="button" className="alarm-row" {...button}>
@@ -24,7 +26,7 @@ function AlarmRow({ alarm: { e, tile } }) {
   const now = useNow();
   const since = e.last_changed && momentText(e.last_changed, now)?.replace(/^om /, "");
   const name = tile.name && tile.name !== alarmName(e) ? tile.name : entityName(e); // not the same word twice
-  return <Row icon={iconOf(e)} title={alarmName(e)} text={[name, since && `sinds ${since}`].filter(Boolean).join(" · ")} end={CaretRight} onClick={() => detail.open(tile)} />;
+  return <Row style={colorStyle(alarmColor(e))} icon={iconOf(e)} title={alarmName(e)} text={[name, since && `sinds ${since}`].filter(Boolean).join(" · ")} end={CaretRight} onClick={() => detail.open(tile)} />;
 }
 
 // What is wrong right now, floating above the tab bar so it stays in sight on every tab. It cannot be dismissed: it goes away when the
@@ -32,11 +34,12 @@ function AlarmRow({ alarm: { e, tile } }) {
 export default function AlarmBar({ alarms }) {
   const [open, setOpen] = useState(false);
   const several = alarms.length > 1;
+  const color = alarms.some((a) => alarmColor(a.e) === "red") ? "red" : "orange"; // the worst one counts
   const row = (a) => <Guard key={a.e.entity_id} name={a.e.entity_id} watch={[a.e]}><AlarmRow alarm={a} /></Guard>;
   return (
     <div className="alarm-wrap" role="alert">
       {alarms.length > 0 && (
-        <Glass strong className="alarm-bar">
+        <Glass strong className="alarm-bar" style={colorStyle(color)}>
           {several && open && <div className="alarm-list">{alarms.map(row)}</div>}
           {several ? (
             <Row

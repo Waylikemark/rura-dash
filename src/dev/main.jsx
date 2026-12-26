@@ -52,9 +52,9 @@ function boiler(id) {
   });
 }
 
-// ?alarm in the address: the aquarium is leaking. ?alarm=smoke: smoke. ?alarm=all: both.
+// ?alarm in the address: the aquarium is leaking. ?alarm=smoke: smoke. ?alarm=all: both. ?alarm=problem: something harmless.
 const ALARM = new URLSearchParams(location.search).get("alarm");
-const alarmsOn = ALARM === null ? [] : { smoke: [demo.smokeSensor], all: [demo.smokeSensor, demo.leakSensor] }[ALARM] ?? [leakSensor];
+const alarmsOn = ALARM === null ? [] : { smoke: [demo.smokeSensor], all: [demo.smokeSensor, demo.leakSensor], problem: [demo.problemSensor] }[ALARM] ?? [leakSensor];
 const withAlarms = (all) => ({ ...all, ...Object.fromEntries(alarmsOn.filter((id) => all[id]).map((id) => [id, { ...all[id], state: "on" }])) });
 
 // ?error in the address: Home Assistant rejects every command.

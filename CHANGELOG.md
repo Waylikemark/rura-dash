@@ -2,6 +2,20 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.24.0 (27 december 2026)
+
+### Nieuw
+- Per tegel kies je bij **Meer** of een melding van die sensor boven de tabbalk komt (#60).
+
+### Gewijzigd
+- Een sensor die een probleem meldt, zoals een lege inktpatroon, is oranje in plaats van rood. Rood is er alleen nog bij gevaar (#60).
+- In de instellingen heet de pagina voor achtergrond en tabbalk nu **Uiterlijk** in plaats van Weergave (#60).
+
+### Opgelost
+- Je indeling kopiëren werkt nu ook als je Home Assistant via een gewoon http-adres opent, zoals vaak thuis in de app (#60).
+- Mislukt het terugzetten van een back-up, dan blijft de tekst die je hebt geplakt staan (#60).
+- F1-sessies die geweest zijn, zijn beter leesbaar (#60).
+
 ## 1.23.0 (27 december 2026)
 
 ### Nieuw

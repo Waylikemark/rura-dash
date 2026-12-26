@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowsIn, Check, Eye, Fan, FolderSimple, HandTap, Plus, Stack, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsIn, BellRinging, Check, Eye, Fan, FolderSimple, HandTap, Plus, Stack, TextAa, X } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
@@ -16,7 +16,7 @@ import Select from "../components/controls/Select/Select.jsx";
 import { NO_REMOTE, remoteOf } from "../hass/appletv.js";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
-import { domainOf, entityName, mediaCan } from "../hass/selectors.js";
+import { domainOf, entityName, isAlarmSensor, mediaCan } from "../hass/selectors.js";
 import ContentChoice from "../components/ContentChoice/ContentChoice.jsx";
 import { isFan } from "../hass/fans.js";
 import { entityIcon, isFanIcon } from "../icons/index.js";
@@ -284,8 +284,14 @@ export function MorePanel({ hass, tile, tabs, ids: { tabId, groupId, tileId }, s
   const back = useGoBack(settingsPath(tabId, groupId));
   const condition = tile.showIf;
   const conditionEntity = condition && hass.states[condition.entity];
+  const alarms = (tile.members ?? [tile]).some((x) => x.entity && hass.states[x.entity] && isAlarmSensor(hass.states[x.entity]));
   return (
     <>
+      {alarms && (
+        <Section title="Meldingen" note="Meldt deze sensor een alarm of probleem, dan staat dat op elk tabblad boven de tabbalk. Zet je dit uit, dan zie je het alleen nog aan de tegel.">
+          <ListGroup rows={[{ icon: BellRinging, tone: "red", label: "Tonen boven de tabbalk", value: <Switch checked={!tile.noAlarm} label="Tonen boven de tabbalk" onChange={(on) => set("noAlarm", !on)} /> }]} />
+        </Section>
+      )}
       <Section title="Plek">
         <ListGroup
           rows={[{

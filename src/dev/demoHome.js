@@ -5,6 +5,7 @@ export const layout = { tabs: DEMO_TABS };
 export const users = ["Alex", "Sam"]; // administrator, guest
 export const leakSensor = "binary_sensor.demo_aquarium_water_sensor_water_leak"; // for ?alarm
 export const smokeSensor = "binary_sensor.demo_rookmelder_gang_smoke"; // for ?alarm=smoke
+export const problemSensor = "binary_sensor.demo_printer_problem"; // for ?alarm=problem
 
 const e = (entity_id, state, attributes = {}, reg = {}) => ({ entity_id, state, attributes, reg, last_changed: inMinutes(-95), last_updated: inMinutes(-3) });
 
@@ -72,6 +73,7 @@ const LIST = [
   e("sensor.demo_wasmachine_program_finish_time", "unknown", { friendly_name: "Wasmachine klaar", device_class: "timestamp" }, B),
   e("switch.demo_droger_power", "on", { friendly_name: "Droger" }, B),
   e("sensor.demo_droger_program_finish_time", inMinutes(42), { friendly_name: "Droger klaar", device_class: "timestamp" }, B),
+  e("binary_sensor.demo_printer_problem", "off", { friendly_name: "Printer", device_class: "problem" }, B),
   e("binary_sensor.demo_rookmelder_bijkeuken_smoke", "off", { friendly_name: "Rookmelder bijkeuken", device_class: "smoke" }, B),
   // House
   e("binary_sensor.demo_rookmelder_gang_smoke", "off", { friendly_name: "Rookmelder gang", device_class: "smoke" }),
