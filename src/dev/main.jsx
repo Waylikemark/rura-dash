@@ -52,8 +52,10 @@ function boiler(id) {
   });
 }
 
-// ?alarm in the address: the aquarium is leaking.
-const ALARM = new URLSearchParams(location.search).has("alarm");
+// ?alarm in the address: the aquarium is leaking. ?alarm=smoke: smoke. ?alarm=all: both.
+const ALARM = new URLSearchParams(location.search).get("alarm");
+const alarmsOn = ALARM === null ? [] : { smoke: [demo.smokeSensor], all: [demo.smokeSensor, demo.leakSensor] }[ALARM] ?? [leakSensor];
+const withAlarms = (all) => ({ ...all, ...Object.fromEntries(alarmsOn.filter((id) => all[id]).map((id) => [id, { ...all[id], state: "on" }])) });
 
 // ?error in the address: Home Assistant rejects every command.
 const FAIL = new URLSearchParams(location.search).has("error");
@@ -392,7 +394,7 @@ function update() {
   el.route = { prefix: "", path: location.pathname === "/" ? "" : location.pathname };
   el.panel = { url_path: "rura-dash" };
   el.hass = {
-    states: ALARM ? { ...states, [leakSensor]: { ...states[leakSensor], state: "on" } } : states, areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
+    states: withAlarms(states), areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
     userData: userStore.core ?? {}, systemData: systemStore.core ?? {},
   };
 }

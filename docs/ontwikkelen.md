@@ -41,7 +41,7 @@ De testmodus bootst Home Assistant na. Wat je instelt, blijft in je browser. Ach
 | `fast` | Apparaten reageren meteen in plaats van vertraagd |
 | `guest` | Een account zonder beheerrechten |
 | `tablet` | Het account van een wandtablet, zonder beheerrechten |
-| `alarm` | Een actieve lekkagemelding |
+| `alarm` | Een actieve lekkagemelding. `alarm=smoke` is rook, `alarm=all` allebei. |
 | `error` | Home Assistant weigert elke opdracht |
 | `old` | Home Assistant zonder opslag voor de indeling |
 | `noload` | Het laden van de indeling mislukt |

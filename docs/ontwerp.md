@@ -96,12 +96,22 @@ Home Assistant laat een beheerder de startpagina van een ander account niet wijz
 ## Tabbladen
 
 - Alle tabbladen staan naast elkaar in een baan met scroll-snap (`pages/TabsPage.jsx`). Instelschermen schuiven eroverheen en scrollen nooit zijwaarts (`overflow-x: hidden` in `Page.css`), omdat de formaatgreep van een brede tegel 18 px buiten de tegel steekt.
-- Actieve alarmen, zoals rook en lekkage, staan rood bovenaan het eerste tabblad.
 - De begroeting is de titel van het eerste tabblad. Staat hij uit (`tab.greeting = false`), dan staat de naam van het tabblad er (`greets` in `settings/header.js`).
 
 ### Tabbalk
 
 Het actieve tabblad heeft een lens die je kunt verslepen, zoals in iOS (`components/TabBar/`). Bij loslaten schuift hij naar het dichtstbijzijnde tabblad en opent dat. Het rekenwerk staat in `drag.js`. Alleen het actieve tabblad heeft `touch-action: none`, zodat je de balk via de andere tabbladen kunt scrollen.
+
+### Alarmen
+
+Meldt een sensor rook, gas, koolmonoxide, lekkage, onveilig of een probleem (`isAlarm` in `hass/selectors.js`), dan zweeft er een balk boven de tabbalk (`components/AlarmBar/`, `hass/alarms.js`). Zo blijft hij in beeld bij scrollen en op elk tabblad.
+
+- Alleen sensoren die ergens op een tabblad staan tellen mee, ook in een gegroepeerde kaart of achter een voorwaarde. Het gevaarlijkste staat vooraan.
+- De balk is niet weg te vegen. Hij verdwijnt als de sensor meldt dat het voorbij is.
+- Bij één melding opent tikken de sensor. Bij meer staat er een samenvatting die openklapt.
+- De balk en de tegel gloeien rood zoals een lamp in zijn eigen kleur gloeit. Een alarm is ook in de geschiedenis rood.
+- Een sensor die een fout geeft, mag het alarm van een andere nooit verbergen.
+- Het dashboard stuurt geen meldingen naar een telefoon. Daarvoor is een automatisering in Home Assistant nodig.
 
 ### Ondertitel en badges
 
