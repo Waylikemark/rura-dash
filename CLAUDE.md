@@ -41,7 +41,6 @@ Dit bestand bevat de regels voor het werk aan dit project. De uitleg staat in:
 ## Nog te doen
 
 - [ ] Testen in Safari en Edge op een computer.
-- [ ] Bijwerken via de Marketplace zonder herstart testen. Installeren en bijwerken met herstart werken (26-12-2026).
 - [ ] F1-blokken testen met een echte sessie (vanaf 14 maart 2027).
 - [ ] Later: knoppen voor vorige en volgende in het detailblad van een mediaspeler.
 - [ ] Later, geen haast: meerdere voorwaarden per tegel (nu één, `showIf`).
