@@ -5,9 +5,10 @@ import ListGroup from "../components/ListGroup/ListGroup.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
-import { entityIcon } from "../icons/index.js";
+import { entityIcon, iconById } from "../icons/index.js";
 import { blockIcon, blockName } from "../f1/blocks.js";
 import { tileName, inOrder, isF1, isHeading, mergeWithPrevious, tabsFrom, removeGroup, updateGroup } from "../settings/layout.js";
+import { isLink, targetOf } from "../settings/links.js";
 import { useSettings } from "../settings/store.js";
 import { SizeFields, DangerButton, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
 
@@ -18,7 +19,8 @@ export default function SettingsGroupPage({ tabId, groupId }) {
   const { hass } = useHass();
   const navigate = useNavigate();
   const back = useGoBack(settingsPath(tabId));
-  const tab = tabsFrom(useSettings().values).find((t) => t.id === tabId);
+  const tabs = tabsFrom(useSettings().values);
+  const tab = tabs.find((t) => t.id === tabId);
   const group = tab?.groups.find((g) => g.id === groupId);
   const previous = tab?.groups[tab.groups.indexOf(group) - 1];
   const onlyTiles = group?.tiles.filter((x) => !isHeading(x) && !isF1(x)) ?? [];
@@ -29,7 +31,7 @@ export default function SettingsGroupPage({ tabId, groupId }) {
           <Section title="Tegels" note="Tik op een tegel of titel om hem aan te passen. Sleep aan het greepje voor de volgorde.">
             {group.tiles.length > 0 && (
               <SortableList
-                items={group.tiles.map((x) => ({ ...x, e: x.members ?? hass.states[x.entity], label: tileName(hass, x) }))}
+                items={group.tiles.map((x) => ({ ...x, e: x.members ?? hass.states[x.entity], label: tileName(hass, x), target: isLink(x) ? targetOf(hass, tabs, x.link) : undefined }))}
                 onReorder={(ids) => updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: inOrder(g.tiles, ids) }))}
                 onSelect={(x) => navigate(settingsPath(tabId, groupId, x.id))}
                 renderRow={(x) => isHeading(x) ? (
@@ -45,6 +47,12 @@ export default function SettingsGroupPage({ tabId, groupId }) {
                   <>
                     <RowIcon icon={blockIcon(x)} tone="red" />
                     <span className="list-row-label">{blockName(x)}<small className="settings-sub">{["F1", { live: "tijdens een sessie", idle: "buiten een sessie" }[x.when], x.showIf && "onder voorwaarde"].filter(Boolean).join(" · ")}</small></span>
+                    <CaretRight size={14} weight="bold" className="list-row-chevron" />
+                  </>
+                ) : isLink(x) ? (
+                  <>
+                    <RowIcon icon={iconById(x.icon) ?? x.target.icon} tone="teal" />
+                    <span className={`list-row-label ${x.target.problem ? "is-dim" : ""}`}>{x.label}<small className="settings-sub">{[x.target.problem ?? "Snelkoppeling", x.showIf && "onder voorwaarde"].filter(Boolean).join(" · ")}</small></span>
                     <CaretRight size={14} weight="bold" className="list-row-chevron" />
                   </>
                 ) : (

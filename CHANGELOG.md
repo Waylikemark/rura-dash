@@ -2,6 +2,14 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.19.0 (26 december 2026)
+
+### Nieuw
+- Snelkoppeling: een tegel die een tabblad of een pagina van Home Assistant opent, zoals Energie of een ander dashboard. Je voegt hem toe via Toevoegen › Blokken (#52).
+
+### Gewijzigd
+- Bij Aanraken van een gewone tegel kun je geen tabblad meer kiezen. Had je dat al ingesteld, dan blijft het werken tot je iets anders kiest (#52).
+
 ## 1.18.0 (26 december 2026)
 
 **Herstart nodig.**

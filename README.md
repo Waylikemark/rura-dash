@@ -21,6 +21,7 @@ De schermafbeeldingen komen uit het meegeleverde demohuis.
 - **Bediening per apparaat**: lampen, schakelaars, rolluiken en andere zonwering, thermostaten, mediaspelers, Apple TV, stofzuigers, keuzelijsten, scènes en scripts. Van alle andere entiteiten zie je de waarde.
 - **Detailblad.** Houd een tegel ingedrukt voor alle bediening, de geschiedenis, de activiteit en de details van een apparaat. Bij een persoon zie je een kaart met de locatie.
 - **Grafieken** in tegels en in het detailblad.
+- **Snelkoppelingen** naar een tabblad, of naar een pagina van Home Assistant zoals Energie of een ander dashboard.
 - **Meerdere weergaven**, bijvoorbeeld een voor je telefoon en een voor een wandtablet. Je kiest per account welke weergave opent.
 - **Lichte en donkere modus**, met een achtergrondkleur per tabblad.
 - **Formule 1**: volgende race, WK-stand, FIA-documenten en race control. Hiervoor is de integratie [F1 Sensor](https://github.com/Nicxe/f1_sensor) 6.1 of nieuwer nodig.

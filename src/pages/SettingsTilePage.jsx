@@ -7,7 +7,6 @@ import SizePicker from "../components/SizePicker/SizePicker.jsx";
 import { kindOfTile } from "../components/Tile/size.js";
 import { CONTROLS, GRAPH_HOURS, canInline, chooseControls, graphHoursOf, possibleControls, setInline, visibleControls } from "../components/Tile/controls.js";
 import { GESTURES, TOGGLE_TEXT, actionsOf, powerDefault } from "../components/Tile/tapActions.js";
-import { COLOR_NAMES, TAB_COLORS } from "../components/Background/Background.jsx";
 import TextField from "../components/controls/TextField/TextField.jsx";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
@@ -23,9 +22,11 @@ import { entityIcon } from "../icons/index.js";
 import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
+import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
+import { isLink } from "../settings/links.js";
 import { useSettings } from "../settings/store.js";
-import { SizeFields, DangerButton, IconPicker, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
+import { ColorPicker, SizeFields, DangerButton, IconPicker, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
 
 // If the options of a tile cannot be shown, you can still remove it.
 export default function SettingsTilePage(props) {
@@ -64,6 +65,7 @@ function TileOptions({ tabId, groupId, tileId }) {
   const [part, setPart] = useState("size");
   if (isHeading(tile)) return <SettingsHeadingPage heading={tile} ids={{ tabId, groupId, tileId }} />;
   if (isF1(tile)) return <SettingsF1Page block={tile} ids={{ tabId, groupId, tileId }} />;
+  if (isLink(tile)) return <SettingsLinkPage tile={tile} ids={{ tabId, groupId, tileId }} />;
   const update = (fn) => updateTile(hass, tabId, groupId, tileId, fn);
   const props = { hass, tile, e, tabs, values, ids: { tabId, groupId, tileId }, update, set: (key, value) => update((x) => withOption(x, key, value)) };
   const parts = [
@@ -187,12 +189,7 @@ function LookPanel({ hass, tile, e, update, set }) {
       )}
       {ownColor && (
         <Section title={graph ? "Kleur van de grafiek" : "Kleur als hij aan is"}>
-          <div className="settings-colors" role="radiogroup" aria-label="Kleur">
-            <button type="button" role="radio" aria-checked={!tile.color} aria-label="Automatisch" className="is-auto" style={{ "--color": "var(--gray)" }} onClick={() => set("color", undefined)}>A</button>
-            {TAB_COLORS.map((k) => (
-              <button key={k} type="button" role="radio" aria-label={COLOR_NAMES[k]} aria-checked={tile.color === k} style={{ "--color": `var(--${k})` }} onClick={() => set("color", k)} />
-            ))}
-          </div>
+          <ColorPicker value={tile.color} onChange={(c) => set("color", c)} />
         </Section>
       )}
       {e && domainOf(tile.entity) === "cover" && (
@@ -242,7 +239,9 @@ function TouchPanel({ tile, e, tabs, values, update, set }) {
     ({ toggle: TOGGLE_TEXT[kind], power: "Aan of uit", detail: "Bediening openen", ha: "Home Assistant-venster", none: "Niets" })[action] ?? `Naar ${tabs.find((t) => `tab:${t.id}` === action)?.name ?? "tabblad"}`;
   const canPower = kind === "media" && e && mediaCan(e).power; // a media player that can be switched on and off
   const defaults = powerDefault(hass, e);
-  const choices = [TOGGLE_TEXT[kind] && "toggle", canPower && "power", "detail", "ha", ...tabs.map((t) => `tab:${t.id}`), "none"].filter(Boolean);
+  const choices = [TOGGLE_TEXT[kind] && "toggle", canPower && "power", "detail", "ha", "none"].filter(Boolean);
+  // Going to a tab is what a shortcut is for (settings/links.js). A tile that got it before 1.19.0 keeps it until something else is chosen.
+  const choicesFor = (gesture) => (tile.actions?.[gesture]?.startsWith("tab:") ? [...choices, tile.actions[gesture]] : choices);
   const setAction = (gesture, action) =>
     update(({ actions, ...x }) => {
       const next = withOption(actions ?? {}, gesture, action ?? undefined);
@@ -263,7 +262,7 @@ function TouchPanel({ tile, e, tabs, values, update, set }) {
                   label={label} value={tile.actions?.[gesture] ?? null} onChange={(action) => setAction(gesture, action)}
                   options={[
                     { value: null, label: actionName(fallback) },
-                    ...choices.map((k) => ({ value: k, label: k === fallback ? `${actionName(k)} (altijd)` : actionName(k) })),
+                    ...choicesFor(gesture).map((k) => ({ value: k, label: k === fallback ? `${actionName(k)} (altijd)` : actionName(k) })),
                   ]}
                 />
               ),
@@ -319,7 +318,7 @@ export function MorePanel({ hass, tile, tabs, ids: { tabId, groupId, tileId }, s
           </>
         )}
       </Section>
-      <Section note={isF1(tile) ? undefined : "Het apparaat zelf blijft gewoon in Home Assistant bestaan."}>
+      <Section note={isF1(tile) || isLink(tile) ? undefined : "Het apparaat zelf blijft gewoon in Home Assistant bestaan."}>
         <DangerButton
           label={isF1(tile) ? "Blok weghalen" : "Tegel weghalen"}
           onClick={() => {

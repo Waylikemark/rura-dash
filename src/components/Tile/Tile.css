@@ -90,6 +90,17 @@
 .tile.is-small .tile-name { display: block; font-size: 11px; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
 .tile.is-small .tile-status { font-size: 10.5px; line-height: 1.15; }
 
+/* Shortcut: an arrow on the right, in the top corner of a taller tile. */
+.link-arrow { flex: none; margin-right: 11px; color: var(--label-3); pointer-events: none; }
+.link-tile > .tile-head { padding-right: 0; }
+.link-tile.is-unavailable > .tile-head { padding-right: 10px; }
+.link-tile.is-unavailable .tile-name { -webkit-line-clamp: 1; }
+.link-tile.is-unavailable .tile-status { white-space: normal; } /* what is wrong has to be readable, also on half the width */
+.link-tile > .tile-head:disabled { cursor: default; }
+.link-tile.is-tall .link-arrow { position: absolute; top: 22px; right: 0; }
+.link-tile.is-narrow .link-arrow { position: absolute; top: 17px; right: 0; }
+.link-tile.is-small .link-arrow { display: none; }
+
 /* Lamp: the card itself gives light, in the color and strength of the lamp. */
 .lamp { overflow: hidden; transition: background-color 0.5s ease, box-shadow 0.5s ease; }
 .lamp .tile-head { position: relative; }

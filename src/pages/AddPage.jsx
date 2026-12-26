@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle, Rows, Stack } from "@phosphor-icons/react";
+import { CheckCircle, House, Rows, Stack } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import SearchField from "../components/SearchField/SearchField.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
@@ -9,6 +9,7 @@ import { InvestigationsView } from "../components/F1/Investigations.jsx";
 import { RaceControlView } from "../components/F1/RaceControl.jsx";
 import { Tiles } from "../components/Group/Group.jsx";
 import { TileText } from "../components/Tile/Tile.jsx";
+import { LinkCard } from "../components/Tile/LinkTile.jsx";
 import { hasLook, looksOf, withLook } from "../components/Tile/looks.js";
 import { blockName } from "../f1/blocks.js";
 import * as sample from "../f1/examples.js";
@@ -16,7 +17,7 @@ import { hasF1 } from "../f1/contract.js";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { entityName } from "../hass/selectors.js";
-import { addBundle, addF1, addHeading, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
+import { addBundle, addF1, addHeading, addLink, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
 import { EntityRooms, matches } from "./PickPage.jsx";
 import { DangerButton, SettingsScreen, settingsPath } from "./parts.jsx";
@@ -34,6 +35,7 @@ const LAYOUT = [
     example: <div className="tile is-bare"><span className="tile-in"><TileText icon={Rows} name="Alle rolluiken" status="Drie in één kaart" /></span><Stack size={26} style={{ marginRight: 14, flex: "none" }} /></div>,
     add: (...to) => addBundle(...to),
   },
+  { name: "Snelkoppeling", section: "Indeling", words: "link tabblad pagina navigeren home assistant energie", example: <LinkCard tile={{ link: "", columns: 12 }} icon={House} name="Naar een tabblad" />, add: (...to) => addLink(...to) },
 ];
 const F1 = [
   f1({ f1: "race_control", when: "live" }, <RaceControlView block={{ f1: "race_control" }} items={sample.messages} track="YELLOW" session={{ phase: "live", name: "Race" }} />),
