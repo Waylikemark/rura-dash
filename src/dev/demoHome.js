@@ -4,6 +4,7 @@ import { DEMO_TABS } from "./demoLayout.js";
 export const layout = { tabs: DEMO_TABS };
 export const users = ["Alex", "Sam"]; // administrator, guest
 export const leakSensor = "binary_sensor.demo_aquarium_water_sensor_water_leak"; // for ?alarm
+export const smokeSensor = "binary_sensor.demo_rookmelder_gang_smoke"; // for ?alarm=smoke
 
 const e = (entity_id, state, attributes = {}, reg = {}) => ({ entity_id, state, attributes, reg, last_changed: inMinutes(-95), last_updated: inMinutes(-3) });
 

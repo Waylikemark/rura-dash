@@ -2,6 +2,17 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.23.0 (27 december 2026)
+
+### Nieuw
+- Een melding bij rook, gas, koolmonoxide, lekkage of een ander probleem staat nu op elk tabblad, boven de tabbalk. Tik erop om de sensor te openen. Bij meer meldingen klapt de balk open (#59).
+
+### Gewijzigd
+- Een tegel met een alarm gloeit rood, in plaats van helemaal rood te zijn (#59).
+
+### Opgelost
+- In de geschiedenis van een rookmelder of waterdetector is het alarm rood in plaats van blauw (#59).
+
 ## 1.22.0 (26 december 2026)
 
 ### Nieuw

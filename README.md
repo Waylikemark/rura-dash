@@ -20,6 +20,7 @@ De schermafbeeldingen komen uit het meegeleverde demohuis.
 - **Tabbladen, groepen en tegels.** Maak bijvoorbeeld een tabblad per kamer en sleep alles in de gewenste volgorde.
 - **Bediening per apparaat**: lampen, schakelaars, ventilatoren, rolluiken en andere zonwering, thermostaten, mediaspelers, Apple TV, stofzuigers, keuzelijsten, scènes en scripts. Van alle andere entiteiten zie je de waarde.
 - **Detailblad.** Houd een tegel ingedrukt voor alle bediening, de geschiedenis, de activiteit en de details van een apparaat. Bij een persoon zie je een kaart met de locatie.
+- **Meldingen** bij rook, koolmonoxide of lekkage, zichtbaar op elk tabblad.
 - **Grafieken** in tegels en in het detailblad.
 - **Snelkoppelingen** naar een tabblad, of naar een pagina van Home Assistant zoals Energie of een ander dashboard.
 - **Meerdere weergaven**, bijvoorbeeld een voor je telefoon en een voor een wandtablet. Je kiest per account welke weergave opent.

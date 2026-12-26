@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { GearSix, WarningCircle } from "@phosphor-icons/react";
+import { GearSix } from "@phosphor-icons/react";
 import TopBar from "../components/TopBar/TopBar.jsx";
 import Background, { colorOfTab } from "../components/Background/Background.jsx";
+import AlarmBar, { useAlarms } from "../components/AlarmBar/AlarmBar.jsx";
 import TabBar from "../components/TabBar/TabBar.jsx";
 import { useGlassRefresh } from "../components/Glass/useGlassRefresh.js";
 import Guard from "../components/Guard/Guard.jsx";
@@ -13,9 +14,9 @@ import { useNavigate, useRoute } from "../hass/navigation.js";
 import { greets } from "../settings/header.js";
 import { greetingFor, useNow } from "../hass/useNow.js";
 import { Badges, Subtitle } from "../components/TabHeader/TabHeader.jsx";
-import { isAlarm, entityName, statusText, firstName } from "../hass/selectors.js";
+import { firstName } from "../hass/selectors.js";
 import { iconById } from "../icons/index.js";
-import { tileEntities, tabsFrom } from "../settings/layout.js";
+import { tabsFrom } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
 
 const tabPath = (tabs, id) => (id === tabs[0].id ? "" : `/tab/${encodeURIComponent(id)}`);
@@ -29,6 +30,7 @@ export default function TabsPage() {
   const { values } = useSettings();
   const tabs = tabsFrom(values);
   const isAdmin = hass.user?.is_admin === true;
+  const alarms = useAlarms(tabs);
 
   // Below a settings screen the last selected tab stays in place.
   const inView = segments[0] !== "settings";
@@ -99,7 +101,7 @@ export default function TabsPage() {
   };
 
   return (
-    <div className="tabs" ref={root}>
+    <div className={`tabs ${alarms.length ? "has-alarm" : ""}`} ref={root}>
       <Background choice={values.appearance.background} tabColor={colorOfTab(active, index)} />
       <TopBar
         title={active.name}
@@ -120,7 +122,7 @@ export default function TabsPage() {
             }}
           >
             <div className="tabs-content">
-              {i === 0 ? <Greeting tabs={tabs} tab={tab} /> : <header className="page-hero"><h1>{tab.name}</h1><Subtitle tab={tab} index={i} /><Badges tab={tab} index={i} /></header>}
+              {i === 0 ? <Greeting tab={tab} /> : <header className="page-hero"><h1>{tab.name}</h1><Subtitle tab={tab} index={i} /><Badges tab={tab} index={i} /></header>}
               {tab.groups.length ? (
                 <div className="tabs-groups">{tab.groups.map((g) => <Group key={g.id} group={g} />)}</div>
               ) : (
@@ -130,35 +132,22 @@ export default function TabsPage() {
           </main>
         ))}
       </div>
+      <Guard name="the alarms" watch={[alarms.length]} fallback={null}><AlarmBar alarms={alarms} /></Guard>
       <TabBar glass={values.appearance.glass} tabs={tabs.map((t) => ({ id: t.id, label: t.name, icon: iconById(t.icon) ?? iconById("squares") }))} active={active.id} onSelect={goTo} />
     </div>
   );
 }
 
-// Heading of the start screen: greeting (or the name of the tab when that is turned off), subtitle and badges (see TabHeader) and, only when there is one, an alarm.
-function Greeting({ tabs, tab }) {
+// Heading of the start screen: greeting (or the name of the tab when that is turned off), subtitle and badges (see TabHeader).
+function Greeting({ tab }) {
   const { hass } = useHass();
   const now = useNow();
-  // Sensors that are on any of the tabs, with the name of that tab.
-  const tabOf = new Map(tabs.flatMap((t) => t.groups.flatMap((g) => g.tiles.flatMap(tileEntities).map((id) => [id, t.name]))));
   const who = firstName(hass);
   return (
     <header className={`page-hero ${greets(tab, 0) ? "greeting" : ""}`}>
       <h1>{greets(tab, 0) ? <>{greetingFor(now)}{who && `, ${who}`}</> : tab.name}</h1>
       <Subtitle tab={tab} index={0} />
       <Badges tab={tab} index={0} />
-      {/* Each on its own: a sensor that goes wrong may not hide the alarm of another one. */}
-      {[...tabOf].map(([id, name]) => <Guard key={id} name={id} watch={[hass.states[id]]}><Alarm e={hass.states[id]} tabName={name} /></Guard>)}
     </header>
-  );
-}
-
-function Alarm({ e, tabName }) {
-  const { hass } = useHass();
-  if (!e || !isAlarm(e)) return null;
-  return (
-    <div className="alarm" role="alert">
-      <WarningCircle size={26} weight="fill" /> <span><b>{statusText(hass, e)}</b> {entityName(e)} · {tabName}</span>
-    </div>
   );
 }

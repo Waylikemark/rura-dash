@@ -117,8 +117,9 @@ export function thermostatNow(e) {
 
 // ---- Alarm: only if the sensor really reports it now ----
 const ALARM = ["smoke", "gas", "moisture", "carbon_monoxide", "safety", "problem"];
+export const isAlarmSensor = (e) => domainOf(e.entity_id) === "binary_sensor" && ALARM.includes(e.attributes.device_class);
 export const isAlarm = (e) =>
-  domainOf(e.entity_id) === "binary_sensor" && isOn(e) && ALARM.includes(e.attributes.device_class);
+  isOn(e) && isAlarmSensor(e);
 
 // ---- Status text ----
 const STATE_TEXT = {
@@ -131,7 +132,7 @@ const SENSOR_TEXT = {
   smoke: ["Rook!", "Geen rook"], gas: ["Gas!", "Geen gas"], moisture: ["Lekkage!", "Droog"],
   carbon_monoxide: ["Koolmonoxide!", "Geen CO"], door: ["Open", "Dicht"], window: ["Open", "Dicht"],
   garage_door: ["Open", "Dicht"], opening: ["Open", "Dicht"], motion: ["Beweging", "Geen beweging"],
-  occupancy: ["Aanwezig", "Niemand"], problem: ["Probleem", "In orde"], battery: ["Bijna leeg", "In orde"],
+  occupancy: ["Aanwezig", "Niemand"], problem: ["Probleem", "In orde"], safety: ["Onveilig", "Veilig"], battery: ["Bijna leeg", "In orde"],
 };
 
 const hourMinute = (d) => d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
