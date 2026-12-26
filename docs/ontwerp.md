@@ -335,6 +335,10 @@ Teamradio vraagt ongeveer elke 30 dagen opnieuw inloggen via een browserextensie
 - Licht of donker, de achtergrond, het glas en de labels bij grafieken zijn per weergave in te stellen.
 - Het glas is nagebootst met vervaging en randlicht. Echte lichtbreking met een SVG-filter werkt niet in Safari.
 
+### Een tegel die aan is
+
+Een tegel van een schakelaar of ventilator die aan is, is wit, ook in donkere modus. Bediening in zo'n tegel krijgt daarom daar de kleuren van de lichte modus (`.tile.is-on` in `Tile.css`). Bekijk nieuwe bediening altijd in beide modi, met het apparaat aan en uit.
+
 ### Glas in Safari
 
 Safari houdt bij `backdrop-filter` soms de oude achtergrondkleur vast. Daarom verandert de achtergrond niet van kleur, maar verschijnt er een nieuwe laag overheen (`Background/layers.js`). Tijdens zo'n wissel vernieuwt `Glass/useGlassRefresh.js` ook het glas.

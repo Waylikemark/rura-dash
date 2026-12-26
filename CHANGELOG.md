@@ -2,6 +2,12 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.21.1 (26 december 2026)
+
+### Opgelost
+- In donkere modus was de bediening in de tegel van een ventilator die aan staat slecht te lezen (#57).
+- De programma's "low", "medium" en "high" van een ventilator staan er nu in het Nederlands (#57).
+
 ## 1.21.0 (26 december 2026)
 
 ### Nieuw
