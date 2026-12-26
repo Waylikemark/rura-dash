@@ -93,6 +93,10 @@ const LIST = [
   e("input_select.demo_stofzuiger_gebied", "Alles", { friendly_name: "Gebied", options: ["Alles", "Keuken", "Woonkamer"] }),
   e("script.demo_robotstofzuiger_start", "off", { friendly_name: "Stofzuiger starten" }),
   e("script.demo_stofzuiger_naar_keuken", "off", { friendly_name: "Stofzuiger naar keuken" }),
+  // Fans: three speeds with a direction, a ventilation unit with presets, and one that only oscillates
+  e("fan.demo_plafondventilator", "on", { friendly_name: "Plafondventilator", percentage: 66, percentage_step: 33.333333333333336, direction: "forward", supported_features: 1 | 4 | 16 | 32 }, S),
+  e("fan.demo_ventilatie", "on", { friendly_name: "Ventilatie", percentage: 40, percentage_step: 1, preset_mode: "auto", preset_modes: ["auto", "night", "boost"], supported_features: 1 | 8 | 16 | 32 }, B),
+  e("fan.demo_vloerventilator", "off", { friendly_name: "Vloerventilator", percentage: 0, percentage_step: 20, oscillating: false, supported_features: 1 | 2 | 16 | 32 }, S),
   // Other
   e("weather.demo_thuis", "partlycloudy", { friendly_name: "Thuis", temperature: 6.2, humidity: 82, wind_speed: 14, temperature_unit: "°C", wind_speed_unit: "km/h" }),
   e("scene.demo_film", "2026-11-30T20:15:00+00:00", { friendly_name: "Film kijken" }, W),

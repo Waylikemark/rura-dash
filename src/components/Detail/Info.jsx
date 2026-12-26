@@ -16,14 +16,14 @@ import { useRemote } from "./useRemote.js";
 const RANGES = [{ value: 6, label: "6 u" }, { value: 24, label: "24 u" }, { value: 168, label: "7 d" }];
 const HOUR = 3600_000;
 
-// What a state is called, as in history. Not statusText of the current attributes: those (brightness, position, title) belong to now.
+// What a state is called, as in history. Not statusText of the current attributes: those (brightness, position, speed, title) belong to now.
 export function stateLabel(hass, e, state) {
   if (state == null) return "Geen gegevens";
   if (state === "unavailable") return "Niet bereikbaar";
   if (state === "unknown") return "Onbekend";
   if (domainOf(e.entity_id) === "climate") return HVAC_TEXT[state] ?? state;
   if (domainOf(e.entity_id) === "media_player" && isStreamer(hass, e) && streamerPast(state)) return streamerPast(state);
-  return statusText(hass, { ...e, state, attributes: { ...e.attributes, brightness: undefined, current_position: undefined } });
+  return statusText(hass, { ...e, state, attributes: { ...e.attributes, brightness: undefined, current_position: undefined, percentage: undefined, preset_mode: undefined } });
 }
 
 const percent = (share) => (share > 0 && share < 0.0005 ? "<0,1%" : `${formatNumber(share * 100, share >= 0.9995 ? 0 : 1)}%`);

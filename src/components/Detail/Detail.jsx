@@ -25,7 +25,10 @@ import { mediumHeight, progress, settle, velocityOf, visual } from "./detents.js
 import {
   HVAC_TEXT, effectText, domainOf, isOn, isUnavailable, canDim, canColor, canColorTemp, lampStyle, mediaCan, entityName, coverCan, kindOf, statusText, isAssumed, isPlayerOn, stepsVolume, thermostatNow, momentText,
 } from "../../hass/selectors.js";
+import { isFan } from "../../hass/fans.js";
+import FanControls from "./FanControls.jsx";
 import OnOffButtons from "./OnOffButtons.jsx";
+import RoundButton from "./RoundButton.jsx";
 import RemotePad from "./RemotePad.jsx";
 import VolumeButtons from "./VolumeButtons.jsx";
 import { appOf, remoteOf, sourcesOf } from "../../hass/appletv.js";
@@ -344,6 +347,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
   if (kind === "toggle") {
     const light = domainOf(e.entity_id) === "light";
     if (light && canDim(e)) return <LampControls e={e} label={label} />;
+    if (isFan(e)) return <FanControls e={e} label={label} icon={icon} color={color} />;
     // Not known for sure whether it is on: a switch would have to be in one of both positions, and only offer the other one.
     if (e.state === "unknown" || isAssumed(e)) {
       return (
@@ -424,13 +428,6 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
   return null;
 }
-
-// Round button below the control, as in the Home app and Control Center.
-const RoundButton = ({ icon: Icon, label, selected, pending, role, onClick }) => (
-  <button type="button" role={role} aria-checked={role ? selected : undefined} aria-label={label} title={label} className={`round-button ${selected ? "is-selected" : ""} ${pending ? "is-pending" : ""}`} onClick={onClick}>
-    <Icon size={26} weight={Icon === Power ? "bold" : selected ? "fill" : "regular"} />
-  </button>
-);
 
 // Dimmable lamp: one large surface at a time. Brightness, white (warm below, cool above) or color; only what the lamp can do.
 function LampControls({ e, label }) {

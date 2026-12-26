@@ -96,6 +96,7 @@ export const DEMO_TABS = [
         ],
       },
       { id: "cover", name: "Rolluik", tiles: [t("cover.demo_slaapkamer", "Rolluik")] },
+      { id: "fans", name: "Ventilatoren", tiles: [t("fan.demo_plafondventilator", undefined, { columns: 12, rows: 2 }), t("fan.demo_vloerventilator")] },
     ],
   },
   {

@@ -131,6 +131,22 @@ function callService(domain, service, data = {}) {
       case "input_select.select_option":
         later(900, () => change(id, { state: data.option }));
         break;
+      // Like Home Assistant: 0% is off, and choosing a speed ends the preset.
+      case "fan.set_percentage":
+        later(700, () => change(id, { state: data.percentage > 0 ? "on" : "off", percentage: data.percentage, ...(cur.attributes.preset_modes && { preset_mode: null }) }));
+        break;
+      case "fan.set_preset_mode":
+        later(700, () => change(id, { state: "on", preset_mode: data.preset_mode, percentage: { night: 15, boost: 100 }[data.preset_mode] ?? 40 }));
+        break;
+      case "fan.oscillate":
+        later(500, () => change(id, { oscillating: data.oscillating }));
+        break;
+      case "fan.set_direction":
+        later(500, () => change(id, { direction: data.direction }));
+        break;
+      case "fan.turn_on":
+        later(700, () => change(id, { state: "on", percentage: cur.attributes.percentage || 100 }));
+        break;
       case "vacuum.start":
       case "vacuum.pause":
       case "vacuum.return_to_base":

@@ -155,6 +155,21 @@ export function moveCover(hass, e, command) {
 // Vacuum: "start", "pause", "stop" or "return_to_base".
 export const sendVacuum = (hass, e, service) => call(hass, "vacuum", service, { entity_id: e.entity_id });
 
+// Fan. 0% is off, for Home Assistant too.
+export function setFanSpeed(hass, e, percentage) {
+  const id = e.entity_id;
+  expectState(id, "speed", percentage);
+  return call(hass, "fan", "set_percentage", { entity_id: id, percentage }, () => forget(id, "speed"));
+}
+const fanAction = (kind, service, field) => (hass, e, value) => {
+  const id = e.entity_id;
+  expectState(id, kind, value);
+  return call(hass, "fan", service, { entity_id: id, [field]: value }, () => forget(id, kind));
+};
+export const setPreset = fanAction("preset", "set_preset_mode", "preset_mode");
+export const setOscillating = fanAction("oscillating", "oscillate", "oscillating");
+export const setDirection = fanAction("direction", "set_direction", "direction");
+
 // Pick list (select, input_select).
 export function selectOption(hass, e, option) {
   const id = e.entity_id;

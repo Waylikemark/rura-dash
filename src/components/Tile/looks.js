@@ -24,12 +24,16 @@ export function looksOf(e) {
     ].filter(Boolean);
   }
   const lamp = e.entity_id.startsWith("light.") && canDim(e);
+  const speed = can.includes("speed"); // a fan
   const second = lamp && (canColor(e) ? "swatches" : canColorTemp(e) && "colorTemp");
   return [
     { label: "Compact", options: {} },
     { label: "Breed", options: full },
     lamp && { label: "Dimmer ernaast", options: shapeOf(setInline(tile, e, true)) },
     lamp && { label: "Dimmer eronder", options: { rows: 2 } },
+    speed && { label: "Snelheid ernaast", options: shapeOf(setInline(tile, e, true)) },
+    speed && { label: "Snelheid eronder", options: { rows: 2 } },
+    can.length > 1 && can.includes("preset") && { label: speed ? "Snelheid en programma" : "Programma eronder", options: { ...full, rows: speed ? 3 : 2, controls: speed ? ["speed", "preset"] : ["preset"] } },
     second && { label: second === "swatches" ? "Dimmer en kleuren" : "Dimmer en warm of koel wit", options: { ...full, rows: 3, controls: ["brightness", second] } },
     can.includes("graph") && { label: "Met grafiek", options: { rows: 2 } },
     can.includes("graph") && { label: "Grote grafiek", options: { ...full, rows: 3 } },

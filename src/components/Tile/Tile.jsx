@@ -5,7 +5,8 @@ import Guard, { PROBLEM } from "../Guard/Guard.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { useNow } from "../../hass/useNow.js";
 import { contentText } from "../../hass/content.js";
-import { entityIcon } from "../../icons/index.js";
+import { isFan } from "../../hass/fans.js";
+import { entityIcon, isFanIcon } from "../../icons/index.js";
 import { sizeOf } from "./size.js";
 import { controlLayout } from "./controls.js";
 import { useTileActions } from "./tapActions.js";
@@ -86,7 +87,7 @@ function Card({ e, tile, label, status, message, className = "", style, filled, 
   const unavailable = isUnavailable(e);
   const { beside, below } = controlLayout(tile, e);
   const text = message ?? contentText(hass, e, tile.content, status !== undefined ? status : statusText(hass, e, now), now);
-  const renderControl = (type, beside) => unavailable && beside && domainOf(e.entity_id) === "light" ? null : <Control key={type} type={type} e={e} tile={tile} label={label} columns={size.columns} beside={beside} />;
+  const renderControl = (type, beside) => unavailable && beside && ["light", "fan"].includes(domainOf(e.entity_id)) ? null : <Control key={type} type={type} e={e} tile={tile} label={label} columns={size.columns} beside={beside} />;
   const actions = useTileActions(tile, e, onToggle);
   return (
     <div className={`tile ${className} ${unavailable ? "is-unavailable" : ""} ${below.length ? "" : "is-bare"} ${beside ? "has-beside" : ""} ${sizeClasses(size)}`} style={style ?? colorStyle(tile)}>
@@ -116,9 +117,10 @@ function LampTile(props) {
 
 function SwitchTile(props) {
   const { hass } = useHass();
-  const { e } = props;
+  const { e, tile } = props;
   const on = isOn(e);
-  return <Card {...props} filled={on} on={on} className={on ? "is-on" : ""} pending={Boolean(e._requested)} onToggle={() => toggle(hass, e)} />;
+  const spins = on && isFan(e) && !tile.noSpin && isFanIcon(entityIcon(e.entity_id, e, tile.icon));
+  return <Card {...props} filled={on} on={on} className={`${on ? "is-on" : ""} ${spins ? `is-spinning ${e.attributes.direction === "reverse" ? "is-reversed" : ""}` : ""}`} pending={Boolean(e._requested)} onToggle={() => toggle(hass, e)} />;
 }
 
 // Script, button or scene. The check mark only appears once Home Assistant has accepted the command. A script has only just begun by then

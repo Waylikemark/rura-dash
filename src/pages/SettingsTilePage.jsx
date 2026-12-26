@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowsIn, Check, Eye, FolderSimple, HandTap, Plus, Stack, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsIn, Check, Eye, Fan, FolderSimple, HandTap, Plus, Stack, TextAa, X } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
@@ -18,7 +18,8 @@ import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { domainOf, entityName, mediaCan } from "../hass/selectors.js";
 import ContentChoice from "../components/ContentChoice/ContentChoice.jsx";
-import { entityIcon } from "../icons/index.js";
+import { isFan } from "../hass/fans.js";
+import { entityIcon, isFanIcon } from "../icons/index.js";
 import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
@@ -204,6 +205,9 @@ function LookPanel({ hass, tile, e, ids, update, set }) {
       )}
       {e && domainOf(tile.entity) === "media_player" && <RemoteChoice hass={hass} tile={tile} e={e} set={set} />}
       <Section title="Icoon">
+        {e && isFan(e) && isFanIcon(entityIcon(tile.entity, e, tile.icon)) && (
+          <ListGroup rows={[{ icon: Fan, tone: "teal", label: "Draaien als hij aan is", value: <Switch checked={!tile.noSpin} label="Draaien als hij aan is" onChange={(on) => set("noSpin", !on)} /> }]} />
+        )}
         <IconPicker
           selected={tile.icon} automatic={entityIcon(tile.entity ?? tile.members[0]?.entity ?? "", e, undefined, tileName(hass, tile), tile.coverType)} onChange={(id) => set("icon", id)}
         />

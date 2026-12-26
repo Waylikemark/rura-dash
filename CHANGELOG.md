@@ -2,6 +2,12 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.21.0 (26 december 2026)
+
+### Nieuw
+- Ventilatoren: snelheid, programma, zwenken en draairichting, in de tegel en in het detailblad. Je ziet alleen wat de ventilator kan (#56).
+- Het icoon van een ventilator draait zolang hij aan staat. Uit te zetten per tegel bij Uiterlijk › Icoon (#56).
+
 ## 1.20.0 (26 december 2026)
 
 ### Nieuw

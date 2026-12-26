@@ -4,13 +4,15 @@ import KelvinSlider from "../controls/KelvinSlider/KelvinSlider.jsx";
 import Segmented from "../controls/Segmented/Segmented.jsx";
 import Select from "../controls/Select/Select.jsx";
 import Stepper from "../controls/Stepper/Stepper.jsx";
+import FanSpeed from "../controls/FanSpeed/FanSpeed.jsx";
 import { BrightnessBar, ColorBar, Swatches } from "../controls/Color/Color.jsx";
 import TileGraph from "./TileGraph.jsx";
 import { graphHoursOf } from "./controls.js";
 import { useHass } from "../../hass/HassContext.jsx";
 import { coverKindOf } from "../../hass/covers.js";
 import { HVAC_TEXT, effectText, formatNumber, isUnavailable, mediaCan, coverCan, kindOf, statusText, vacuumCan } from "../../hass/selectors.js";
-import { selectOption, playPause, moveCover, sendVacuum, nextTrack, setTargetTemp, setEffect, setMode, setPosition, setVolume } from "../../hass/actions.js";
+import { DIRECTIONS, OSCILLATING, presetText } from "../../hass/fans.js";
+import { setDirection, setOscillating, setPreset, selectOption, playPause, moveCover, sendVacuum, nextTrack, setTargetTemp, setEffect, setMode, setPosition, setVolume } from "../../hass/actions.js";
 
 export const MODE_ICONS = { off: Power, heat: Flame, auto: Sun, heat_cool: Sun, cool: Snowflake };
 
@@ -60,6 +62,16 @@ export default function Control({ type, e, tile, label, columns, beside }) {
       );
     case "buttons":
       return <Buttons label={label} unavailable={isUnavailable(e)} pending={Boolean(e._requested)} buttons={buttonsOf(hass, e, tile)} />;
+    case "speed": return <FanSpeed e={e} label={label} narrow={beside || columns <= 6} />;
+    case "preset":
+      return (
+        <Choice
+          label={`Programma ${label}`} value={a.preset_mode} empty={a.preset_mode ? presetText(hass, e, a.preset_mode) : "Geen programma"} show={(p) => presetText(hass, e, p)}
+          options={a.preset_modes ?? []} pending={e._requested?.preset != null} onChange={(p) => setPreset(hass, e, p)}
+        />
+      );
+    case "oscillate": return <Segmented label={`Zwenken ${label}`} options={OSCILLATING} value={a.oscillating} requested={e._requested?.oscillating} onChange={(x) => setOscillating(hass, e, x)} />;
+    case "direction": return <Segmented label={`Draairichting ${label}`} options={DIRECTIONS} value={a.direction} requested={e._requested?.direction} onChange={(x) => setDirection(hass, e, x)} />;
     case "graph": return <TileGraph e={e} hours={graphHoursOf(tile)} label={label} />;
     default: return null;
   }
