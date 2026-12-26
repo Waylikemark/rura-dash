@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { isBadge, isSubtitleItem } from "./header.js";
+import { FORMAT, migrateTabs } from "./migrate.js";
 
 // The settings are stored in Home Assistant itself ("frontend system data", since HA 2025.12):
 // everyone in the house reads them, only administrators may change them.
@@ -70,7 +71,8 @@ export function sanitizeAll(o) {
     Object.entries(o?.start && typeof o.start === "object" && !Array.isArray(o.start) ? o.start : {})
       .filter(([user, path]) => user && path && typeof path === "string")
   );
-  return { views, assign, start };
+  const old = !(o?.format >= FORMAT);
+  return { format: FORMAT, views: old ? views.map((v) => ({ ...v, tabs: migrateTabs(v.tabs) })) : views, assign, start };
 }
 
 // Which view is shown: a preview (this session only) first, then the one assigned to this user,
