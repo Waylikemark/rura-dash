@@ -13,7 +13,7 @@ import SettingsHeaderItemPage from "./pages/SettingsHeaderItemPage.jsx";
 import SettingsGroupPage from "./pages/SettingsGroupPage.jsx";
 import SettingsTilePage from "./pages/SettingsTilePage.jsx";
 import AddPage, { PickLook } from "./pages/AddPage.jsx";
-import { PickMembers, PickCondition, PickHeader } from "./pages/PickPage.jsx";
+import { PickContent, PickMembers, PickCondition, PickHeader } from "./pages/PickPage.jsx";
 import ProblemPage from "./pages/ProblemPage.jsx";
 import Guard from "./components/Guard/Guard.jsx";
 import PageStack from "./components/PageStack/PageStack.jsx";
@@ -42,6 +42,7 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 //   /settings/<tab>/<group>/new/<entity>    how should this device look?
 //   /settings/<tab>/<group>/<tile>          tile: name, icon, options
 //   /settings/<tab>/<group>/<tile>/condition pick a condition
+//   /settings/<tab>/<group>/<tile>/content  pick other entities for the text below the name
 //   /settings/<tab>/<group>/<tile>/members  pick the cards of a bundle
 function choosePage([first, tab, group, tile, sub]) {
   if (first !== "settings") return <TabsPage />;
@@ -52,6 +53,7 @@ function choosePage([first, tab, group, tile, sub]) {
   if (group === "header" && sub) return <SettingsHeaderItemPage tabId={tab} kind={tile} itemId={sub} />;
   if (group === "header") return tile ? <PickHeader tabId={tab} kind={tile} /> : <SettingsHeaderPage tabId={tab} />;
   if (tile === "new") return sub ? <PickLook {...ids} entityId={sub} /> : <AddPage {...ids} />;
+  if (sub === "content") return <PickContent {...ids} />;
   if (sub === "members") return <PickMembers {...ids} />;
   if (sub) return <PickCondition {...ids} />;
   if (tile) return <SettingsTilePage {...ids} />;

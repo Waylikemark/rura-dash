@@ -57,7 +57,7 @@ export const DEMO_TABS = [
           t("sensor.demo_aquarium_pomp_temperature", "Temperatuur"),
           t("binary_sensor.demo_aquarium_water_sensor_water_leak", "Lekkage"),
           t("switch.demo_aquarium_pomp", "Pomp", { icon: "fish" }),
-          t("switch.demo_aquarium_heater", "Verwarming", { icon: "thermometer" }),
+          t("switch.demo_aquarium_heater", "Verwarming", { icon: "thermometer", content: ["state", "entity:sensor.demo_aquarium_heater_power"] }),
           t("sensor.demo_aquarium_heater_power", "Vermogen"),
           t("switch.demo_co2_diffuser", "CO₂", { icon: "plant" }),
         ],

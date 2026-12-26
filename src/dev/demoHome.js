@@ -44,8 +44,8 @@ const LIST = [
   // Aquarium
   e("sensor.demo_aquarium_pomp_temperature", "25.1", { friendly_name: "Aquarium temperatuur", ...TEMP }),
   e("switch.demo_aquarium_pomp", "on", { friendly_name: "Aquarium pomp" }, W),
-  e("sensor.demo_aquarium_heater_power", "98.4", { friendly_name: "Aquarium verwarming vermogen", device_class: "power", unit_of_measurement: "W" }, W),
-  e("switch.demo_aquarium_heater", "on", { friendly_name: "Aquarium verwarming" }, W),
+  e("sensor.demo_aquarium_heater_power", "98.4", { friendly_name: "Aquarium verwarming vermogen", device_class: "power", unit_of_measurement: "W" }, { ...W, device_id: "demo_aquarium_heater" }),
+  e("switch.demo_aquarium_heater", "on", { friendly_name: "Aquarium verwarming" }, { ...W, device_id: "demo_aquarium_heater" }),
   e("binary_sensor.demo_aquarium_water_sensor_water_leak", "off", { friendly_name: "Aquarium lekkage", device_class: "moisture" }, W),
   e("switch.demo_co2_diffuser", "off", { friendly_name: "CO₂-diffuser", assumed_state: true }, W),
   // Kitchen

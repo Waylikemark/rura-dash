@@ -138,6 +138,7 @@ Een tegel is een entiteit met opties. Het soort volgt uit het domein (`kindOf` i
 - "Op icoon tikken" staat los van "Tikken" bij alles wat aan en uit kan: het icoon blijft schakelen, ook als tikken iets anders of niets doet. Bij andere soorten, zoals sensoren en scripts, volgt het icoon "Tikken" tot je zelf iets kiest.
 - Toon alleen opties die voor de entiteit kunnen werken, en ruim oude opties op als de entiteit verandert.
 - De tekst onder de naam volgt de tegelkaart van Home Assistant: stand, tijd van wijziging en attributen, met `hass.formatEntityState` en verwante functies. Tijdstempels staan er als "over 1 u 25 min" en verversen elke 30 seconden.
+- In die tekst kan ook de stand van een andere entiteit staan (`entity:<id>` in `content`), bijvoorbeeld de stroommeter van een stekker. Dat kies je altijd zelf. Meldt die entiteit niets, dan staat er een streepje, zodat het niet over het apparaat zelf lijkt te gaan. Is het apparaat zelf niet bereikbaar, dan staat er alleen "Niet bereikbaar". Metingen van hetzelfde apparaat staan bovenaan als suggestie (`sameDevice`).
 - Nieuwe bediening: voeg een geval toe in `Control.jsx`, en een naam en voorwaarde in `controls.js`.
 
 ### Tegels toevoegen
