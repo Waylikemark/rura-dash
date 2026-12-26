@@ -27,7 +27,7 @@ Dit bestand bevat de regels voor het werk aan dit project. De uitleg staat in:
 - Werkt in de HA-app (iOS en Android) en in een desktopbrowser.
 - Een nieuwe installatie begint leeg. Een indeling van een echt huis hoort niet in de code.
 - **Alleen feiten:** toon nooit een stand die HA niet heeft gemeld. De sensor is leidend: niets aanvullen, afleiden of onthouden. Zie "Uitgangspunten" in `docs/ontwerp.md`.
-- **De opslagnamen `calm_dashboard`, `calm-dashboard-settings` en `calm-dashboard-map` nooit wijzigen**, anders is ieders indeling weg.
+- **De opslagnamen `calm_dashboard`, `calm-dashboard-settings`, `calm-dashboard-map` en `rura_dash_backups` nooit wijzigen**, anders zijn ieders indeling en back-ups weg.
 
 ## Werkwijze
 

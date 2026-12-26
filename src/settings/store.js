@@ -189,6 +189,10 @@ export function followSettings(connection) {
   };
 }
 
+// Called with (hass, everything as it still is) before every change, to keep a copy (backups.js).
+let onChange = null;
+export const beforeChange = (f) => void (onChange = f);
+
 // Changes everything at once (views, assignments) and stores it in Home Assistant.
 // update: function that receives all settings and returns the new ones.
 // Not before they were loaded: until then we only have the copy on this device (perhaps old) or nothing at all, and saving that would
@@ -200,6 +204,7 @@ export async function saveAll(hass, update) {
   }
   const previous = state.all;
   const next = sanitizeAll(update(structuredClone(previous)));
+  onChange?.(hass, previous);
   patch({ all: next }); // show right away, do not wait for Home Assistant
   try {
     await hass.callWS({ type: "frontend/set_system_data", key: STORAGE_KEY, value: next });

@@ -71,7 +71,9 @@ Dit werkt alleen als Home Assistant met Rura Dash opent, zie hierboven.
 
 ### Back-up van je indeling
 
-Bij **Instellingen › Back-up** kopieer je al je weergaven als tekst. Plak die tekst op dezelfde plek om alles te herstellen. Je indeling zit ook in de gewone back-up van Home Assistant.
+Rura Dash bewaart je indeling vanzelf voor je eerste wijziging van een dag. De laatste 10 automatische back-ups blijven staan. Bij **Instellingen › Back-up** kun je ook zelf een back-up maken, en er een terugzetten.
+
+De back-ups staan in Home Assistant en zitten dus ook in de gewone back-up daarvan. Wil je je indeling naar een ander Home Assistant brengen, kies dan **Kopieer als tekst** en daar **Plak een indeling**.
 
 ## Bijwerken
 
