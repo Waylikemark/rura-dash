@@ -61,13 +61,14 @@ Een weergave is een complete indeling met eigen tabbladen, tegels en uiterlijk. 
 
 ```
 {
+  format: 2,
   views:  [{ id, name, tabs, weather, hiddenPeople, appearance }],
   assign: { <gebruiker-id>: <weergave-id> },
   start:  { <gebruiker-id>: <pad van een dashboard van Home Assistant> }
 }
 ```
 
-`sanitizeAll` in `store.js` controleert de opslag. Een oude opslag met één indeling wordt de eerste weergave, "Standaard".
+`sanitizeAll` in `store.js` controleert de opslag. Een indeling met een ouder `format` wordt bij het laden omgezet (`settings/migrate.js`), zodat bestaande tegels blijven doen wat ze deden. Een oude opslag met één indeling wordt de eerste weergave, "Standaard".
 
 ### Welke weergave je ziet
 
@@ -134,6 +135,7 @@ Een tegel is een entiteit met opties. Het soort volgt uit het domein (`kindOf` i
 - Alle tegels gebruiken dezelfde opbouw (`Card` in `Tile.jsx`).
 - **Een tegel wordt nooit hoger door zijn tekst.** Eén rij is 64 px, ook met een naam van twee regels. Tekst die niet past, breekt af of loopt voorbij (`RunningText/`).
 - Tikken schakelt of voert uit. Ingedrukt houden of rechtsklikken opent het detailblad. Omdraaien kan per tegel.
+- "Op icoon tikken" staat los van "Tikken" bij alles wat aan en uit kan: het icoon blijft schakelen, ook als tikken iets anders of niets doet. Bij andere soorten, zoals sensoren en scripts, volgt het icoon "Tikken" tot je zelf iets kiest.
 - Toon alleen opties die voor de entiteit kunnen werken, en ruim oude opties op als de entiteit verandert.
 - De tekst onder de naam volgt de tegelkaart van Home Assistant: stand, tijd van wijziging en attributen, met `hass.formatEntityState` en verwante functies. Tijdstempels staan er als "over 1 u 25 min" en verversen elke 30 seconden.
 - Nieuwe bediening: voeg een geval toe in `Control.jsx`, en een naam en voorwaarde in `controls.js`.

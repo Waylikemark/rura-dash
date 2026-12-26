@@ -2,6 +2,11 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.19.2 (26 december 2026)
+
+### Gewijzigd
+- Bij lampen, schakelaars en streamingkastjes verandert "Op icoon tikken" niet meer mee met "Tikken". Tegels die je al had aangepast, blijven doen wat ze deden (#54).
+
 ## 1.19.1 (26 december 2026)
 
 ### Gewijzigd

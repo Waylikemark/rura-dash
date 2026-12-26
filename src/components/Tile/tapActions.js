@@ -25,7 +25,7 @@ export function actionsOf(tile, power = false) {
   const toggles = kind === "action" || (kind === "toggle");
   const fallback = {
     tap: toggles ? "toggle" : "detail",
-    iconTap: kind === "toggle" ? "toggle" : power ? "power" : undefined, // otherwise the same as tap
+    iconTap: kind === "toggle" ? "toggle" : power ? "power" : undefined, // stands on its own; undefined = the same as tap
     hold: kind === "toggle" && !toggles ? "toggle" : "detail",
     doubleTap: "none",
   };
@@ -33,8 +33,7 @@ export function actionsOf(tile, power = false) {
   const tap = own.tap ?? fallback.tap;
   return {
     tap,
-    // If you set tap yourself, you expect it to apply to the whole tile.
-    iconTap: own.iconTap ?? (own.tap ? tap : fallback.iconTap ?? tap),
+    iconTap: own.iconTap ?? fallback.iconTap ?? tap,
     hold: own.hold ?? fallback.hold,
     doubleTap: own.doubleTap ?? fallback.doubleTap,
   };
