@@ -7,7 +7,9 @@ no job here. In memory only: after a restart of Home Assistant it is unknown unt
 
 # On its way back is the end too, also if it only goes to charge and carries on later: then nobody knows for sure.
 ENDED = ("returning", "docked", "idle", "off")
-START_WITHIN = 60  # seconds: a robot that has not begun by then did not accept the command
+# Seconds a robot gets to begin. Until then a state in which it is not cleaning says nothing: some integrations report "cleaning" as soon as
+# they have sent the command, then what the robot itself still says ("docked"), and only then "cleaning" again.
+START_WITHIN = 120
 
 
 class Jobs:
@@ -15,30 +17,27 @@ class Jobs:
 
     def __init__(self):
         self.running = {}
-        self._asked = {}  # entity id -> (area ids, when): told to clean, but not cleaning yet
+        self._asked = {}  # entity id -> (area ids, when): the last command for rooms, as long as it may still have to begin
 
     def asked(self, entity_id, areas, state, now):
         """Someone told this vacuum to clean these areas."""
-        if state != "cleaning":
-            self._asked[entity_id] = (areas, now)
-            return False
-        self._asked.pop(entity_id, None)
-        return self._set(entity_id, areas)
+        self._asked[entity_id] = (areas, now)
+        return state == "cleaning" and self._set(entity_id, areas)
 
-    def started(self, entity_id):
-        """Someone started it without rooms: a command for rooms that it has not followed up no longer counts."""
+    def withdrawn(self, entity_id):
+        """Someone started, stopped or recalled it: a command for rooms that has not begun yet no longer counts."""
         self._asked.pop(entity_id, None)
         return False
 
     def reported(self, entity_id, state, now):
         """The vacuum reported a state."""
+        areas, when = self._asked.get(entity_id, (None, 0))
+        if areas and now - when > START_WITHIN:
+            areas = None
+            del self._asked[entity_id]
         if state in ENDED:
             return self._set(entity_id, None)
-        if state == "cleaning" and entity_id in self._asked:
-            areas, when = self._asked.pop(entity_id)
-            if now - when <= START_WITHIN:
-                return self._set(entity_id, areas)
-        return False
+        return state == "cleaning" and areas is not None and self._set(entity_id, areas)
 
     def _set(self, entity_id, areas):
         if self.running.get(entity_id) == areas:
