@@ -35,9 +35,9 @@ export function useVacuumJob(hass, entityId) {
   return jobs[entityId] ?? null;
 }
 
-// While a job runs, also when it is paused, no other rooms can be chosen. Robots do not change a job half-way: tried on a Xiaomi S40 Pro, which
+// While a job runs, also when it is paused or (known by the job) washes its mop in the dock, no other rooms can be chosen. Robots do not change a job half-way: tried on a Xiaomi S40 Pro, which
 // accepts the new list and then just finishes the old one. Its own app does not allow it either.
-export const isBusy = (e) => ["cleaning", "paused"].includes(e.state);
+export const isBusy = (e, job) => ["cleaning", "paused"].includes(e.state) || job?.length > 0;
 
 // ---- A tile that cleans rooms: { id, entity, clean: [area ids], name?, icon?, color?, confirm? } ----
 export const isClean = (x) => Array.isArray(x?.clean);
@@ -65,34 +65,42 @@ export function batteryText(hass, e) {
   const level = Number(sensor ? (isUnavailable(sensor) ? NaN : sensor.state) : e.attributes.battery_level ?? NaN);
   return isNaN(level) ? null : `accu ${Math.round(level)}%`;
 }
-// The pick lists of the robot, and which of them are in the detail sheet. Without a choice: what Home Assistant shows under "Controls", and
-// how much water it mops with, because that goes with a job (some integrations call that configuration). tile.sheet holds only what differs
-// from that: { entity id: true | false }.
-const WATER = /water_?(level|output|flow|volume)|waterniveau/;
-const NOT_WATER = /wash|clean/; // how the dock washes the mop
+// What a pick list is about, by the names integrations use: "vacuum" or "sweep", "vac_and_mop", "sweep_before_mopping".
+const VACUUMS = /vac|sweep|zuig/i;
+const MOPS = /mop|dweil/i;
+const optionsOf = (s) => s.attributes.options ?? [];
+// The list that chooses between vacuuming and mopping. A list that only mentions mopping (how the pad is washed) is something else.
+const isMode = (s) => optionsOf(s).some((o) => VACUUMS.test(o) && !MOPS.test(o)) && optionsOf(s).some((o) => MOPS.test(o));
+// How much water it mops with. Roborock calls that "mop intensity", Ecovacs "water amount", Samsung "water spray level", Tuya "cistern".
+const WATER = /water_?(level|output|flow|volume|amount|spray)|mop_intensity|cistern|waterniveau/;
+const NOT_WATER = /wash|clean(?!er)/; // how the dock washes the mop; "robot_cleaner" says nothing
 const isWater = (r) => {
   const own = `${r.entity_id.split(".")[1]} ${r.translation_key ?? ""}`;
   return WATER.test(own) && !NOT_WATER.test(own);
 };
-const byDefault = (r) => !r.entity_category || isWater(r);
+// The pick lists of the robot, and which of them are in the detail sheet. Without a choice: what Home Assistant shows under "Controls", and
+// the mode and the water, because those go with a job (many integrations call them configuration). tile.sheet holds only what differs from
+// that: { entity id: true | false }.
+const byDefault = (hass, s) => {
+  const r = hass.entities[s.entity_id];
+  return !r.entity_category || isMode(s) || isWater(r);
+};
 export const allSelects = (hass, e) => sameDevice(hass, e, "select");
-export const inSheet = (hass, tile, s) => tile?.sheet?.[s.entity_id] ?? byDefault(hass.entities[s.entity_id]);
-// The pick list for the mode says it only vacuums, or only mops, while it can do the other too: then the setting of the other is of no use. Known by the names integrations use ("vacuum",
-// "vac_and_mop", "sweep_before_mopping"); with any other name we do not know, and leave everything visible.
-const VACUUMS = /vac|sweep|zuig/i;
-const MOPS = /mop|dweil/i;
-const only = (does, other) => (s) => does.test(s.state) && !other.test(s.state) && (s.attributes.options ?? []).some((o) => other.test(o));
+export const inSheet = (hass, tile, s) => tile?.sheet?.[s.entity_id] ?? byDefault(hass, s);
+// The mode says it only vacuums, or only mops: then the setting of the other is of no use. With a name we do not know everything stays visible.
+const only = (does, other) => (s) => isMode(s) && does.test(s.state) && !other.test(s.state);
 const onlyVacuums = only(VACUUMS, MOPS);
 const onlyMops = only(MOPS, VACUUMS);
 export const showsSuction = (hass, e) => canSuction(e) && !allSelects(hass, e).some(onlyMops);
 export function selectsOf(hass, e, tile) {
   const all = allSelects(hass, e);
   const dry = all.some(onlyVacuums);
-  return all.filter((s) => inSheet(hass, tile, s) && !isUnavailable(s) && !(dry && isWater(hass.entities[s.entity_id])));
+  return all.filter((s) => inSheet(hass, tile, s) && !isUnavailable(s) && !(dry && isWater(hass.entities[s.entity_id])))
+    .sort((a, b) => isMode(b) - isMode(a)); // the mode first: it decides what comes after it
 }
 export function withSheet(hass, tile, s, on) {
   const { sheet: { [s.entity_id]: _removed, ...rest } = {}, ...base } = tile;
-  const next = on === byDefault(hass.entities[s.entity_id]) ? rest : { ...rest, [s.entity_id]: on };
+  const next = on === byDefault(hass, s) ? rest : { ...rest, [s.entity_id]: on };
   return Object.keys(next).length ? { ...base, sheet: next } : base;
 }
 export const mapOf = (hass, e) => sameDevice(hass, e, "image").find((s) => s.attributes.entity_picture && !isUnavailable(s)) ?? null;

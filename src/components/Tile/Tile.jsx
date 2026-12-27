@@ -14,7 +14,7 @@ import Control from "./Control.jsx";
 import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
 import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
-import { cleanName, cleanProblem, isBusy, isClean } from "../../hass/vacuum.js";
+import { cleanName, cleanProblem, isBusy, isClean, useVacuumJob } from "../../hass/vacuum.js";
 import { cleanIcon } from "../../icons/index.js";
 import { isStreamer } from "../../hass/appletv.js";
 import { setPower, playPause, moveCover, cleanRooms, sendVacuum, toggle, execute } from "../../hass/actions.js";
@@ -172,9 +172,10 @@ function CleanTile(props) {
   const now = useNow();
   const { e, tile } = props;
   const problem = cleanProblem(hass, tile);
+  const job = useVacuumJob(hass, tile.entity);
   return (
     <ActionTile
-      {...props} send={() => cleanRooms(hass, e, tile.clean)} refuse={problem ?? (isBusy(e) ? "Nog bezig" : undefined)} done="Gestart"
+      {...props} send={() => cleanRooms(hass, e, tile.clean)} refuse={problem ?? (isBusy(e, job) ? "Nog bezig" : undefined)} done="Gestart"
       status={problem ?? statusText(hass, e, now)} icon={cleanIcon(hass, tile)}
     />
   );

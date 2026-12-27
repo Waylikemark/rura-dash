@@ -2,6 +2,14 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.27.2 (27 december 2026)
+
+**Herstart Home Assistant na deze update.**
+
+### Opgelost
+- Stofzuigers van Roborock, Ecovacs en Samsung: de schoonmaakstand en het waterniveau staan nu vanzelf in het detailblad. Bij Tuya geldt dat voor het waterniveau (#70).
+- Roborock: de gekozen ruimtes blijven staan als de robot halverwege naar het station gaat om de dweil te wassen of bij te laden (#70).
+
 ## 1.27.1 (27 december 2026)
 
 ### Gewijzigd
