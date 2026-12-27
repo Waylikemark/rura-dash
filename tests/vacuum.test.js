@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanRooms, setSuction } from "../src/hass/actions.js";
-import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, isBusy, listText, loadRooms, mapOf, mapUrl, selectsOf, suctionText, withSheet } from "../src/hass/vacuum.js";
+import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, isBusy, listText, loadRooms, mapOf, mapUrl, selectsOf, showsSuction, suctionText, withSheet } from "../src/hass/vacuum.js";
 import { shortName } from "../src/hass/rooms.js";
 import { sizeOf, kindOfTile } from "../src/components/Tile/size.js";
 import { controlLayout } from "../src/components/Tile/controls.js";
@@ -86,6 +86,30 @@ describe("the rest of the device", () => {
     const chosen = withSheet(hass, withSheet(hass, { id: "x" }, find("select.carpet"), true), find("select.mode"), false);
     expect(shown(chosen)).toEqual(["select.robbie_mopping_water_output", "select.wasser", "select.carpet"]);
     expect(withSheet(hass, withSheet(hass, chosen, find("select.carpet"), false), find("select.mode"), true)).toEqual({ id: "x" });
+  });
+  it("hides the water level while it only vacuums", () => {
+    const shown = (mode, options) => selectsOf(hassWith([
+      on("select.mode", mode, { options }), on("select.robbie_water_level", "level_2", {}, { entity_category: "config" }),
+    ]), robot, { sheet: { "select.robbie_water_level": true } }).map((s) => s.entity_id);
+    const both = ["select.mode", "select.robbie_water_level"];
+    const xiaomi = ["sweep", "mop", "sweep_mop", "sweep_before_mopping"];
+    expect(shown("sweep", xiaomi)).toEqual(["select.mode"]);
+    for (const mode of xiaomi.slice(1)) expect(shown(mode, xiaomi)).toEqual(both);
+    expect(shown("vacuum", ["vacuum", "mop", "vac_and_mop"])).toEqual(["select.mode"]);
+    expect(shown("Zuigen", ["Zuigen", "Zuigen en dweilen"])).toEqual(["select.mode"]);
+    for (const mode of ["custom", "unknown", "unavailable"]) expect(shown(mode, ["custom", "vacuum", "mop"])).toContain("select.robbie_water_level");
+    expect(shown("vacuum", ["vacuum", "zone"])).toEqual(both); // not a list about mopping
+  });
+  it("hides the suction while it only mops", () => {
+    const strong = { ...robot, attributes: { supported_features: 32, fan_speed_list: ["Silent", "Turbo"] } };
+    const shows = (mode, options, e = strong) => showsSuction(hassWith([on("select.mode", mode, { options })]), e);
+    const xiaomi = ["sweep", "mop", "sweep_mop", "sweep_before_mopping"];
+    expect(xiaomi.map((mode) => shows(mode, xiaomi))).toEqual([true, false, true, true]);
+    expect(shows("Dweilen", ["Zuigen", "Dweilen"])).toBe(false);
+    expect(shows("mop_after_vacuum", ["vacuum", "mop", "mop_after_vacuum"])).toBe(true);
+    for (const mode of ["custom", "unknown", "unavailable"]) expect(shows(mode, xiaomi)).toBe(true);
+    expect(shows("mop", ["mop", "zone"])).toBe(true); // not a list with vacuuming
+    expect(shows("sweep", xiaomi, { ...strong, attributes: { supported_features: 0 } })).toBe(false);
   });
   it("never invents a battery level", () => {
     expect(batteryText(hassWith([on("sensor.b", "unavailable", { device_class: "battery" })]), robot)).toBe(null);

@@ -2,6 +2,11 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.27.1 (27 december 2026)
+
+### Gewijzigd
+- In het detailblad van een stofzuiger zie je het waterniveau alleen nog als er ook gedweild wordt, en de zuigkracht alleen als er ook gezogen wordt (#69).
+
 ## 1.27.0 (27 december 2026)
 
 ### Gewijzigd

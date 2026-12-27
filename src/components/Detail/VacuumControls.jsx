@@ -5,7 +5,7 @@ import RoundButton from "./RoundButton.jsx";
 import { useRemote } from "./useRemote.js";
 import { cleanRooms, selectOption, sendVacuum, setSuction } from "../../hass/actions.js";
 import { useHass } from "../../hass/HassContext.jsx";
-import { canCleanRooms, canLocate, canSuction, isBusy, isClean, loadRooms, selectsOf, suctionText, useVacuumJob } from "../../hass/vacuum.js";
+import { canCleanRooms, canLocate, isBusy, isClean, loadRooms, selectsOf, showsSuction, suctionText, useVacuumJob } from "../../hass/vacuum.js";
 import { statusText, vacuumCan } from "../../hass/selectors.js";
 import { roomIcon, shortName } from "../../hass/rooms.js";
 import { currentTabs } from "../../settings/layout.js";
@@ -32,6 +32,7 @@ export default function VacuumControls({ e, tile }) {
     can.return_to_base && ["Naar station", House, "return_to_base", e.state === "returning"],
     canLocate(e) && ["Zoeken", MapPin, "locate"],
   ].filter(Boolean);
+  const suctions = showsSuction(hass, e);
   const selects = selectsOf(hass, e, sheetTile(tile));
   return (
     <>
@@ -46,9 +47,9 @@ export default function VacuumControls({ e, tile }) {
         </div>
       )}
       {rooms && <Rooms e={e} />}
-      {(canSuction(e) || selects.length > 0) && (
+      {(suctions || selects.length > 0) && (
         <div>
-          {canSuction(e) && (
+          {suctions && (
             <Setting label="Zuigkracht" pending={e._requested?.suction != null}>
               <Select
                 label="Zuigkracht" value={e.attributes.fan_speed_list.includes(suction) ? suction : null} placeholder={suction ? suctionText(hass, e, suction) : "Onbekend"}
