@@ -9,6 +9,7 @@ export const problemSensor = "binary_sensor.demo_printer_problem"; // for ?alarm
 
 // The map of the robot: a made-up floor plan. (The # keeps what is added to the address out of the picture.)
 const MAP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><g stroke="#fff" stroke-width="4"><rect x="20" y="20" width="150" height="100" fill="#9ec9f5"/><rect x="170" y="20" width="130" height="70" fill="#f7cf8f"/><rect x="170" y="90" width="130" height="90" fill="#b5dfb8"/><rect x="20" y="120" width="150" height="60" fill="#d9c2ee"/></g><circle cx="42" cy="42" r="9" fill="#fff" stroke="#555" stroke-width="3"/></svg>')}#map`;
+const MAP_UP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260"><g stroke="#fff" stroke-width="4"><rect x="20" y="20" width="180" height="120" fill="#d9c2ee"/><rect x="20" y="140" width="80" height="100" fill="#9ec9f5"/><rect x="100" y="140" width="100" height="100" fill="#f7cf8f"/></g></svg>')}#map`;
 const ROBOT = { device_id: "demo_robot" };
 // The rooms of the robot, linked to areas (as in the entity registry of Home Assistant).
 export const registryOptions = { "vacuum.demo_robotstofzuiger": { vacuum: { area_mapping: { woonkamer: ["1"], keuken: ["2"], slaapkamer: ["3"], bijkeuken: ["4"] } } } };
@@ -93,9 +94,11 @@ const LIST = [
   e("person.demo_alex", "home", { friendly_name: "Alex", user_id: "demo-admin", latitude: 52.3731, longitude: 4.8926, gps_accuracy: 15 }),
   e("person.demo_sam", "not_home", { friendly_name: "Sam", latitude: 52.0907, longitude: 5.1214, gps_accuracy: 180 }),
   // Vacuum
-  e("vacuum.demo_robotstofzuiger", "docked", { friendly_name: "Robotstofzuiger", supported_features: 8192 | 4 | 8 | 16 | 32 | 512 | 16384, fan_speed: "Silent", fan_speed_list: ["Silent", "Standard", "Strong", "Turbo"] }, ROBOT),
+  e("vacuum.demo_robotstofzuiger", "docked", { friendly_name: "Robotstofzuiger", supported_features: 8192 | 4 | 8 | 16 | 32 | 512 | 1024 | 16384, fan_speed: "Silent", fan_speed_list: ["Silent", "Standard", "Strong", "Turbo"] }, ROBOT),
   e("sensor.demo_robotstofzuiger_battery", "93", { friendly_name: "Robotstofzuiger Batterij", device_class: "battery", unit_of_measurement: "%" }, ROBOT),
-  e("image.demo_robotstofzuiger_map", inMinutes(-6), { friendly_name: "Robotstofzuiger Kaart", entity_picture: MAP }, ROBOT),
+  e("image.demo_robotstofzuiger_map", inMinutes(-6), { friendly_name: "Robotstofzuiger Beneden", entity_picture: MAP }, ROBOT),
+  e("image.demo_robotstofzuiger_map_up", inMinutes(-3000), { friendly_name: "Robotstofzuiger Boven", entity_picture: MAP_UP }, ROBOT),
+  e("select.demo_robotstofzuiger_selected_map", "Beneden", { friendly_name: "Robotstofzuiger Actieve kaart", options: ["Beneden", "Boven"] }, { ...ROBOT, entity_category: "config" }),
   e("sensor.demo_robotstofzuiger_filter_time_left", "92", { friendly_name: "Filter", ...HOURS }),
   e("sensor.demo_robotstofzuiger_side_brush_time_left", "41", { friendly_name: "Zijborstel", ...HOURS }),
   e("sensor.demo_robotstofzuiger_main_brush_time_left", "188", { friendly_name: "Hoofdborstel", ...HOURS }),

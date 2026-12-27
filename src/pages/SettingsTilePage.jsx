@@ -24,7 +24,7 @@ import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
 import SettingsCleanPage from "./SettingsCleanPage.jsx";
-import { allSelects, inSheet, isClean, withSheet } from "../hass/vacuum.js";
+import { NO_MAP, allSelects, inSheet, isClean, mapsOf, withSheet } from "../hass/vacuum.js";
 import { shortName } from "../hass/rooms.js";
 import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
@@ -283,19 +283,40 @@ function TouchPanel({ tile, e, tabs, values, update, set }) {
   );
 }
 
-// Vacuum: which pick lists of the robot are in the detail sheet.
+// Vacuum: which pick lists of the robot are in the detail sheet, and which map.
 function SheetChoice({ hass, tile, e, update }) {
   const selects = allSelects(hass, e);
-  if (!selects.length) return null;
+  const maps = mapsOf(hass, e);
+  const setMap = (id) => update((x) => withOption(x, "map", id || undefined));
   return (
-    <Section title="In het detailblad" note="De keuzelijsten van je robot. Zet uit wat je niet gebruikt.">
-      <ListGroup
-        rows={selects.map((s) => ({
-          label: shortName(hass, s),
-          value: <Switch checked={inSheet(hass, tile, s)} label={shortName(hass, s)} onChange={(on) => update((x) => withSheet(hass, x, s, on))} />,
-        }))}
-      />
-    </Section>
+    <>
+      {selects.length > 0 && (
+        <Section title="In het detailblad" note="De keuzelijsten van je robot. Zet uit wat je niet gebruikt.">
+          <ListGroup
+            rows={selects.map((s) => ({
+              label: shortName(hass, s),
+              value: <Switch checked={inSheet(hass, tile, s)} label={shortName(hass, s)} onChange={(on) => update((x) => withSheet(hass, x, s, on))} />,
+            }))}
+          />
+        </Section>
+      )}
+      {maps.length > 0 && (
+        <Section title="Kaart" note={maps.length > 1 ? "Automatisch is de kaart die de robot nu gebruikt. Meldt hij dat niet, dan is het de eerste." : undefined}>
+          <ListGroup
+            rows={[{
+              label: maps.length > 1 ? "Welke kaart" : "Kaart in het detailblad",
+              value: maps.length > 1 ? (
+                <Select
+                  label="Welke kaart" value={maps.some((m) => m.entity_id === tile.map) || tile.map === NO_MAP ? tile.map : ""}
+                  options={[{ value: "", label: "Automatisch" }, ...maps.map((m) => ({ value: m.entity_id, label: shortName(hass, m) })), { value: NO_MAP, label: "Geen kaart" }]}
+                  onChange={setMap}
+                />
+              ) : <Switch checked={tile.map !== NO_MAP} label="Kaart in het detailblad" onChange={(on) => setMap(on ? "" : NO_MAP)} />,
+            }]}
+          />
+        </Section>
+      )}
+    </>
   );
 }
 

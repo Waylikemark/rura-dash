@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanRooms, setSuction } from "../src/hass/actions.js";
-import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, isBusy, listText, loadRooms, mapOf, mapUrl, selectsOf, showsSuction, suctionText, withSheet } from "../src/hass/vacuum.js";
+import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, canSpot, isBusy, listText, loadRooms, mapMoment, mapOf, mapUrl, mapsOf, NO_MAP, selectsOf, showsSuction, suctionText, withSheet } from "../src/hass/vacuum.js";
 import { shortName } from "../src/hass/rooms.js";
 import { sizeOf, kindOfTile } from "../src/components/Tile/size.js";
 import { controlLayout } from "../src/components/Tile/controls.js";
@@ -101,6 +101,37 @@ describe("the rest of the device", () => {
     expect(shown("Zuigen", ["Zuigen", "Zuigen en dweilen"])).toEqual(["select.mode"]);
     for (const mode of ["custom", "unknown", "unavailable"]) expect(shown(mode, ["custom", "vacuum", "mop"])).toContain("select.robbie_water_level");
     expect(shown("vacuum", ["vacuum", "zone"])).toEqual(both); // not a list about mopping
+  });
+  it("shows the map the robot uses, or the one you choose", () => {
+    const image = (id, name, extra) => on(id, "2026-12-27T09:00:00Z", { friendly_name: `Robbie ${name}`, entity_picture: `/api/${id}?token=1`, ...extra });
+    const floors = (state) => [image("image.down", "Beneden"), image("image.up", "Boven"), on("select.selected_map", state, { options: ["Beneden", "Boven"] }, { entity_category: "config" })];
+    const shown = (list, tile) => mapOf(hassWith(list), robot, tile)?.entity_id;
+    expect(shown(floors("Boven"))).toBe("image.up");
+    expect(shown(floors("Beneden"))).toBe("image.down");
+    expect(shown(floors("unknown"))).toBe("image.down"); // the first
+    expect(shown(floors("Boven"), { map: "image.down" })).toBe("image.down");
+    expect(shown(floors("Boven"), { map: "image.gone" })).toBe("image.up");
+    expect(shown(floors("Boven"), { map: NO_MAP })).toBe(undefined);
+    // Chosen, but out of reach: then not quietly another floor
+    expect(shown([image("image.down", "Beneden"), on("image.up", "unavailable")], { map: "image.up" })).toBe(undefined);
+    expect(shown([])).toBe(undefined);
+  });
+  it("also shows a map that is a camera, but not a real camera", () => {
+    const camera = (id, reg) => on(id, "idle", { entity_picture: `/api/camera_proxy/${id}?token=1` }, reg);
+    const front = camera("camera.robbie_front");
+    const map = camera("camera.robbie_wissen", { translation_key: "cleaning_map" });
+    const saved = camera("camera.robbie_map_1", { entity_category: "config" });
+    expect(mapOf(hassWith([front]), robot)).toBe(null);
+    const hass = hassWith([front, saved, map]);
+    expect(mapsOf(hass, robot).map((s) => s.entity_id)).toEqual(["camera.robbie_map_1", "camera.robbie_wissen"]);
+    expect(mapOf(hass, robot).entity_id).toBe("camera.robbie_wissen");
+    expect(mapOf(hass, robot, { map: "camera.robbie_map_1" }).entity_id).toBe("camera.robbie_map_1");
+    expect(mapUrl(map, 1)).not.toBe(mapUrl(map, 2));
+    expect(mapMoment(map)).toBe(null); // it does not say when
+  });
+  it("cleans a spot only if the robot can", () => {
+    expect(canSpot({ attributes: { supported_features: 1024 } })).toBe(true);
+    expect(canSpot(robot)).toBe(false);
   });
   it("works out of the box with the names of other brands", () => {
     const config = (translation_key) => ({ entity_category: "config", translation_key });

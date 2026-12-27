@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { House, MapPin, Pause, Play, Stop } from "@phosphor-icons/react";
+import { Crosshair, House, MapPin, Pause, Play, Stop } from "@phosphor-icons/react";
 import Select from "../controls/Select/Select.jsx";
 import RoundButton from "./RoundButton.jsx";
+import { sheetTile } from "./sheetTile.js";
 import { useRemote } from "./useRemote.js";
 import { cleanRooms, selectOption, sendVacuum, setSuction } from "../../hass/actions.js";
 import { useHass } from "../../hass/HassContext.jsx";
-import { canCleanRooms, canLocate, isBusy, isClean, loadRooms, selectsOf, showsSuction, suctionText, useVacuumJob } from "../../hass/vacuum.js";
+import { canCleanRooms, canLocate, canSpot, isBusy, loadRooms, selectsOf, showsSuction, suctionText, useVacuumJob } from "../../hass/vacuum.js";
 import { statusText, vacuumCan } from "../../hass/selectors.js";
 import { roomIcon, shortName } from "../../hass/rooms.js";
-import { currentTabs } from "../../settings/layout.js";
 import { iconById } from "../../icons/index.js";
 import "./VacuumControls.css";
-
-// A tile for rooms opens the same sheet as the robot itself: with what was chosen at the tile of the robot, if there is one.
-const sheetTile = (tile) => (isClean(tile) ? currentTabs().flatMap((t) => t.groups.flatMap((g) => g.tiles)).find((x) => x.entity === tile.entity && !isClean(x)) : tile);
 
 const Setting = ({ label, pending, children }) => (
   <div className="detail-row"><span>{label}</span><span className={pending ? "is-pending" : ""}>{children}</span></div>
@@ -32,6 +29,7 @@ export default function VacuumControls({ e, tile }) {
     can.stop && ["Stop", Stop, "stop", ["docked", "idle"].includes(e.state) && !job], // in the dock during a job: it washes its mop or charges
     can.return_to_base && ["Naar station", House, "return_to_base", e.state === "returning"],
     canLocate(e) && ["Zoeken", MapPin, "locate"],
+    canSpot(e) && !isBusy(e, job) && ["Plek", Crosshair, "clean_spot", false, "Plek schoonmaken"], // around where the robot stands now
   ].filter(Boolean);
   const suctions = showsSuction(hass, e);
   const selects = selectsOf(hass, e, sheetTile(tile));
@@ -39,9 +37,9 @@ export default function VacuumControls({ e, tile }) {
     <>
       {buttons.length > 0 && (
         <div className="vacuum-buttons">
-          {buttons.map(([label, icon, service, disabled]) => (
+          {buttons.map(([label, icon, service, disabled, full = label]) => (
             <span key={service}>
-              <RoundButton icon={icon} label={label} disabled={disabled} onClick={() => sendVacuum(hass, e, service)} />
+              <RoundButton icon={icon} label={full} disabled={disabled} onClick={() => sendVacuum(hass, e, service)} />
               <small aria-hidden>{label}</small>
             </span>
           ))}
