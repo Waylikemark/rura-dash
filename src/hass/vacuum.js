@@ -1,5 +1,6 @@
 // Robot vacuums: rooms, suction, and what else belongs to the same device (battery, pick lists, map).
 // Cleaning rooms is a standard part of Home Assistant (vacuum.clean_area): an administrator links the rooms of the robot to areas once.
+import { useEffect, useState } from "react";
 import { attributeText } from "./fans.js";
 import { domainOf, entityName, isUnavailable } from "./selectors.js";
 
@@ -13,6 +14,25 @@ export async function loadRooms(hass, entityId) {
   const entry = await hass.callWS({ type: "config/entity_registry/get", entity_id: entityId });
   const linked = entry?.options?.vacuum?.area_mapping ?? {};
   return Object.values(hass.areas ?? {}).filter((a) => linked[a.area_id]?.length > 0).map((a) => ({ id: a.area_id, name: a.name }));
+}
+
+// The rooms (area ids) of the job that runs now, in the order of the command; null if there is none or nobody knows. Our integration hears
+// every command Home Assistant gives (custom_components/rura_dash/jobs.py). Without it, or before a restart, there is just never a job.
+export function useVacuumJob(hass, entityId) {
+  const { connection } = hass;
+  const [jobs, setJobs] = useState({});
+  useEffect(() => {
+    let stop, cancelled = false;
+    Promise.resolve()
+      .then(() => connection.subscribeMessage((all) => !cancelled && setJobs(all ?? {}), { type: "rura_dash/vacuum_jobs" }))
+      .then((unsub) => (cancelled ? unsub?.() : (stop = unsub)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [connection]);
+  return jobs[entityId] ?? null;
 }
 
 // ---- A tile that cleans rooms: { id, entity, clean: [area ids], name?, icon?, color?, confirm? } ----

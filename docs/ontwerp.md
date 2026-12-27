@@ -239,11 +239,12 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 `hass/vacuum.js` en `Detail/VacuumControls.jsx`. Alles gaat via de standaard van Home Assistant, dus zonder iets voor één merk.
 
 - **Ruimtes:** een beheerder koppelt de kamers van de robot in Home Assistant aan ruimtes. Die koppeling staat bij de entiteit (`options.vacuum.area_mapping`, via `config/entity_registry/get`) en mag elk account lezen. Starten gaat met `vacuum.clean_area`, in de volgorde waarin je tikt. Of de robot die volgorde volgt, bepaalt de robot.
-- Home Assistant meldt niet in welke ruimte de robot is. Dat tonen we dus ook niet, ook niet aan een tegel voor een ruimte.
+- **Lopende opdracht:** een stofzuiger meldt niet welke ruimtes hij doet. Home Assistant kondigt wel elke opdracht aan, van wie die ook komt. Onze integratie luistert daarnaar (`jobs.py`, `vacuum_jobs.py`) en geeft de ruimtes door zolang de klus loopt (`rura_dash/vacuum_jobs`, voor elk account). Dit is dus de gegeven opdracht en geen schatting. Hij vervalt als de robot teruggaat, in het station of stil staat, of als hij niet binnen een minuut begint. Is de klus gestart in de app van de robot, of is Home Assistant intussen herstart, dan tonen we niets.
+- **Wijzigen tijdens de klus** stuurt de hele nieuwe lijst. Een nieuwe ruimte komt achteraan, de rest houdt zijn volgorde. Home Assistant meldt niet welke ruimte al klaar is of waar de robot nu is. Dat tonen we dus niet, en daarom staat er dat je zelf weghaalt wat al schoon is.
 - **Zuigkracht** is `fan_speed`. Kent Home Assistant geen vertaling, dan vertalen we de bekende namen zelf (`suctionText`).
 - **Keuzelijsten:** alleen die van hetzelfde apparaat die Home Assistant bij Bediening zet. Alles wat het configuratie of diagnose noemt, laten we weg om het rustig te houden.
 - **Accu** komt van de accusensor van hetzelfde apparaat.
-- **Kaart:** de afbeelding (`image.*`) van hetzelfde apparaat, met het moment waarop die is gemaakt. Hij staat onder de bediening, zodat het blad klein kan openen.
+- **Kaart:** de afbeelding (`image.*`) van hetzelfde apparaat, met het moment waarop die is gemaakt. Zoomen, schuiven en per kwart draaien (`VacuumMap.jsx`, rekenwerk in `hass/mapview.js`). De draaistand staat op het apparaat (`rura-dash-vacuum-map`). Met één vinger scrol je het blad, tot je inzoomt. Een nieuwe kaart vervangt de oude pas als hij binnen is. De kaart staat onder de bediening, zodat het blad klein kan openen.
 - **Tegel voor ruimtes** (`clean: [ruimtes]`, `SettingsCleanPage.jsx`): één tik maakt die ruimtes schoon, met wat er dan is ingesteld. Lang indrukken opent het detailblad. Er zitten geen knoppen in, want die gaan over het hele huis. Dezelfde stofzuiger mag daarom vaker in een groep staan.
 
 ### Mediaspelers
@@ -392,7 +393,7 @@ Een icoon kies je op een eigen pagina (`pages/IconPage.jsx`): suggesties, groepe
 
 ## Integratie
 
-`custom_components/rura_dash/` registreert de pagina `/rura-dash` met de component `rura-dash`, en de opdracht `rura_dash/pdf`. Wijzig die namen niet, want startpagina's en links verwijzen ernaar.
+`custom_components/rura_dash/` registreert de pagina `/rura-dash` met de component `rura-dash`, en de opdrachten `rura_dash/pdf` en `rura_dash/vacuum_jobs`. Wijzig die namen niet, want startpagina's en links verwijzen ernaar.
 
 - Het dashboard zelf zit in de map `www`. Die bestaat alleen in de zip van een release.
 - Ontbreekt die map, of is het adres al in gebruik, dan meldt de integratie dat.

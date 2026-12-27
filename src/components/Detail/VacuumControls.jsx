@@ -5,9 +5,8 @@ import RoundButton from "./RoundButton.jsx";
 import { useRemote } from "./useRemote.js";
 import { cleanRooms, selectOption, sendVacuum, setSuction } from "../../hass/actions.js";
 import { useHass } from "../../hass/HassContext.jsx";
-import { useNow } from "../../hass/useNow.js";
-import { canCleanRooms, canLocate, canSuction, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText } from "../../hass/vacuum.js";
-import { momentText, statusText, vacuumCan } from "../../hass/selectors.js";
+import { canCleanRooms, canLocate, canSuction, loadRooms, selectsOf, shortName, suctionText, useVacuumJob } from "../../hass/vacuum.js";
+import { statusText, vacuumCan } from "../../hass/selectors.js";
 import { roomIcon } from "../../hass/rooms.js";
 import { iconById } from "../../icons/index.js";
 import "./VacuumControls.css";
@@ -70,10 +69,12 @@ export default function VacuumControls({ e }) {
   );
 }
 
-// Choose rooms, in the order in which you tap them, and start. Which room the robot is in is not known, so that is not shown either.
+// Choose rooms, in the order in which you tap them, and start. While a job runs these are the rooms of that job, as it was given
+// (useVacuumJob), and you can change it: the robot gets the whole new list. Which room it is in, or which are done, is not known.
 function Rooms({ e }) {
   const { hass } = useHass();
-  const [chosen, setChosen] = useState([]);
+  const [own, setOwn] = useState(null); // what you chose; null = nothing changed yet
+  const job = useVacuumJob(hass, e.entity_id);
   const [phase, setPhase] = useState(null); // null | "busy" | "done" | "error"
   const mounted = useRef(true);
   useEffect(() => {
@@ -86,16 +87,19 @@ function Rooms({ e }) {
     return () => clearTimeout(t);
   }, [phase]);
   const { data: rooms, failed } = useRemote(() => loadRooms(hass, e.entity_id), [e.entity_id], e.entity_id);
+  const running = job?.length > 0;
+  const chosen = own ?? job ?? [];
+  const unchanged = running && chosen.join() === job.join();
   const toggle = (id) => {
     setPhase(null);
-    setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+    setOwn(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]); // new ones go last, the rest keeps its order
   };
   const start = async () => {
     if (phase === "busy") return;
     setPhase("busy");
     const ok = await cleanRooms(hass, e, chosen);
     if (!mounted.current) return;
-    if (ok) setChosen([]);
+    if (ok) setOwn(null);
     setPhase(ok ? "done" : "error");
   };
   if (failed) return <p className="vacuum-note">De ruimtes kunnen niet geladen worden.</p>;
@@ -107,8 +111,9 @@ function Rooms({ e }) {
       </p>
     );
   }
+  const count = `${chosen.length} ${chosen.length === 1 ? "ruimte" : "ruimtes"}`;
   const text = { busy: "Versturen…", done: "Gestart", error: "Starten is mislukt" }[phase]
-    ?? (chosen.length ? `Start in ${chosen.length} ${chosen.length === 1 ? "ruimte" : "ruimtes"}` : "Kies een ruimte");
+    ?? (!chosen.length ? "Kies een ruimte" : unchanged ? `Bezig met ${count}` : running ? `Wijzig naar ${count}` : `Start in ${count}`);
   return (
     <section className="vacuum-rooms" aria-label="Ruimtes">
       <h3>Ruimtes</h3>
@@ -125,26 +130,13 @@ function Rooms({ e }) {
           );
         })}
       </div>
-      <button type="button" className={`vacuum-start ${phase ? `is-${phase}` : ""}`} disabled={!chosen.length} onClick={start}><span aria-live="polite">{text}</span></button>
-      {chosen.length > 1 && <p className="vacuum-note">Niet elke robot houdt zich aan de volgorde.</p>}
-    </section>
-  );
-}
-
-// The map as the robot last sent it, with when that was.
-export function VacuumMap({ e }) {
-  const { hass } = useHass();
-  const now = useNow();
-  const [broken, setBroken] = useState(null); // the address that could not be loaded
-  const map = mapOf(hass, e);
-  if (!map) return null;
-  const url = mapUrl(map);
-  const when = momentText(map.state, now);
-  return (
-    <section className="vacuum-map">
-      <h3>Kaart</h3>
-      {broken === url ? <p className="vacuum-note">De kaart kan niet geladen worden.</p> : <img src={url} alt="Kaart van de robot" onError={() => setBroken(url)} />}
-      {broken !== url && when && <p className="vacuum-note">Bijgewerkt {when}</p>}
+      <button type="button" className={`vacuum-start ${phase ? `is-${phase}` : ""}`} disabled={!chosen.length || unchanged} onClick={start}><span aria-live="polite">{text}</span></button>
+      {running && !unchanged ? (
+        <p className="vacuum-note">
+          {chosen.length ? "De robot krijgt dan een nieuwe opdracht. Haal weg wat al schoon is, anders kan hij daar opnieuw beginnen." : "Wil je helemaal stoppen? Tik dan op Stop of Naar station."}{" "}
+          <button type="button" className="vacuum-undo" onClick={() => setOwn(null)}>Niet wijzigen</button>
+        </p>
+      ) : chosen.length > 1 && !running && <p className="vacuum-note">Niet elke robot houdt zich aan de volgorde.</p>}
     </section>
   );
 }

@@ -152,13 +152,20 @@ function callService(domain, service, data = {}) {
       case "vacuum.start":
       case "vacuum.pause":
       case "vacuum.return_to_base":
+        if (service === "return_to_base") later(1500, () => setJob(id, null));
         later(1500, () => change(id, { state: { start: "cleaning", pause: "paused", return_to_base: "returning" }[service] }));
         break;
       case "vacuum.stop":
-        later(800, () => change(id, { state: "idle" }));
+        later(800, () => {
+          change(id, { state: "idle" });
+          setJob(id, null);
+        });
         break;
       case "vacuum.clean_area":
-        later(1500, () => change(id, { state: "cleaning" }));
+        later(1500, () => {
+          change(id, { state: "cleaning" });
+          setJob(id, data.cleaning_area_id);
+        });
         break;
       case "vacuum.set_fan_speed":
         later(900, () => change(id, { fan_speed: data.fan_speed }));
@@ -229,9 +236,22 @@ const systemStore = (() => {
 const subscribers = new Map(); // key -> Set(callback)
 const tooOld = () => Promise.reject({ code: "unknown_command", message: "Unknown command." });
 
+// Like our integration: the rooms of the running job.
+let jobs = {};
+const jobListeners = new Set();
+const setJob = (id, areas) => {
+  jobs = areas ? { ...jobs, [id]: areas } : {};
+  jobListeners.forEach((f) => f(jobs));
+};
+
 const connection = {
   subscribeMessage(callback, msg) {
     if (msg.type.startsWith("f1_sensor/")) return f1Subscribe(callback, msg);
+    if (msg.type === "rura_dash/vacuum_jobs") {
+      jobListeners.add(callback);
+      callback(jobs);
+      return Promise.resolve(async () => jobListeners.delete(callback));
+    }
     if (OLD) return tooOld();
     if (msg.type !== "frontend/subscribe_system_data") return Promise.reject(new Error("not simulated"));
     if (NO_LAYOUT) return Promise.reject(new Error("simulated error"));

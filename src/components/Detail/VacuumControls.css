@@ -17,4 +17,15 @@
 .vacuum-start.is-error:not(:disabled) { background: var(--pressed); }
 .vacuum-grid button:focus-visible, .vacuum-start:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .vacuum-note { margin: 0 4px; font-size: 13px; line-height: 1.35; color: var(--label-2); }
-.vacuum-map img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 16px; background: var(--pressed); }
+.vacuum-undo { padding: 6px 4px; margin: -6px 0; border: 0; background: none; color: var(--blue); font: inherit; font-weight: 600; cursor: pointer; }
+/* The map: one finger scrolls the sheet until you zoom in, then it moves the map. Two fingers always zoom. */
+.vacuum-view { position: relative; width: 100%; overflow: hidden; border-radius: 22px; background: var(--tall-track); isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.vacuum-view.is-zoomed { touch-action: none; cursor: grab; }
+.vacuum-view.is-zoomed:active { cursor: grabbing; }
+.vacuum-view img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+.vacuum-map-head { display: flex; align-items: center; justify-content: space-between; }
+.vacuum-view-buttons { display: flex; border-radius: 14px; overflow: hidden; background: var(--pressed); }
+.vacuum-view-buttons button { width: 46px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--label); cursor: pointer; }
+.vacuum-view-buttons button:active { background: var(--pressed); }
+.vacuum-view-buttons button:disabled { opacity: 0.35; cursor: default; }
+.vacuum-view-buttons button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; border-radius: 14px; }

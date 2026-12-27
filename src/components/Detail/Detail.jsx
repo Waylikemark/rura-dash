@@ -28,7 +28,8 @@ import {
 import { isFan } from "../../hass/fans.js";
 import FanControls from "./FanControls.jsx";
 import OnOffButtons from "./OnOffButtons.jsx";
-import VacuumControls, { VacuumMap } from "./VacuumControls.jsx";
+import VacuumControls from "./VacuumControls.jsx";
+import VacuumMap from "./VacuumMap.jsx";
 import { batteryText, isClean } from "../../hass/vacuum.js";
 import RoundButton from "./RoundButton.jsx";
 import RemotePad from "./RemotePad.jsx";
@@ -64,7 +65,7 @@ const PULL_PX = 2; // pulling down on the content takes over after this much: sm
 const GRAB_PX = 6; // as far as you have to drag before it counts as dragging (a tap stays a tap)
 // Dragging the sheet may never start on something with a gesture of its own (sliders, wheel, dial, buttons, graph, map). Only the control
 // itself counts, not the empty space around it: next to a slider you pull the sheet, on the slider you set the value.
-const OWN_GESTURE = 'button, a, input, select, textarea, label, [role="slider"], [role="radio"], [role="switch"], [role="application"], .dial, .scrub, .person-map';
+const OWN_GESTURE = 'button, a, input, select, textarea, label, [role="slider"], [role="radio"], [role="switch"], [role="application"], .dial, .scrub, .person-map, .vacuum-view';
 const PAD = 36; // padding above and below the controls in the scrolling part
 
 function Sheet({ tile, close }) {
