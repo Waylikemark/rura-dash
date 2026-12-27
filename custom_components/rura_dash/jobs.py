@@ -7,6 +7,7 @@ no job here. In memory only: after a restart of Home Assistant it is unknown unt
 
 # On its way back is the end too, also if it only goes to charge and carries on later: then nobody knows for sure.
 ENDED = ("returning", "docked", "idle", "off")
+BUSY = ("cleaning", "paused")
 # Seconds a robot gets to begin. Until then a state in which it is not cleaning says nothing: some integrations report "cleaning" as soon as
 # they have sent the command, then what the robot itself still says ("docked"), and only then "cleaning" again.
 START_WITHIN = 120
@@ -21,8 +22,10 @@ class Jobs:
 
     def asked(self, entity_id, areas, state, now):
         """Someone told this vacuum to clean these areas."""
-        self._asked[entity_id] = (areas, now)
-        return state == "cleaning" and self._set(entity_id, areas)
+        # Busy: it finishes what it is doing, so this command changes nothing (tried on a Xiaomi S40 Pro).
+        if state not in BUSY:
+            self._asked[entity_id] = (areas, now)
+        return False
 
     def withdrawn(self, entity_id):
         """Someone started, stopped or recalled it: a command for rooms that has not begun yet no longer counts."""

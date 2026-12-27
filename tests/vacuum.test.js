@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanRooms, setSuction } from "../src/hass/actions.js";
-import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, listText, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText, withSheet } from "../src/hass/vacuum.js";
+import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, isBusy, listText, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText, withSheet } from "../src/hass/vacuum.js";
 import { sizeOf, kindOfTile } from "../src/components/Tile/size.js";
 import { controlLayout } from "../src/components/Tile/controls.js";
 import { actionsOf } from "../src/components/Tile/tapActions.js";
@@ -28,6 +28,9 @@ describe("rooms", () => {
     const hass = hassWith();
     expect(await cleanRooms(hass, robot, ["keuken", "gang"])).toBe(true);
     expect(hass.callService).toHaveBeenCalledWith("vacuum", "clean_area", { entity_id: "vacuum.r", cleaning_area_id: ["keuken", "gang"] });
+  });
+  it("are fixed during a job, also while it is paused", () => {
+    expect(["cleaning", "paused", "returning", "docked", "idle", "error"].filter((state) => isBusy({ state }))).toEqual(["cleaning", "paused"]);
   });
   it("depend on what the robot can do", () => {
     expect(canCleanRooms(robot)).toBe(true);

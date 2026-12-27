@@ -14,7 +14,7 @@ import Control from "./Control.jsx";
 import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
 import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
-import { cleanName, cleanProblem, isClean } from "../../hass/vacuum.js";
+import { cleanName, cleanProblem, isBusy, isClean } from "../../hass/vacuum.js";
 import { cleanIcon } from "../../icons/index.js";
 import { isStreamer } from "../../hass/appletv.js";
 import { setPower, playPause, moveCover, cleanRooms, sendVacuum, toggle, execute } from "../../hass/actions.js";
@@ -129,17 +129,17 @@ function SwitchTile(props) {
 // Script, button or scene. The check mark only appears once Home Assistant has accepted the command. A script has only just begun by then
 // (after this it says "Bezig" for as long as it runs).
 const DONE_TEXT = { script: "Gestart" };
-function ActionTile({ send, status, icon, done, ...props }) {
+function ActionTile({ send, refuse, status, icon, done, ...props }) {
   const { hass } = useHass();
   const { e, tile } = props;
-  const [phase, setPhase] = useState(null); // null | "confirm" | "busy" | "done" | "error"
+  const [phase, setPhase] = useState(null); // null | "refused" | "confirm" | "busy" | "done" | "error"
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => void (mounted.current = false);
   }, []);
   useEffect(() => {
-    const ms = { confirm: 3000, done: 1800, error: 3000 }[phase];
+    const ms = { refused: 3000, confirm: 3000, done: 1800, error: 3000 }[phase];
     if (!ms) return;
     const t = setTimeout(() => setPhase(null), ms);
     return () => clearTimeout(t);
@@ -147,6 +147,7 @@ function ActionTile({ send, status, icon, done, ...props }) {
 
   const run = async () => {
     if (phase === "busy") return;
+    if (refuse) return setPhase("refused"); // the reason why it cannot now
     if (tile.confirm && phase !== "confirm") return setPhase("confirm");
     setPhase("busy");
     const succeeded = await (send ? send() : execute(hass, e));
@@ -158,7 +159,7 @@ function ActionTile({ send, status, icon, done, ...props }) {
   return (
     <Card
       {...props} filled className={phase ? `is-${phase}` : ""} pending={phase === "busy"} onToggle={run}
-      message={{ confirm: "Tik nogmaals", busy: "Versturen…", done: done ?? DONE_TEXT[domainOf(e.entity_id)] ?? "Uitgevoerd", error: "Mislukt" }[phase]}
+      message={{ refused: refuse ?? "Mislukt", confirm: "Tik nogmaals", busy: "Versturen…", done: done ?? DONE_TEXT[domainOf(e.entity_id)] ?? "Uitgevoerd", error: "Mislukt" }[phase]}
       status={status ?? (isUnavailable(e) ? "Niet bereikbaar" : running ? "Bezig" : null)}
       icon={phase === "done" ? Check : phase === "error" ? X : icon}
     />
@@ -173,7 +174,7 @@ function CleanTile(props) {
   const problem = cleanProblem(hass, tile);
   return (
     <ActionTile
-      {...props} send={problem ? async () => false : () => cleanRooms(hass, e, tile.clean)} done="Gestart"
+      {...props} send={() => cleanRooms(hass, e, tile.clean)} refuse={problem ?? (isBusy(e) ? "Nog bezig" : undefined)} done="Gestart"
       status={problem ?? statusText(hass, e, now)} icon={cleanIcon(hass, tile)}
     />
   );

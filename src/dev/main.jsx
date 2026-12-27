@@ -162,6 +162,7 @@ function callService(domain, service, data = {}) {
         });
         break;
       case "vacuum.clean_area":
+        if (["cleaning", "paused"].includes(cur.state)) break; // finishes its job first
         later(1500, () => {
           change(id, { state: "cleaning" });
           setJob(id, data.cleaning_area_id);
