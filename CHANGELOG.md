@@ -2,6 +2,12 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.26.2 (27 december 2026)
+
+### Nieuw
+- Het waterniveau van een stofzuiger met dweil staat nu in het detailblad (#64).
+- Bij de tegel van je stofzuiger kies je onder **Meer** welke keuzelijsten van de robot in het detailblad staan (#64).
+
 ## 1.26.1 (27 december 2026)
 
 **Herstart Home Assistant na deze update.** Zonder herstart werkt alles, behalve het tonen van de lopende ruimtes.

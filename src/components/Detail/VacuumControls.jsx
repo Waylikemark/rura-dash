@@ -5,18 +5,22 @@ import RoundButton from "./RoundButton.jsx";
 import { useRemote } from "./useRemote.js";
 import { cleanRooms, selectOption, sendVacuum, setSuction } from "../../hass/actions.js";
 import { useHass } from "../../hass/HassContext.jsx";
-import { canCleanRooms, canLocate, canSuction, loadRooms, selectsOf, shortName, suctionText, useVacuumJob } from "../../hass/vacuum.js";
+import { canCleanRooms, canLocate, canSuction, isClean, loadRooms, selectsOf, shortName, suctionText, useVacuumJob } from "../../hass/vacuum.js";
 import { statusText, vacuumCan } from "../../hass/selectors.js";
 import { roomIcon } from "../../hass/rooms.js";
+import { currentTabs } from "../../settings/layout.js";
 import { iconById } from "../../icons/index.js";
 import "./VacuumControls.css";
+
+// A tile for rooms opens the same sheet as the robot itself: with what was chosen at the tile of the robot, if there is one.
+const sheetTile = (tile) => (isClean(tile) ? currentTabs().flatMap((t) => t.groups.flatMap((g) => g.tiles)).find((x) => x.entity === tile.entity && !isClean(x)) : tile);
 
 const Setting = ({ label, pending, children }) => (
   <div className="detail-row"><span>{label}</span><span className={pending ? "is-pending" : ""}>{children}</span></div>
 );
 
 // Robot vacuum: the whole house, chosen rooms, suction and the pick lists of the robot.
-export default function VacuumControls({ e }) {
+export default function VacuumControls({ e, tile }) {
   const { hass } = useHass();
   const can = vacuumCan(e);
   const cleaning = e.state === "cleaning";
@@ -28,7 +32,7 @@ export default function VacuumControls({ e }) {
     can.return_to_base && ["Naar station", House, "return_to_base", e.state === "returning"],
     canLocate(e) && ["Zoeken", MapPin, "locate"],
   ].filter(Boolean);
-  const selects = selectsOf(hass, e);
+  const selects = selectsOf(hass, e, sheetTile(tile));
   return (
     <>
       {buttons.length > 0 && (

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanRooms, setSuction } from "../src/hass/actions.js";
-import { batteryText, canCleanRooms, cleanName, cleanProblem, listText, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText } from "../src/hass/vacuum.js";
+import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, listText, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText, withSheet } from "../src/hass/vacuum.js";
 import { sizeOf, kindOfTile } from "../src/components/Tile/size.js";
 import { controlLayout } from "../src/components/Tile/controls.js";
 import { actionsOf } from "../src/components/Tile/tapActions.js";
@@ -69,6 +69,19 @@ describe("the rest of the device", () => {
     expect(batteryText(hass, robot)).toBe("accu 93%");
     expect(selectsOf(hass, robot).map((s) => s.entity_id)).toEqual(["select.mode"]);
     expect(mapUrl(mapOf(hass, robot))).toBe("/api/x?token=1&state=2026-12-27T09%3A00%3A00Z");
+  });
+  it("shows the water level too, and what you choose yourself", () => {
+    const config = { entity_category: "config" };
+    const hass = hassWith([
+      on("select.mode", "a"), on("select.robbie_mopping_water_output", "a", {}, config), on("select.wasser", "a", {}, { ...config, translation_key: "mop_water_level" }),
+      on("select.robbie_mop_cleaning_water_output", "a", {}, { ...config, translation_key: "mop_wash_water_mode" }), on("select.carpet", "a", {}, config),
+    ]);
+    const shown = (tile) => selectsOf(hass, robot, tile).map((s) => s.entity_id);
+    expect(shown({})).toEqual(["select.mode", "select.robbie_mopping_water_output", "select.wasser"]);
+    const find = (id) => allSelects(hass, robot).find((s) => s.entity_id === id);
+    const chosen = withSheet(hass, withSheet(hass, { id: "x" }, find("select.carpet"), true), find("select.mode"), false);
+    expect(shown(chosen)).toEqual(["select.robbie_mopping_water_output", "select.wasser", "select.carpet"]);
+    expect(withSheet(hass, withSheet(hass, chosen, find("select.carpet"), false), find("select.mode"), true)).toEqual({ id: "x" });
   });
   it("never invents a battery level", () => {
     expect(batteryText(hassWith([on("sensor.b", "unavailable", { device_class: "battery" })]), robot)).toBe(null);
