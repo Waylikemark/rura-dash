@@ -77,11 +77,14 @@ const isWater = (r) => {
 const byDefault = (r) => !r.entity_category || isWater(r);
 export const allSelects = (hass, e) => sameDevice(hass, e, "select");
 export const inSheet = (hass, tile, s) => tile?.sheet?.[s.entity_id] ?? byDefault(hass.entities[s.entity_id]);
-// Only vacuuming, says the pick list for the mode: it can mop, but that is not what is chosen. Known by the names integrations use ("vacuum",
+// The pick list for the mode says it only vacuums, or only mops, while it can do the other too: then the setting of the other is of no use. Known by the names integrations use ("vacuum",
 // "vac_and_mop", "sweep_before_mopping"); with any other name we do not know, and leave everything visible.
 const VACUUMS = /vac|sweep|zuig/i;
 const MOPS = /mop|dweil/i;
-const onlyVacuums = (s) => VACUUMS.test(s.state) && !MOPS.test(s.state) && (s.attributes.options ?? []).some((o) => MOPS.test(o));
+const only = (does, other) => (s) => does.test(s.state) && !other.test(s.state) && (s.attributes.options ?? []).some((o) => other.test(o));
+const onlyVacuums = only(VACUUMS, MOPS);
+const onlyMops = only(MOPS, VACUUMS);
+export const showsSuction = (hass, e) => canSuction(e) && !allSelects(hass, e).some(onlyMops);
 export function selectsOf(hass, e, tile) {
   const all = allSelects(hass, e);
   const dry = all.some(onlyVacuums);
