@@ -1,4 +1,4 @@
-"""The dashboard as an integration: puts the page in the sidebar and fetches pdfs for it.
+"""The dashboard as an integration: puts the page in the sidebar fetches pdfs for it and tells it which rooms a vacuum is cleaning.
 
 Everything you see is in the folder "www". The browser asks for the version number there every time it loads the page (see the loader in
 vite.config.js), so an update of only that folder is visible without restarting Home Assistant. A change in this Python code does need a restart.
@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.loader import async_get_integration
 
-from . import pdf
+from . import pdf, vacuum_jobs
 from .const import DOMAIN, FILES_URL, FOLDER, LOADER, PANEL_PATH
 
 
@@ -38,6 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if DOMAIN not in hass.data:
         await hass.http.async_register_static_paths([StaticPathConfig(FILES_URL, str(folder), True)])
         websocket_api.async_register_command(hass, websocket_pdf)
+        vacuum_jobs.async_setup(hass)
         hass.data[DOMAIN] = True
 
     version = (await async_get_integration(hass, DOMAIN)).version

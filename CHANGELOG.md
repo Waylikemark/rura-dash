@@ -2,6 +2,14 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.27.0 (27 december 2026)
+
+**Herstart Home Assistant na deze update.** Zonder herstart werkt alles, behalve het tonen van de lopende ruimtes.
+
+### Nieuw
+- Is een stofzuiger bezig, dan zie je in het detailblad welke ruimtes in de opdracht zitten. Je kunt er een toevoegen of weghalen (#63).
+- De kaart van de robot kun je vergroten, verschuiven en per kwart draaien. De draaistand blijft bewaard op dat apparaat (#63).
+
 ## 1.26.0 (27 december 2026)
 
 ### Nieuw

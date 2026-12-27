@@ -14,6 +14,7 @@ Hoe de onderdelen werken, staat in [Ontwerp en werking](ontwerp.md).
 | `npm install` | Installeert de afhankelijkheden |
 | `npm run dev` | Start de testmodus met het demohuis |
 | `npm test` | Draait alle tests |
+| `python3 -m unittest discover tests` | Tests van de integratie |
 | `npm run build` | Bouwt het dashboard in `dist/` |
 | `scripts/package.sh` | Maakt `rura_dash.zip` uit `dist/` en de integratie |
 
