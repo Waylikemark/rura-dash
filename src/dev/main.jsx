@@ -149,6 +149,9 @@ function callService(domain, service, data = {}) {
       case "fan.turn_on":
         later(700, () => change(id, { state: "on", percentage: cur.attributes.percentage || 100 }));
         break;
+      case "vacuum.clean_spot":
+        later(1500, () => change(id, { state: "cleaning" }));
+        break;
       case "vacuum.start":
       case "vacuum.pause":
       case "vacuum.return_to_base":

@@ -2,6 +2,13 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.28.0 (27 december 2026)
+
+### Nieuw
+- Stofzuigers met een kaart per verdieping: je ziet de kaart die de robot nu gebruikt, als hij dat meldt. Bij Meer kies je een vaste kaart of geen kaart (#71).
+- Een kaart die als camera binnenkomt, zoals bij Neato en Dreame, staat nu ook in het detailblad (#71).
+- Knop Plek: schoonmaken rond de robot, als hij dat kan (#71).
+
 ## 1.27.2 (27 december 2026)
 
 **Herstart Home Assistant na deze update.**

@@ -4,13 +4,17 @@ import { useHass } from "../../hass/HassContext.jsx";
 import { MAX_SCALE, START, fit, limit, zoomAt } from "../../hass/mapview.js";
 import { momentText } from "../../hass/selectors.js";
 import { useNow } from "../../hass/useNow.js";
-import { mapOf, mapUrl } from "../../hass/vacuum.js";
+import { shortName } from "../../hass/rooms.js";
+import { mapMoment, mapOf, mapUrl, mapsOf, refreshes } from "../../hass/vacuum.js";
+import { sheetTile } from "./sheetTile.js";
 
 const MAX_HEIGHT = 460;
 const TAP_PX = 6;
 const DOUBLE_TAP_MS = 300;
+const CAMERA_MS = 10_000;
 
-// How the map is turned is about how your house lies and what fits on this screen, so it is kept on the device, per robot.
+// How the map is turned is about how your house lies and what fits on this screen, so it is kept on the device, per map
+// (before 1.28.0 per robot: that still counts until you turn it again).
 const TURN_KEY = "rura-dash-vacuum-map";
 const readTurns = () => {
   try {
@@ -19,9 +23,9 @@ const readTurns = () => {
     return {};
   }
 };
-function keepTurn(entityId, turn) {
+function keepTurn(mapId, turn) {
   try {
-    localStorage.setItem(TURN_KEY, JSON.stringify({ ...readTurns(), [entityId]: turn }));
+    localStorage.setItem(TURN_KEY, JSON.stringify({ ...readTurns(), [mapId]: turn }));
   } catch {
     /* no storage: for now only */
   }
@@ -29,40 +33,54 @@ function keepTurn(entityId, turn) {
 
 // The picture to show. A new one replaces the old one only when it is there, so the map does not blink while the robot drives.
 function usePicture(map) {
-  const url = map && mapUrl(map);
+  const [tick, setTick] = useState(0);
+  const again = refreshes(map);
+  useEffect(() => {
+    if (!again) return;
+    const t = setInterval(() => document.visibilityState === "visible" && setTick((n) => n + 1), CAMERA_MS);
+    return () => clearInterval(t);
+  }, [again]);
+  const id = map?.entity_id;
+  const url = map && mapUrl(map, tick);
   const [state, setState] = useState({ picture: null, failed: null });
   useEffect(() => {
     if (!url) return;
     let current = true;
     const img = new Image();
-    img.onload = () => current && setState({ picture: { url, at: map.state, width: img.naturalWidth || 300, height: img.naturalHeight || 200 }, failed: null });
+    img.onload = () => current && setState({ picture: { id, url, at: mapMoment(map), width: img.naturalWidth || 300, height: img.naturalHeight || 200 }, failed: null });
     img.onerror = () => current && setState((s) => ({ ...s, failed: url }));
     img.src = url;
     return () => void (current = false);
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { picture: state.picture, failed: state.failed === url && !state.picture };
+  const picture = state.picture?.id === id ? state.picture : null; // never the picture of another floor
+  return { picture, failed: Boolean(url) && state.failed === url && !picture };
 }
 
 // The map as the robot last sent it, with when that was. Pinch or double tap to zoom, drag to move, and turn it a quarter.
-export default function VacuumMap({ e }) {
+export default function VacuumMap({ e, tile }) {
   const { hass } = useHass();
   const now = useNow();
-  const { picture, failed } = usePicture(mapOf(hass, e));
+  const map = mapOf(hass, e, sheetTile(tile));
+  const { picture, failed } = usePicture(map);
   if (failed) return <section className="vacuum-map"><h3>Kaart</h3><p className="vacuum-note">De kaart kan niet geladen worden.</p></section>;
   if (!picture) return null;
-  const when = momentText(picture.at, now);
+  const when = picture.at && momentText(picture.at, now);
+  const notes = [mapsOf(hass, e).length > 1 && shortName(hass, map), when && `Bijgewerkt ${when}`].filter(Boolean);
   return (
     <section className="vacuum-map">
-      <MapView key={e.entity_id} entityId={e.entity_id} picture={picture} />
-      {when && <p className="vacuum-note">Bijgewerkt {when}</p>}
+      <MapView key={map.entity_id} mapId={map.entity_id} robotId={e.entity_id} picture={picture} />
+      {notes.length > 0 && <p className="vacuum-note">{notes.join(" · ")}</p>}
     </section>
   );
 }
 
-function MapView({ entityId, picture }) {
+function MapView({ mapId, robotId, picture }) {
   const frame = useRef(null);
   const [width, setWidth] = useState(0);
-  const [turn, setTurn] = useState(() => (Number(readTurns()[entityId]) || 0) % 4);
+  const [turn, setTurn] = useState(() => {
+    const turns = readTurns();
+    return (Number(turns[mapId] ?? turns[robotId]) || 0) % 4;
+  });
   const [view, setView] = useState(START);
   useLayoutEffect(() => {
     const measure = () => setWidth(frame.current.clientWidth);
@@ -125,7 +143,7 @@ function MapView({ entityId, picture }) {
     const next = (turn + 1) % 4;
     setTurn(next);
     setView(START);
-    keepTurn(entityId, next);
+    keepTurn(mapId, next);
   };
   return (
     <>

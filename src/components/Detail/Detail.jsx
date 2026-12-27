@@ -318,7 +318,7 @@ function Sheet({ tile, close }) {
           <div className="detail-primary" ref={primary}>
             {!isUnavailable(e) && <DetailControls e={e} label={label} icon={Icon} color={tile.color} coverType={tile.coverType} tile={tile} />}
           </div>
-          {domainOf(e.entity_id) === "vacuum" && !isUnavailable(e) && <VacuumMap e={e} />}
+          {domainOf(e.entity_id) === "vacuum" && !isUnavailable(e) && <VacuumMap e={e} tile={tile} />}
           <Info e={e} mode={mode} />
           <footer>
             {place && (

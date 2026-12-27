@@ -2,10 +2,12 @@
 // Cleaning rooms is a standard part of Home Assistant (vacuum.clean_area): an administrator links the rooms of the robot to areas once.
 import { useEffect, useState } from "react";
 import { attributeText } from "./fans.js";
+import { shortName } from "./rooms.js";
 import { domainOf, isUnavailable } from "./selectors.js";
 
 const can = (e, bit) => ((e.attributes.supported_features ?? 0) & bit) !== 0;
 export const canSuction = (e) => can(e, 32) && e.attributes.fan_speed_list?.length > 0;
+export const canSpot = (e) => can(e, 1024);
 export const canLocate = (e) => can(e, 512);
 export const canCleanRooms = (e) => can(e, 16384);
 
@@ -103,9 +105,36 @@ export function withSheet(hass, tile, s, on) {
   const next = on === byDefault(hass, s) ? rest : { ...rest, [s.entity_id]: on };
   return Object.keys(next).length ? { ...base, sheet: next } : base;
 }
-export const mapOf = (hass, e) => sameDevice(hass, e, "image").find((s) => s.attributes.entity_picture && !isUnavailable(s)) ?? null;
-// The state is the moment of the picture: with it in the address the browser fetches a new one.
-export const mapUrl = (map) => `${map.attributes.entity_picture}${map.attributes.entity_picture.includes("?") ? "&" : "?"}state=${encodeURIComponent(map.state)}`;
+// ---- The map ----
+// An image of the same device, or a camera that is called a map (Neato, Dreame). A robot with a real camera does not show that here.
+const isCamera = (s) => domainOf(s.entity_id) === "camera";
+const named = (hass, s) => /map|kaart/i.test(`${s.entity_id.split(".")[1]} ${hass.entities[s.entity_id].translation_key ?? ""}`);
+const live = (hass, id) => hass.states[id]?.attributes.entity_picture && !isUnavailable(hass.states[id]);
+export const mapsOf = (hass, e) =>
+  [...sameDevice(hass, e, "image"), ...sameDevice(hass, e, "camera").filter((s) => named(hass, s))].filter((s) => s.attributes.entity_picture || isUnavailable(s));
+export const NO_MAP = "none";
+// The map for the sheet. tile.map: nothing (automatic) | NO_MAP | entity id. Automatic with a map per floor: the one the robot says it uses, if
+// it has a pick list with the names of those maps (Roborock). Otherwise the first, and the sheet says which one that is.
+export function mapOf(hass, e, tile) {
+  if (tile?.map === NO_MAP) return null;
+  const all = mapsOf(hass, e);
+  const chosen = all.find((s) => s.entity_id === tile?.map);
+  if (chosen) return live(hass, chosen.entity_id) ? chosen : null;
+  const maps = all.filter((s) => live(hass, s.entity_id));
+  // Cameras of settings are saved copies of the map
+  const usual = maps.filter((s) => !isCamera(s) || !hass.entities[s.entity_id].entity_category);
+  const floors = allSelects(hass, e).find((s) => usual.filter((m) => optionsOf(s).includes(shortName(hass, m))).length > 1);
+  return usual.find((m) => floors && shortName(hass, m) === floors.state) ?? usual[0] ?? null;
+}
+// The address of the picture. The state of an image is the moment it was made: with it in the address the browser fetches a new one. A camera
+// does not say when there is a new one, so that is asked for again every time `tick` changes.
+export function mapUrl(map, tick = 0) {
+  const { entity_picture: url } = map.attributes;
+  return `${url}${url.includes("?") ? "&" : "?"}${isCamera(map) ? `tick=${tick}` : `state=${encodeURIComponent(map.state)}`}`;
+}
+// When it was made; null if nobody says so.
+export const mapMoment = (map) => (isCamera(map) ? null : map.state);
+export const refreshes = (map) => map != null && isCamera(map);
 
 const SUCTION = { off: "Uit", min: "Minimaal", gentle: "Zacht", quiet: "Stil", silent: "Stil", low: "Laag", standard: "Standaard", normal: "Normaal", balanced: "Normaal", medium: "Midden", strong: "Sterk", high: "Hoog", turbo: "Turbo", max: "Maximaal", auto: "Automatisch" };
 export const suctionText = (hass, e, value) => attributeText(hass, e, "fan_speed", value, SUCTION);
