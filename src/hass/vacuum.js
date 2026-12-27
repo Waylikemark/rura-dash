@@ -70,13 +70,23 @@ export function batteryText(hass, e) {
 // from that: { entity id: true | false }.
 const WATER = /water_?(level|output|flow|volume)|waterniveau/;
 const NOT_WATER = /wash|clean/; // how the dock washes the mop
-const byDefault = (r) => {
+const isWater = (r) => {
   const own = `${r.entity_id.split(".")[1]} ${r.translation_key ?? ""}`;
-  return !r.entity_category || (WATER.test(own) && !NOT_WATER.test(own));
+  return WATER.test(own) && !NOT_WATER.test(own);
 };
+const byDefault = (r) => !r.entity_category || isWater(r);
 export const allSelects = (hass, e) => sameDevice(hass, e, "select");
 export const inSheet = (hass, tile, s) => tile?.sheet?.[s.entity_id] ?? byDefault(hass.entities[s.entity_id]);
-export const selectsOf = (hass, e, tile) => allSelects(hass, e).filter((s) => inSheet(hass, tile, s) && !isUnavailable(s));
+// Only vacuuming, says the pick list for the mode: it can mop, but that is not what is chosen. Known by the names integrations use ("vacuum",
+// "vac_and_mop", "sweep_before_mopping"); with any other name we do not know, and leave everything visible.
+const VACUUMS = /vac|sweep|zuig/i;
+const MOPS = /mop|dweil/i;
+const onlyVacuums = (s) => VACUUMS.test(s.state) && !MOPS.test(s.state) && (s.attributes.options ?? []).some((o) => MOPS.test(o));
+export function selectsOf(hass, e, tile) {
+  const all = allSelects(hass, e);
+  const dry = all.some(onlyVacuums);
+  return all.filter((s) => inSheet(hass, tile, s) && !isUnavailable(s) && !(dry && isWater(hass.entities[s.entity_id])));
+}
 export function withSheet(hass, tile, s, on) {
   const { sheet: { [s.entity_id]: _removed, ...rest } = {}, ...base } = tile;
   const next = on === byDefault(hass.entities[s.entity_id]) ? rest : { ...rest, [s.entity_id]: on };
