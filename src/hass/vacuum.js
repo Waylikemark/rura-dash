@@ -2,7 +2,7 @@
 // Cleaning rooms is a standard part of Home Assistant (vacuum.clean_area): an administrator links the rooms of the robot to areas once.
 import { useEffect, useState } from "react";
 import { attributeText } from "./fans.js";
-import { domainOf, entityName, isUnavailable } from "./selectors.js";
+import { domainOf, isUnavailable } from "./selectors.js";
 
 const can = (e, bit) => ((e.attributes.supported_features ?? 0) & bit) !== 0;
 export const canSuction = (e) => can(e, 32) && e.attributes.fan_speed_list?.length > 0;
@@ -85,14 +85,6 @@ export function withSheet(hass, tile, s, on) {
 export const mapOf = (hass, e) => sameDevice(hass, e, "image").find((s) => s.attributes.entity_picture && !isUnavailable(s)) ?? null;
 // The state is the moment of the picture: with it in the address the browser fetches a new one.
 export const mapUrl = (map) => `${map.attributes.entity_picture}${map.attributes.entity_picture.includes("?") ? "&" : "?"}state=${encodeURIComponent(map.state)}`;
-
-// "Robbie Cleanup mode" under Robbie is just "Cleanup mode".
-export function shortName(hass, e) {
-  const name = entityName(e);
-  const d = hass.devices?.[hass.entities?.[e.entity_id]?.device_id];
-  const device = d?.name_by_user || d?.name;
-  return device && name.startsWith(`${device} `) ? name.slice(device.length + 1) : name;
-}
 
 const SUCTION = { off: "Uit", min: "Minimaal", gentle: "Zacht", quiet: "Stil", silent: "Stil", low: "Laag", standard: "Standaard", normal: "Normaal", balanced: "Normaal", medium: "Midden", strong: "Sterk", high: "Hoog", turbo: "Turbo", max: "Maximaal", auto: "Automatisch" };
 export const suctionText = (hass, e, value) => attributeText(hass, e, "fan_speed", value, SUCTION);
