@@ -35,6 +35,10 @@ export function useVacuumJob(hass, entityId) {
   return jobs[entityId] ?? null;
 }
 
+// While a job runs, also when it is paused, no other rooms can be chosen. Robots do not change a job half-way: tried on a Xiaomi S40 Pro, which
+// accepts the new list and then just finishes the old one. Its own app does not allow it either.
+export const isBusy = (e) => ["cleaning", "paused"].includes(e.state);
+
 // ---- A tile that cleans rooms: { id, entity, clean: [area ids], name?, icon?, color?, confirm? } ----
 export const isClean = (x) => Array.isArray(x?.clean);
 export const roomNames = (hass, ids) => ids.map((id) => hass.areas?.[id]?.name).filter(Boolean);

@@ -2,6 +2,14 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.26.4 (27 december 2026)
+
+**Herstart Home Assistant na deze update.**
+
+### Gewijzigd
+- Zolang een stofzuiger bezig is, zie je de ruimtes van die klus en kun je geen andere kiezen. De robot voert een wijziging tussendoor niet uit (#66).
+- Een tegel voor ruimtes start dan ook niets en zegt "Nog bezig" (#66).
+
 ## 1.26.3 (27 december 2026)
 
 **Herstart Home Assistant na deze update.**

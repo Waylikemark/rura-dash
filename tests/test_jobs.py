@@ -33,10 +33,12 @@ class JobsTest(unittest.TestCase):
         self.assertTrue(self.jobs.reported(ROBOT, "returning", 3))
         self.assertEqual(self.jobs.running, {})
 
-    def test_a_change_applies_at_once_and_keeps_the_order(self):
+    def test_a_busy_robot_finishes_its_job_first(self):
         self.running()
-        self.assertTrue(self.jobs.asked(ROBOT, ["hall", "kitchen"], "cleaning", 2))
-        self.assertEqual(self.jobs.running[ROBOT], ["hall", "kitchen"])
+        for state in ("cleaning", "paused"):
+            self.assertFalse(self.jobs.asked(ROBOT, ["hall", "kitchen"], state, 2))
+            self.assertFalse(self.jobs.reported(ROBOT, "cleaning", 3))
+        self.assertEqual(self.jobs.running, {ROBOT: ["kitchen"]})
 
     def test_a_robot_that_still_says_docked_for_a_moment(self):
         self.jobs.asked(ROBOT, ["kitchen", "hall"], "docked", 0)
