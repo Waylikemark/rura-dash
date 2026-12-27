@@ -32,6 +32,8 @@ const LIST = [
   // Living room
   e("climate.demo_woonkamer", "heat", { friendly_name: "Woonkamer", current_temperature: 20.4, temperature: 19.5, hvac_modes: ["off", "heat"], hvac_action: "idle", min_temp: 7, max_temp: 30, target_temp_step: 0.5 }, W),
   e("light.demo_hanglamp", "on", { friendly_name: "Hanglamp", brightness: 153, color_temp_kelvin: 2700, ...CT }, W),
+  e("update.demo_hanglamp", "off", { friendly_name: "Hanglamp Firmware" }, { ...W, entity_category: "config" }),
+  e("sensor.demo_hanglamp_signaal", "-61", { friendly_name: "Hanglamp Signaalsterkte", unit_of_measurement: "dBm" }, { ...W, entity_category: "diagnostic" }),
   e("light.demo_staande_lamp", "off", { friendly_name: "Staande lamp", ...ONOFF }, W),
   e("light.demo_hoeklamp", "on", { friendly_name: "Hoeklamp", brightness: 110, ...DIM }, W),
   e("light.demo_tv_meubel", "off", { friendly_name: "TV-meubel", ...COLOR, effect_list: ["Kaars", "Haardvuur", "Regenboog"] }, W),
@@ -119,8 +121,18 @@ export const areas = Object.fromEntries(
     { area_id: id, name: id.charAt(0).toUpperCase() + id.slice(1) },
   ])
 );
-export const devices = { demo_robot: { id: "demo_robot", name: "Robotstofzuiger" } };
-export const entities = Object.fromEntries(LIST.map((x) => [x.entity_id, { entity_id: x.entity_id, ...x.reg }]));
+// [id, what is in the entity ids, name, room, brand, model]. Not everything has a device: helpers, scripts and groups do not.
+const DEVICES = [
+  ["demo_robot", "robotstofzuiger_", "Robotstofzuiger", "bijkeuken", "Demo", "R1"], ["demo_apple_tv", "apple_tv", "Apple TV", "woonkamer", "Apple", "TV 4K"],
+  ["demo_aquarium_heater", "aquarium_heater", "Aquarium verwarming", "woonkamer", "Demo", "Slimme stekker"], ["demo_oven", "demo_oven_", "Oven", "keuken", "Demo", "Bakoven"],
+  ["demo_droger", "demo_droger_", "Droger", "bijkeuken"], ["demo_wasmachine", "demo_wasmachine_", "Wasmachine", "bijkeuken"], ["demo_vaatwasser", "demo_vaatwasser_", "Vaatwasser", "keuken"],
+  ["demo_hanglamp", "demo_hanglamp", "Hanglamp", "woonkamer", "Demo", "Lamp E27"], ["demo_hoeklamp", "demo_hoeklamp", "Hoeklamp", "woonkamer", "Demo", "Lamp E14"],
+];
+export const devices = Object.fromEntries(DEVICES.map(([id, , name, area_id, manufacturer, model]) => [id, { id, name, area_id, manufacturer, model }]));
+export const entities = Object.fromEntries(LIST.map((x) => {
+  const device = x.entity_id.startsWith("script.") ? undefined : DEVICES.find(([, part]) => `${x.entity_id}_`.includes(part));
+  return [x.entity_id, { entity_id: x.entity_id, ...(device && { device_id: device[0] }), ...x.reg }];
+}));
 
 // What the scenes do in test mode.
 export const SCENES = {

@@ -2,6 +2,12 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.27.0 (27 december 2026)
+
+### Gewijzigd
+- Een tegel toevoegen gaat nu zoals in Home Assistant: je opent een ruimte, dan een apparaat, en kiest daarin de entiteit. Hetzelfde geldt voor badges, voorwaarden en gegroepeerde kaarten (#68).
+- Je vindt nu ook de instellingen en diagnose van een apparaat zonder te zoeken, en zoeken werkt ook op de naam van het apparaat (#68).
+
 ## 1.26.5 (27 december 2026)
 
 ### Gewijzigd

@@ -165,9 +165,12 @@ Een tegel is een entiteit met opties. Het soort volgt uit het domein (`kindOf` i
 
 ### Tegels toevoegen
 
-`pages/AddPage.jsx` heeft twee delen: Apparaten, geordend per ruimte (`hass/rooms.js`), en Blokken, voor alles wat geen apparaat is. Zoeken doorzoekt beide.
+`pages/AddPage.jsx` heeft twee delen: Apparaten, geordend zoals in Home Assistant (ruimte › apparaat › entiteit, `roomTree` in `hass/rooms.js`), en Blokken, voor alles wat geen apparaat is. Zoeken doorzoekt beide.
 
-- Na het kiezen van een apparaat kies je een vorm: een kant-en-klare combinatie van formaat en bediening (`Tile/looks.js`). Staat het apparaat al in de groep, dan verandert alleen de vorm.
+- Wat bij geen apparaat hoort (helpers, scripts, groepen) staat onderaan de ruimte bij **Zonder apparaat**. Dat geldt ook voor een entiteit die in een andere ruimte is gezet dan zijn apparaat.
+- Instellingen en diagnose van een apparaat staan achter een regel, zodat je eerst ziet wat je bedient. Heeft een apparaat maar één entiteit, dan kies je die meteen.
+- Zonder ruimte laten we apparaten met alleen diagnose weg, want dat zijn vooral integraties en apps. Zoeken vindt alles.
+- Na het kiezen van een entiteit kies je een vorm: een kant-en-klare combinatie van formaat en bediening (`Tile/looks.js`). Staat de entiteit al in de groep, dan verandert alleen de vorm.
 - Een nieuw soort blok hoort in de lijst bovenaan `AddPage.jsx`, niet als losse knop op de groepspagina.
 - `EntityRooms` (`PickPage.jsx`) is dezelfde lijst voor badges, voorwaarden en gegroepeerde kaarten.
 

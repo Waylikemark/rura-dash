@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanRooms, setSuction } from "../src/hass/actions.js";
-import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, isBusy, listText, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText, withSheet } from "../src/hass/vacuum.js";
+import { allSelects, batteryText, canCleanRooms, cleanName, cleanProblem, isBusy, listText, loadRooms, mapOf, mapUrl, selectsOf, suctionText, withSheet } from "../src/hass/vacuum.js";
+import { shortName } from "../src/hass/rooms.js";
 import { sizeOf, kindOfTile } from "../src/components/Tile/size.js";
 import { controlLayout } from "../src/components/Tile/controls.js";
 import { actionsOf } from "../src/components/Tile/tapActions.js";
