@@ -25,10 +25,11 @@ export default function VacuumControls({ e, tile }) {
   const can = vacuumCan(e);
   const cleaning = e.state === "cleaning";
   const rooms = canCleanRooms(e);
+  const job = useVacuumJob(hass, e.entity_id);
   const suction = e.attributes.fan_speed;
   const buttons = [
     cleaning && can.pause ? ["Pauze", Pause, "pause"] : can.start && (e.state === "paused" || cleaning || !rooms) && [e.state === "paused" ? "Verder" : "Start", Play, "start", cleaning], // with rooms: the large button starts
-    can.stop && ["Stop", Stop, "stop", ["docked", "idle"].includes(e.state)],
+    can.stop && ["Stop", Stop, "stop", ["docked", "idle"].includes(e.state) && !job], // in the dock during a job: it washes its mop or charges
     can.return_to_base && ["Naar station", House, "return_to_base", e.state === "returning"],
     canLocate(e) && ["Zoeken", MapPin, "locate"],
   ].filter(Boolean);
@@ -46,7 +47,7 @@ export default function VacuumControls({ e, tile }) {
           ))}
         </div>
       )}
-      {rooms && <Rooms e={e} />}
+      {rooms && <Rooms e={e} job={job} />}
       {(suctions || selects.length > 0) && (
         <div>
           {suctions && (
@@ -77,10 +78,9 @@ export default function VacuumControls({ e, tile }) {
 // The large button cleans the whole house, unless you choose rooms.
 // Choose rooms, in the order in which you tap them, and start. While a job runs you see the rooms of that job, as it was given (useVacuumJob),
 // and cannot choose others (isBusy). Which room it is in, or which are done, is not known.
-function Rooms({ e }) {
+function Rooms({ e, job }) {
   const { hass } = useHass();
   const [own, setOwn] = useState([]);
-  const job = useVacuumJob(hass, e.entity_id);
   const [phase, setPhase] = useState(null); // null | "busy" | "done" | "error"
   const mounted = useRef(true);
   useEffect(() => {
@@ -93,7 +93,7 @@ function Rooms({ e }) {
     return () => clearTimeout(t);
   }, [phase]);
   const { data: rooms, failed } = useRemote(() => loadRooms(hass, e.entity_id), [e.entity_id], e.entity_id);
-  const locked = isBusy(e) || job?.length > 0;
+  const locked = isBusy(e, job);
   const chosen = locked ? job ?? [] : own;
   const toggle = (id) => {
     setPhase(null);

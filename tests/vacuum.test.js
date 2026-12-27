@@ -32,6 +32,8 @@ describe("rooms", () => {
   });
   it("are fixed during a job, also while it is paused", () => {
     expect(["cleaning", "paused", "returning", "docked", "idle", "error"].filter((state) => isBusy({ state }))).toEqual(["cleaning", "paused"]);
+    expect(isBusy({ state: "docked" }, ["keuken"])).toBe(true); // washes its mop halfway
+    expect(isBusy({ state: "docked" }, null)).toBe(false);
   });
   it("depend on what the robot can do", () => {
     expect(canCleanRooms(robot)).toBe(true);
@@ -99,6 +101,23 @@ describe("the rest of the device", () => {
     expect(shown("Zuigen", ["Zuigen", "Zuigen en dweilen"])).toEqual(["select.mode"]);
     for (const mode of ["custom", "unknown", "unavailable"]) expect(shown(mode, ["custom", "vacuum", "mop"])).toContain("select.robbie_water_level");
     expect(shown("vacuum", ["vacuum", "zone"])).toEqual(both); // not a list about mopping
+  });
+  it("works out of the box with the names of other brands", () => {
+    const config = (translation_key) => ({ entity_category: "config", translation_key });
+    const brands = {
+      roborock: [on("select.r_mop_intensity", "low", { options: ["off", "low"] }, config("mop_intensity")), on("select.r_mop_mode", "deep", { options: ["standard", "deep"] }, config("mop_mode")), ["vacuum", "vac_and_mop", "mop", "custom"], "cleaning_mode"],
+      roborockQ7: [on("select.r_water_flow", "low", { options: ["low", "high"] }, config("water_flow")), on("select.r_route", "deep", { options: ["balanced", "deep"] }, config("cleaning_route")), ["vacuum", "vac_and_mop", "mop"], "cleaning_mode"],
+      ecovacs: [on("select.r_wasser", "low", { options: ["low", "high"] }, config("water_amount")), on("select.r_efficiency", "standard_mode", { options: ["standard_mode"] }, config("efficiency_mode")), ["mop", "mop_after_vacuum", "vacuum", "vacuum_and_mop"], "work_mode"],
+      samsung: [on("select.robot_cleaner_spray", "low", { options: ["low", "high"] }, config("robot_cleaner_water_spray_level")), on("select.r_drive", "area", { options: ["area", "walls"] }, config("robot_cleaner_driving_mode")), ["mop", "mop_after_vacuum", "vacuum", "vacuum_and_mop_together"], "robot_cleaner_cleaning_type"],
+    };
+    for (const [water, other, options, key] of Object.values(brands)) {
+      const shown = (state) => selectsOf(hassWith([water, other, on("select.r_mode", state, { options }, config(key))]), robot).map((s) => s.entity_id);
+      expect(shown("vacuum")).toEqual(["select.r_mode"]);
+      expect(shown("mop")).toEqual(["select.r_mode", water.entity_id]); // the mode first
+    }
+    // Tuya: its mode does not choose between the two, so nothing disappears
+    const tuya = hassWith([on("select.r_c", "low", { options: ["low"] }, config("vacuum_cistern")), on("select.r_mode", "mop", { options: ["mop", "zone"] }, config("vacuum_mode"))]);
+    expect(selectsOf(tuya, robot).map((s) => s.entity_id)).toEqual(["select.r_c"]);
   });
   it("hides the suction while it only mops", () => {
     const strong = { ...robot, attributes: { supported_features: 32, fan_speed_list: ["Silent", "Turbo"] } };

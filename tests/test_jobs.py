@@ -50,7 +50,7 @@ class JobsTest(unittest.TestCase):
 
     def test_stopped_right_away_and_started_with_its_button(self):
         self.running()
-        self.jobs.withdrawn(ROBOT)
+        self.jobs.withdrawn(ROBOT, "cleaning", True)
         self.jobs.reported(ROBOT, "idle", 5)
         self.assertFalse(self.jobs.reported(ROBOT, "cleaning", 20))
         self.assertEqual(self.jobs.running, {})
@@ -58,7 +58,7 @@ class JobsTest(unittest.TestCase):
     def test_paused_keeps_the_rooms_after_a_plain_start(self):
         self.running()
         self.jobs.reported(ROBOT, "paused", 300)
-        self.jobs.withdrawn(ROBOT)
+        self.jobs.withdrawn(ROBOT, "paused", False)
         self.jobs.reported(ROBOT, "cleaning", 301)
         self.assertEqual(self.jobs.running, {ROBOT: ["kitchen"]})
 
@@ -67,6 +67,31 @@ class JobsTest(unittest.TestCase):
         self.assertFalse(self.jobs.reported(ROBOT, "cleaning", START_WITHIN + 1))
         self.jobs.reported(ROBOT, "docked", 100)
         self.jobs.asked(ROBOT, ["kitchen"], "docked", 101)
-        self.jobs.withdrawn(ROBOT)
+        self.jobs.withdrawn(ROBOT, "docked", False)
         self.assertFalse(self.jobs.reported(ROBOT, "cleaning", 102))
         self.assertEqual(self.jobs.running, {})
+
+    def test_washing_the_mop_halfway_is_not_the_end(self):
+        self.running()
+        for state in ("returning", "docked", "cleaning", "returning", "docked"):
+            self.assertFalse(self.jobs.reported(ROBOT, state, 600, unfinished=True))
+        self.assertEqual(self.jobs.running, {ROBOT: ["kitchen"]})
+        self.assertTrue(self.jobs.reported(ROBOT, "docked", 900, unfinished=False))
+        self.assertEqual(self.jobs.running, {})
+
+    def test_stopped_is_the_end_even_if_it_says_unfinished(self):
+        self.running()
+        self.assertFalse(self.jobs.withdrawn(ROBOT, "cleaning", True))
+        self.assertTrue(self.jobs.reported(ROBOT, "returning", 5, unfinished=True))
+        self.running()
+        self.jobs.reported(ROBOT, "docked", 6, unfinished=True)
+        self.assertTrue(self.jobs.withdrawn(ROBOT, "docked", True))
+        self.assertEqual(self.jobs.running, {})
+
+    def test_an_earlier_stop_does_not_end_the_next_job(self):
+        self.running()
+        self.jobs.withdrawn(ROBOT, "cleaning", True)
+        self.jobs.reported(ROBOT, "docked", 5, unfinished=True)
+        self.running()
+        self.assertFalse(self.jobs.reported(ROBOT, "docked", 6, unfinished=True))
+        self.assertTrue(self.jobs.running)
