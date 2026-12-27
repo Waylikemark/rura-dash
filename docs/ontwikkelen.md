@@ -69,7 +69,7 @@ Browsers bewaren bestanden van Home Assistant tot 31 dagen. Daarom vraagt de lad
 
 ## Een versie uitbrengen
 
-1. Verhoog het nummer met `npm version <nummer> --no-git-tag-version`. Iets nieuws verhoogt het middelste nummer, een reparatie het laatste.
+1. Verhoog het nummer met `npm version <nummer> --no-git-tag-version`. Iets nieuws verhoogt het middelste nummer, een reparatie het laatste. Een aanvulling op een versie die nog pre-release is, verhoogt ook het laatste nummer.
 2. Beschrijf de wijziging bovenaan `CHANGELOG.md`, met het nummer van de PR. Dit stuk wordt ook de tekst van de release.
 3. Zet er **Herstart nodig** bij als er Python in `custom_components/` is gewijzigd.
 4. Wacht tot de test bij de PR groen is (`.github/workflows/test.yml`).

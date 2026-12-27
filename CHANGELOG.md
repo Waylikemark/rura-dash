@@ -2,7 +2,7 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
-## 1.27.0 (27 december 2026)
+## 1.26.1 (27 december 2026)
 
 **Herstart Home Assistant na deze update.** Zonder herstart werkt alles, behalve het tonen van de lopende ruimtes.
 
