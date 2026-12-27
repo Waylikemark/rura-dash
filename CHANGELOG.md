@@ -2,6 +2,13 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.26.3 (27 december 2026)
+
+**Herstart Home Assistant na deze update.**
+
+### Opgelost
+- De ruimtes van een lopende opdracht verdwenen als de robot na de start nog even "In het station" meldde (#65).
+
 ## 1.26.2 (27 december 2026)
 
 ### Nieuw

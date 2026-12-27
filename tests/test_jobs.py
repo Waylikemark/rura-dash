@@ -38,11 +38,33 @@ class JobsTest(unittest.TestCase):
         self.assertTrue(self.jobs.asked(ROBOT, ["hall", "kitchen"], "cleaning", 2))
         self.assertEqual(self.jobs.running[ROBOT], ["hall", "kitchen"])
 
+    def test_a_robot_that_still_says_docked_for_a_moment(self):
+        self.jobs.asked(ROBOT, ["kitchen", "hall"], "docked", 0)
+        self.assertTrue(self.jobs.reported(ROBOT, "cleaning", 1))  # the integration, not the robot
+        self.assertTrue(self.jobs.reported(ROBOT, "docked", 4))
+        self.assertEqual(self.jobs.running, {})
+        self.assertTrue(self.jobs.reported(ROBOT, "cleaning", 34))
+        self.assertEqual(self.jobs.running, {ROBOT: ["kitchen", "hall"]})
+
+    def test_stopped_right_away_and_started_with_its_button(self):
+        self.running()
+        self.jobs.withdrawn(ROBOT)
+        self.jobs.reported(ROBOT, "idle", 5)
+        self.assertFalse(self.jobs.reported(ROBOT, "cleaning", 20))
+        self.assertEqual(self.jobs.running, {})
+
+    def test_paused_keeps_the_rooms_after_a_plain_start(self):
+        self.running()
+        self.jobs.reported(ROBOT, "paused", 300)
+        self.jobs.withdrawn(ROBOT)
+        self.jobs.reported(ROBOT, "cleaning", 301)
+        self.assertEqual(self.jobs.running, {ROBOT: ["kitchen"]})
+
     def test_a_command_it_did_not_follow_does_not_count_later(self):
         self.jobs.asked(ROBOT, ["kitchen"], "docked", 0)
         self.assertFalse(self.jobs.reported(ROBOT, "cleaning", START_WITHIN + 1))
         self.jobs.reported(ROBOT, "docked", 100)
         self.jobs.asked(ROBOT, ["kitchen"], "docked", 101)
-        self.jobs.started(ROBOT)
+        self.jobs.withdrawn(ROBOT)
         self.assertFalse(self.jobs.reported(ROBOT, "cleaning", 102))
         self.assertEqual(self.jobs.running, {})

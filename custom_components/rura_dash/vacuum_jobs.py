@@ -15,6 +15,7 @@ from .jobs import Jobs
 
 _LOGGER = logging.getLogger(__name__)
 CHANGED = f"{DOMAIN}_vacuum_jobs"
+WITHDRAWS = ("start", "stop", "return_to_base")
 JOBS = f"{DOMAIN}_vacuum_jobs"
 
 
@@ -36,7 +37,7 @@ def async_setup(hass: HomeAssistant) -> None:
 
     @callback
     def on_action(event: Event) -> None:
-        if event.data.get("domain") != "vacuum" or (service := event.data.get("service")) not in ("clean_area", "start"):
+        if event.data.get("domain") != "vacuum" or (service := event.data.get("service")) not in ("clean_area", *WITHDRAWS):
             return
         data = event.data.get("service_data") or {}
         areas = data.get("cleaning_area_id") or []
@@ -48,8 +49,8 @@ def async_setup(hass: HomeAssistant) -> None:
             return
         for entity_id in vacuums:
             state = hass.states.get(entity_id)
-            if service == "start":
-                changed(jobs.started(entity_id))
+            if service in WITHDRAWS:
+                changed(jobs.withdrawn(entity_id))
             elif state and areas:
                 changed(jobs.asked(entity_id, areas, state.state, time.monotonic()))
 
