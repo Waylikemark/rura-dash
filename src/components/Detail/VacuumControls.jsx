@@ -27,7 +27,7 @@ export default function VacuumControls({ e, tile }) {
   const rooms = canCleanRooms(e);
   const suction = e.attributes.fan_speed;
   const buttons = [
-    cleaning && can.pause ? ["Pauze", Pause, "pause"] : can.start && [e.state === "paused" ? "Verder" : rooms ? "Alles" : "Start", Play, "start", cleaning],
+    cleaning && can.pause ? ["Pauze", Pause, "pause"] : can.start && (e.state === "paused" || cleaning || !rooms) && [e.state === "paused" ? "Verder" : "Start", Play, "start", cleaning], // with rooms: the large button starts
     can.stop && ["Stop", Stop, "stop", ["docked", "idle"].includes(e.state)],
     can.return_to_base && ["Naar station", House, "return_to_base", e.state === "returning"],
     canLocate(e) && ["Zoeken", MapPin, "locate"],
@@ -73,6 +73,7 @@ export default function VacuumControls({ e, tile }) {
   );
 }
 
+// The large button cleans the whole house, unless you choose rooms.
 // Choose rooms, in the order in which you tap them, and start. While a job runs you see the rooms of that job, as it was given (useVacuumJob),
 // and cannot choose others (isBusy). Which room it is in, or which are done, is not known.
 function Rooms({ e }) {
@@ -98,25 +99,29 @@ function Rooms({ e }) {
     setOwn(own.includes(id) ? own.filter((x) => x !== id) : [...own, id]);
   };
   const start = async () => {
-    if (phase === "busy") return;
+    if (phase === "busy" || phase === "done") return; // a second tap would be for the whole house by now
     setPhase("busy");
-    const ok = await cleanRooms(hass, e, own);
+    const ok = await (own.length ? cleanRooms(hass, e, own) : sendVacuum(hass, e, "start"));
     if (!mounted.current) return;
     if (ok) setOwn([]);
     setPhase(ok ? "done" : "error");
   };
-  if (failed) return <p className="vacuum-note">De ruimtes kunnen niet geladen worden.</p>;
+  const count = `${chosen.length} ${chosen.length === 1 ? "ruimte" : "ruimtes"}`;
+  const text = { busy: "Versturen…", done: "Gestart", error: "Starten is mislukt" }[phase]
+    ?? (locked ? (chosen.length ? `Bezig met ${count}` : "Bezig") : chosen.length ? `Start in ${count}` : "Hele huis schoonmaken");
+  const startButton = <button type="button" className={`vacuum-start ${phase ? `is-${phase}` : ""}`} disabled={locked} onClick={start}><span aria-live="polite">{text}</span></button>;
+  if (failed) return <section className="vacuum-rooms">{startButton}<p className="vacuum-note">De ruimtes kunnen niet geladen worden.</p></section>;
   if (!rooms) return null;
   if (!rooms.length) {
     return (
-      <p className="vacuum-note">
-        {hass.user?.is_admin ? "Er zijn nog geen ruimtes gekoppeld. Tik onderaan op Meer in Home Assistant en dan op Schoonmaken per ruimte." : "Er zijn nog geen ruimtes gekoppeld. Een beheerder kan dat doen in Home Assistant."}
-      </p>
+      <section className="vacuum-rooms">
+        {startButton}
+        <p className="vacuum-note">
+          {hass.user?.is_admin ? "Er zijn nog geen ruimtes gekoppeld. Tik onderaan op Meer in Home Assistant en dan op Schoonmaken per ruimte." : "Er zijn nog geen ruimtes gekoppeld. Een beheerder kan dat doen in Home Assistant."}
+        </p>
+      </section>
     );
   }
-  const count = `${chosen.length} ${chosen.length === 1 ? "ruimte" : "ruimtes"}`;
-  const text = { busy: "Versturen…", done: "Gestart", error: "Starten is mislukt" }[phase]
-    ?? (locked ? (chosen.length ? `Bezig met ${count}` : "Bezig") : chosen.length ? `Start in ${count}` : "Kies een ruimte");
   return (
     <section className="vacuum-rooms" aria-label="Ruimtes">
       <h3>Ruimtes</h3>
@@ -133,8 +138,8 @@ function Rooms({ e }) {
           );
         })}
       </div>
-      <button type="button" className={`vacuum-start ${phase ? `is-${phase}` : ""}`} disabled={locked || !chosen.length} onClick={start}><span aria-live="polite">{text}</span></button>
-      {locked ? <p className="vacuum-note">Andere ruimtes kun je kiezen als deze klus klaar is, of als je op Stop tikt.</p>
+      {startButton}
+      {locked ? <p className="vacuum-note">Om ruimtes te wijzigen moet je de huidige taak beëindigen.</p>
         : chosen.length > 1 && <p className="vacuum-note">Niet elke robot houdt zich aan de volgorde.</p>}
     </section>
   );

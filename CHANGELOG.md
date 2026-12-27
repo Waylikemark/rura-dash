@@ -2,6 +2,12 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.26.5 (27 december 2026)
+
+### Gewijzigd
+- Kies je geen ruimte, dan maakt de grote knop in het detailblad het hele huis schoon (#67).
+- Duidelijkere tekst als je tijdens het schoonmaken geen ruimtes kunt kiezen (#67).
+
 ## 1.26.4 (27 december 2026)
 
 **Herstart Home Assistant na deze update.**
