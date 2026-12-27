@@ -61,8 +61,23 @@ export function batteryText(hass, e) {
   const level = Number(sensor ? (isUnavailable(sensor) ? NaN : sensor.state) : e.attributes.battery_level ?? NaN);
   return isNaN(level) ? null : `accu ${Math.round(level)}%`;
 }
-// The pick lists Home Assistant shows under "Controls". What it calls configuration (carpet, obstacles, …) stays there.
-export const selectsOf = (hass, e) => sameDevice(hass, e, "select").filter((s) => !hass.entities[s.entity_id].entity_category && !isUnavailable(s));
+// The pick lists of the robot, and which of them are in the detail sheet. Without a choice: what Home Assistant shows under "Controls", and
+// how much water it mops with, because that goes with a job (some integrations call that configuration). tile.sheet holds only what differs
+// from that: { entity id: true | false }.
+const WATER = /water_?(level|output|flow|volume)|waterniveau/;
+const NOT_WATER = /wash|clean/; // how the dock washes the mop
+const byDefault = (r) => {
+  const own = `${r.entity_id.split(".")[1]} ${r.translation_key ?? ""}`;
+  return !r.entity_category || (WATER.test(own) && !NOT_WATER.test(own));
+};
+export const allSelects = (hass, e) => sameDevice(hass, e, "select");
+export const inSheet = (hass, tile, s) => tile?.sheet?.[s.entity_id] ?? byDefault(hass.entities[s.entity_id]);
+export const selectsOf = (hass, e, tile) => allSelects(hass, e).filter((s) => inSheet(hass, tile, s) && !isUnavailable(s));
+export function withSheet(hass, tile, s, on) {
+  const { sheet: { [s.entity_id]: _removed, ...rest } = {}, ...base } = tile;
+  const next = on === byDefault(hass.entities[s.entity_id]) ? rest : { ...rest, [s.entity_id]: on };
+  return Object.keys(next).length ? { ...base, sheet: next } : base;
+}
 export const mapOf = (hass, e) => sameDevice(hass, e, "image").find((s) => s.attributes.entity_picture && !isUnavailable(s)) ?? null;
 // The state is the moment of the picture: with it in the address the browser fetches a new one.
 export const mapUrl = (map) => `${map.attributes.entity_picture}${map.attributes.entity_picture.includes("?") ? "&" : "?"}state=${encodeURIComponent(map.state)}`;

@@ -430,7 +430,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
     );
   }
   if (kind === "media") return <MediaControls e={e} tile={tile} />;
-  if (kind === "vacuum") return <VacuumControls e={e} />;
+  if (kind === "vacuum") return <VacuumControls e={e} tile={tile} />;
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
   return null;
 }

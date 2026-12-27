@@ -24,7 +24,7 @@ import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
 import SettingsCleanPage from "./SettingsCleanPage.jsx";
-import { isClean } from "../hass/vacuum.js";
+import { allSelects, inSheet, isClean, shortName, withSheet } from "../hass/vacuum.js";
 import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
 import { isLink } from "../settings/links.js";
@@ -86,6 +86,7 @@ function TileOptions({ tabId, groupId, tileId }) {
           {part === "size" && <SizePanel {...props} />}
           {part === "look" && <LookPanel {...props} />}
           {part === "touch" && <TouchPanel {...props} />}
+          {part === "more" && e && domainOf(tile.entity) === "vacuum" && <SheetChoice {...props} />}
           {part === "more" && <MorePanel {...props} />}
         </>
       )}
@@ -278,6 +279,22 @@ function TouchPanel({ tile, e, tabs, values, update, set }) {
         </Section>
       )}
     </div>
+  );
+}
+
+// Vacuum: which pick lists of the robot are in the detail sheet.
+function SheetChoice({ hass, tile, e, update }) {
+  const selects = allSelects(hass, e);
+  if (!selects.length) return null;
+  return (
+    <Section title="In het detailblad" note="De keuzelijsten van je robot. Zet uit wat je niet gebruikt.">
+      <ListGroup
+        rows={selects.map((s) => ({
+          label: shortName(hass, s),
+          value: <Switch checked={inSheet(hass, tile, s)} label={shortName(hass, s)} onChange={(on) => update((x) => withSheet(hass, x, s, on))} />,
+        }))}
+      />
+    </Section>
   );
 }
 
