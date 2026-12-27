@@ -152,8 +152,16 @@ export function moveCover(hass, e, command) {
   return call(hass, "cover", command === "open" ? "open_cover" : "close_cover", { entity_id: id }, release);
 }
 
-// Vacuum: "start", "pause", "stop" or "return_to_base".
+// Vacuum: "start", "pause", "stop", "return_to_base" or "locate".
 export const sendVacuum = (hass, e, service) => call(hass, "vacuum", service, { entity_id: e.entity_id });
+
+export function setSuction(hass, e, value) {
+  const id = e.entity_id;
+  expectState(id, "suction", value);
+  return call(hass, "vacuum", "set_fan_speed", { entity_id: id, fan_speed: value }, () => forget(id, "suction"));
+}
+// Only these areas, in this order (whether the robot keeps to that order is up to the robot).
+export const cleanRooms = (hass, e, areas) => call(hass, "vacuum", "clean_area", { entity_id: e.entity_id, cleaning_area_id: areas });
 
 // Fan. 0% is off, for Home Assistant too.
 export function setFanSpeed(hass, e, percentage) {

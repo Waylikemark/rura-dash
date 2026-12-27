@@ -1,0 +1,88 @@
+import { describe, expect, it, vi } from "vitest";
+import { cleanRooms, setSuction } from "../src/hass/actions.js";
+import { batteryText, canCleanRooms, cleanName, cleanProblem, listText, loadRooms, mapOf, mapUrl, selectsOf, shortName, suctionText } from "../src/hass/vacuum.js";
+import { sizeOf, kindOfTile } from "../src/components/Tile/size.js";
+import { controlLayout } from "../src/components/Tile/controls.js";
+import { actionsOf } from "../src/components/Tile/tapActions.js";
+import { setMember, tabsFrom, tileName } from "../src/settings/layout.js";
+import { settings } from "../src/settings/store.js";
+import { loadSettings } from "./loaded.js";
+
+const robot = { entity_id: "vacuum.r", state: "docked", attributes: { friendly_name: "Robbie", supported_features: 16384 | 32 } };
+const hassWith = (list = [], options = {}) => ({
+  states: Object.fromEntries([robot, ...list].map((x) => [x.entity_id, x])),
+  entities: Object.fromEntries([robot, ...list].map((x) => [x.entity_id, { entity_id: x.entity_id, device_id: "d", ...x.reg }])),
+  devices: { d: { name: "Robbie" } },
+  areas: { gang: { area_id: "gang", name: "Gang" }, keuken: { area_id: "keuken", name: "Keuken" }, zolder: { area_id: "zolder", name: "Zolder" } },
+  callWS: vi.fn(async () => ({ options })), callService: vi.fn(async () => {}),
+});
+const on = (entity_id, state, attributes = {}, reg = {}) => ({ entity_id, state, attributes, reg });
+
+describe("rooms", () => {
+  it("are the areas that are linked to a room, in the order of Home Assistant", async () => {
+    const hass = hassWith([], { vacuum: { area_mapping: { keuken: ["2"], gang: ["1"], zolder: [], weg: ["9"] } } });
+    expect(await loadRooms(hass, "vacuum.r")).toEqual([{ id: "gang", name: "Gang" }, { id: "keuken", name: "Keuken" }]);
+    expect(await loadRooms(hassWith(), "vacuum.r")).toEqual([]);
+  });
+  it("are sent in the chosen order", async () => {
+    const hass = hassWith();
+    expect(await cleanRooms(hass, robot, ["keuken", "gang"])).toBe(true);
+    expect(hass.callService).toHaveBeenCalledWith("vacuum", "clean_area", { entity_id: "vacuum.r", cleaning_area_id: ["keuken", "gang"] });
+  });
+  it("depend on what the robot can do", () => {
+    expect(canCleanRooms(robot)).toBe(true);
+    expect(canCleanRooms({ attributes: { supported_features: 8192 } })).toBe(false);
+  });
+});
+
+describe("a tile that cleans rooms", () => {
+  const tile = { id: "x", entity: "vacuum.r", clean: ["keuken", "gang"] };
+  it("is called after its rooms", () => {
+    expect(cleanName(hassWith(), tile)).toBe("Keuken en Gang");
+    expect(tileName(hassWith(), tile)).toBe("Keuken en Gang");
+    expect(listText(["A", "B", "C"])).toBe("A, B en C");
+  });
+  it("says why it cannot start", () => {
+    expect(cleanProblem(hassWith(), tile)).toBe(null);
+    expect(cleanProblem(hassWith(), { ...tile, clean: [] })).toBe("Kies eerst een ruimte");
+    expect(cleanProblem(hassWith(), { ...tile, clean: ["keuken", "weg"] })).toBe("Ruimte niet gevonden");
+  });
+  it("starts with one tap, and has no buttons for the whole house", () => {
+    expect(kindOfTile(tile)).toBe("clean");
+    expect(sizeOf(tile).columns).toBe(6);
+    expect(actionsOf(tile)).toMatchObject({ tap: "toggle", hold: "detail" });
+    expect(controlLayout({ ...tile, columns: 12, rows: 3 }, robot)).toEqual({ beside: null, below: [] });
+  });
+  it("stays when the vacuum itself moves into a bundle", () => {
+    loadSettings({ format: 2, views: [{ id: "a", name: "A", tabs: [{ id: "t", name: "T", groups: [{ id: "g", tiles: [tile, { id: "own", entity: "vacuum.r" }, { id: "b", members: [] }] }] }] }] });
+    setMember({ callWS: async () => {} }, "t", "g", "b", "vacuum.r", true);
+    expect(tabsFrom(settings())[0].groups[0].tiles.map((x) => x.id)).toEqual(["x", "b"]);
+  });
+});
+
+describe("the rest of the device", () => {
+  it("finds the battery, the pick lists of Controls and the map", () => {
+    const hass = hassWith([
+      on("sensor.b", "93", { device_class: "battery" }), on("select.mode", "a"), on("select.carpet", "a", {}, { entity_category: "config" }),
+      on("select.other", "a", {}, { device_id: "else" }), on("image.map", "2026-12-27T09:00:00Z", { entity_picture: "/api/x?token=1" }),
+    ]);
+    expect(batteryText(hass, robot)).toBe("accu 93%");
+    expect(selectsOf(hass, robot).map((s) => s.entity_id)).toEqual(["select.mode"]);
+    expect(mapUrl(mapOf(hass, robot))).toBe("/api/x?token=1&state=2026-12-27T09%3A00%3A00Z");
+  });
+  it("never invents a battery level", () => {
+    expect(batteryText(hassWith([on("sensor.b", "unavailable", { device_class: "battery" })]), robot)).toBe(null);
+    expect(batteryText(hassWith([on("sensor.b", "unknown", { device_class: "battery" })]), robot)).toBe(null);
+    expect(batteryText(hassWith(), robot)).toBe(null);
+  });
+  it("leaves the name of the robot out", () => {
+    const mode = on("select.mode", "a", { friendly_name: "Robbie Cleanup mode" });
+    expect(shortName(hassWith([mode]), mode)).toBe("Cleanup mode");
+  });
+  it("translates the suction and sends the original", async () => {
+    const hass = hassWith();
+    expect(["Silent", "Strong", "Eigen_stand"].map((x) => suctionText(hass, robot, x))).toEqual(["Stil", "Sterk", "Eigen stand"]);
+    await setSuction(hass, robot, "Silent");
+    expect(hass.callService).toHaveBeenCalledWith("vacuum", "set_fan_speed", { entity_id: "vacuum.r", fan_speed: "Silent" });
+  });
+});

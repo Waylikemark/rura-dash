@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle, House, Rows, Stack } from "@phosphor-icons/react";
+import { Broom, CheckCircle, House, Rows, Stack } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import SearchField from "../components/SearchField/SearchField.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
@@ -17,7 +17,9 @@ import { hasF1 } from "../f1/contract.js";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { entityName } from "../hass/selectors.js";
-import { addBundle, addF1, addHeading, addLink, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
+import { canCleanRooms, isClean } from "../hass/vacuum.js";
+import ListGroup from "../components/ListGroup/ListGroup.jsx";
+import { addBundle, addClean, addF1, addHeading, addLink, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
 import { EntityRooms, matches } from "./PickPage.jsx";
 import { DangerButton, SettingsScreen, settingsPath } from "./parts.jsx";
@@ -87,7 +89,7 @@ export default function AddPage({ tabId, groupId }) {
           {!searching && <Segmented label="Wat wil je toevoegen?" value={part} options={[{ value: "devices", label: "Apparaten" }, { value: "blocks", label: "Blokken" }]} onChange={setPart} />}
           {(searching || part === "blocks") && <Blocks blocks={blocks} onPick={pick} />}
           {(searching || part === "devices") && (
-            <EntityRooms query={query} choose selected={group.tiles.map((x) => x.entity)} onPick={(e) => navigate(settingsPath(tabId, groupId, "new", e.entity_id))} />
+            <EntityRooms query={query} choose selected={group.tiles.filter((x) => !isClean(x)).map((x) => x.entity)} onPick={(e) => navigate(settingsPath(tabId, groupId, "new", e.entity_id))} />
           )}
         </>
       )}
@@ -100,8 +102,9 @@ export function PickLook({ tabId, groupId, entityId }) {
   const { hass } = useHass();
   const back = useGoBack(settingsPath(tabId, groupId, "new"));
   const group = useGroup(tabId, groupId);
+  const navigate = useNavigate();
   const e = hass.states[entityId];
-  const present = group?.tiles.find((x) => x.entity === entityId);
+  const present = group?.tiles.find((x) => x.entity === entityId && !isClean(x));
   const choose = ({ options }) => {
     back();
     if (present) updateTile(hass, tabId, groupId, present.id, (x) => withLook(x, options));
@@ -128,6 +131,11 @@ export function PickLook({ tabId, groupId, entityId }) {
               })}
             </div>
           </Section>
+          {canCleanRooms(e) && (
+            <Section title="Per ruimte" note="Een tegel die alleen de ruimtes schoonmaakt die je kiest. Je kunt er zo veel maken als je wilt.">
+              <ListGroup rows={[{ icon: Broom, tone: "teal", label: "Tegel voor ruimtes maken", onClick: () => navigate(settingsPath(tabId, groupId, addClean(hass, tabId, groupId, entityId)), { replace: true }) }]} />
+            </Section>
+          )}
           {present && <Section note="Het apparaat zelf blijft gewoon in Home Assistant bestaan."><DangerButton label="Uit deze groep halen" onClick={() => { back(); removeTile(hass, tabId, groupId, present.id); }} /></Section>}
         </>
       )}

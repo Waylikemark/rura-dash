@@ -14,6 +14,8 @@ import { Streamer } from "./media.jsx";
 import { Cathedral, Cuypershuis, Munsterkerk, Skyline, TownHall } from "./roermond.jsx";
 import { libraryIcon } from "./library.jsx";
 import { coverKindOf } from "../hass/covers.js";
+import { roomIcon } from "../hass/rooms.js";
+import { roomNames } from "../hass/vacuum.js";
 import { STREAMER_NAME } from "../hass/appletv.js";
 import { PendantLamp, LedStrip, Bulb, CeilingLamp, RingLamp, Spot, TableLamp, FloorLamp, lampIcon } from "./lamps.jsx";
 
@@ -71,6 +73,11 @@ const PAGE = {
 export const pageIcon = (path) => (Object.hasOwn(PAGE, path ?? "") ? PAGE[path] : Article);
 
 // A fan icon can turn while the fan is on; any other icon would look odd doing that.
+// A tile that cleans rooms: the chosen icon, the icon of the room if it is one, otherwise the vacuum.
+export function cleanIcon(hass, tile, selected = tile.icon) {
+  const names = roomNames(hass, tile.clean);
+  return entityIcon(tile.entity, hass.states[tile.entity], selected || (names.length === 1 ? roomIcon(names[0]) : undefined));
+}
 export const isFanIcon = (icon) => icon === Fan;
 
 const WEATHER = {

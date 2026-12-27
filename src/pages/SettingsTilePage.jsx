@@ -23,6 +23,8 @@ import { entityIcon, isFanIcon } from "../icons/index.js";
 import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
+import SettingsCleanPage from "./SettingsCleanPage.jsx";
+import { isClean } from "../hass/vacuum.js";
 import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
 import { isLink } from "../settings/links.js";
@@ -67,6 +69,7 @@ function TileOptions({ tabId, groupId, tileId }) {
   if (isHeading(tile)) return <SettingsHeadingPage heading={tile} ids={{ tabId, groupId, tileId }} />;
   if (isF1(tile)) return <SettingsF1Page block={tile} ids={{ tabId, groupId, tileId }} />;
   if (isLink(tile)) return <SettingsLinkPage tile={tile} ids={{ tabId, groupId, tileId }} />;
+  if (isClean(tile)) return <SettingsCleanPage tile={tile} ids={{ tabId, groupId, tileId }} />;
   const update = (fn) => updateTile(hass, tabId, groupId, tileId, fn);
   const props = { hass, tile, e, tabs, values, ids: { tabId, groupId, tileId }, update, set: (key, value) => update((x) => withOption(x, key, value)) };
   const parts = [

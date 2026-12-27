@@ -2,6 +2,13 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.26.0 (27 december 2026)
+
+### Nieuw
+- In het detailblad van een stofzuiger kies je welke ruimtes schoon moeten (#62). Hiervoor moeten de kamers van de robot in Home Assistant aan ruimtes gekoppeld zijn.
+- Een tegel die alleen de ruimtes schoonmaakt die je kiest. Je maakt hem via **Toevoegen** bij je stofzuiger (#62).
+- Het detailblad toont ook de zuigkracht, de keuzelijsten, de accu en de kaart van de robot. Met **Zoeken** laat hij zich horen (#62).
+
 ## 1.25.0 (27 december 2026)
 
 ### Nieuw

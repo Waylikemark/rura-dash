@@ -39,6 +39,7 @@ const REACHED = {
   value: (e, w) => Number(e.state) === w,
   speed: (e, w) => (w <= 0 ? e.state === "off" : e.state === "on" && fanSpeed(e) != null && speedIndex(e, fanSpeed(e)) === speedIndex(e, w)),
   preset: (e, w) => e.attributes.preset_mode === w,
+  suction: (e, w) => e.attributes.fan_speed === w,
   oscillating: (e, w) => e.attributes.oscillating === w,
   direction: (e, w) => e.attributes.direction === w,
   playing: (e, w) => (e.state === "playing") === w,

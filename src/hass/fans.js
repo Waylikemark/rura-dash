@@ -35,18 +35,20 @@ export function speedText(e, pct) {
 }
 
 const PRESETS = { on: "Aan", low: "Laag", medium: "Midden", high: "Hoog", auto: "Automatisch", smart: "Slim", sleep: "Slaap", night: "Nacht", eco: "Eco", boost: "Boost", normal: "Normaal", quiet: "Stil", silent: "Stil", breeze: "Bries", nature: "Natuurlijk", manual: "Handmatig" };
-// Home Assistant knows the translation of some integrations; otherwise it gives the name back as it is.
-export function presetText(hass, e, preset) {
+// A value of an attribute as a text. Home Assistant knows the translation of some integrations; otherwise it gives the name back as it is,
+// then `texts` (name in lower case -> text), then the name itself.
+export function attributeText(hass, e, attribute, value, texts) {
   let text = null;
   try {
-    text = hass.formatEntityAttributeValue?.(e, "preset_mode", preset);
+    text = hass.formatEntityAttributeValue?.(e, attribute, value);
   } catch {
     /* fall back */
   }
-  if (text && text !== preset) return text;
-  const name = String(preset);
-  return PRESETS[name.toLowerCase()] ?? name.charAt(0).toUpperCase() + name.slice(1).replaceAll("_", " ");
+  if (text && text !== value) return text;
+  const name = String(value);
+  return texts[name.toLowerCase()] ?? name.charAt(0).toUpperCase() + name.slice(1).replaceAll("_", " ");
 }
+export const presetText = (hass, e, preset) => attributeText(hass, e, "preset_mode", preset, PRESETS);
 
 export const DIRECTIONS = [{ value: "forward", label: "Vooruit" }, { value: "reverse", label: "Achteruit" }];
 export const OSCILLATING = [{ value: false, label: "Zwenkt niet" }, { value: true, label: "Zwenkt" }];

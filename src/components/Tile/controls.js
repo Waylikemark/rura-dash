@@ -4,6 +4,7 @@
 // With your own choice (tile.controls) that list applies, in that order. What does not fit in the height is left out.
 import { canDim, canColor, canColorTemp, mediaCan, coverCan, kindOf, vacuumCan } from "../../hass/selectors.js";
 import { fanCan, isFan } from "../../hass/fans.js";
+import { isClean } from "../../hass/vacuum.js";
 import { historyKind } from "../Detail/history.js";
 import { FULL_WIDTH, sizeOf } from "./size.js";
 
@@ -38,6 +39,7 @@ export function possibleControls(e) {
 }
 
 export function controlLayout(tile, e) {
+  if (isClean(tile)) return { beside: null, below: [] }; // its buttons would be about the whole house
   const { columns, rows } = sizeOf(tile);
   const possible = possibleControls(e);
   const list = Array.isArray(tile.controls) ? tile.controls.filter((b) => possible.includes(b)) : possible;
