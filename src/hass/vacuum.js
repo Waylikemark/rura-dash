@@ -1,0 +1,59 @@
+// Robot vacuums: rooms, suction, and what else belongs to the same device (battery, pick lists, map).
+// Cleaning rooms is a standard part of Home Assistant (vacuum.clean_area): an administrator links the rooms of the robot to areas once.
+import { attributeText } from "./fans.js";
+import { domainOf, entityName, isUnavailable } from "./selectors.js";
+
+const can = (e, bit) => ((e.attributes.supported_features ?? 0) & bit) !== 0;
+export const canSuction = (e) => can(e, 32) && e.attributes.fan_speed_list?.length > 0;
+export const canLocate = (e) => can(e, 512);
+export const canCleanRooms = (e) => can(e, 16384);
+
+// The areas that are linked to a room of this robot, in the order of Home Assistant: [{ id, name }]. Every account may read this.
+export async function loadRooms(hass, entityId) {
+  const entry = await hass.callWS({ type: "config/entity_registry/get", entity_id: entityId });
+  const linked = entry?.options?.vacuum?.area_mapping ?? {};
+  return Object.values(hass.areas ?? {}).filter((a) => linked[a.area_id]?.length > 0).map((a) => ({ id: a.area_id, name: a.name }));
+}
+
+// ---- A tile that cleans rooms: { id, entity, clean: [area ids], name?, icon?, color?, confirm? } ----
+export const isClean = (x) => Array.isArray(x?.clean);
+export const roomNames = (hass, ids) => ids.map((id) => hass.areas?.[id]?.name).filter(Boolean);
+// "Keuken", "Keuken en Gang", "Keuken, Gang en Hal"
+export const listText = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} en ${names.at(-1)}` : names[0] ?? "");
+export const cleanName = (hass, tile) => listText(roomNames(hass, tile.clean)) || "Ruimtes schoonmaken";
+// Why it cannot start, or null.
+export function cleanProblem(hass, tile) {
+  if (!tile.clean.length) return "Kies eerst een ruimte";
+  return roomNames(hass, tile.clean).length < tile.clean.length ? "Ruimte niet gevonden" : null;
+}
+
+// ---- The same device ----
+const sameDevice = (hass, e, domain) => {
+  const device = hass.entities?.[e.entity_id]?.device_id;
+  if (!device) return [];
+  return Object.values(hass.entities)
+    .filter((r) => r.device_id === device && !r.hidden && domainOf(r.entity_id) === domain)
+    .map((r) => hass.states[r.entity_id]).filter(Boolean);
+};
+// The battery as the robot reports it, as a text; null if there is none.
+export function batteryText(hass, e) {
+  const sensor = sameDevice(hass, e, "sensor").find((s) => s.attributes.device_class === "battery");
+  const level = Number(sensor ? (isUnavailable(sensor) ? NaN : sensor.state) : e.attributes.battery_level ?? NaN);
+  return isNaN(level) ? null : `accu ${Math.round(level)}%`;
+}
+// The pick lists Home Assistant shows under "Controls". What it calls configuration (carpet, obstacles, …) stays there.
+export const selectsOf = (hass, e) => sameDevice(hass, e, "select").filter((s) => !hass.entities[s.entity_id].entity_category && !isUnavailable(s));
+export const mapOf = (hass, e) => sameDevice(hass, e, "image").find((s) => s.attributes.entity_picture && !isUnavailable(s)) ?? null;
+// The state is the moment of the picture: with it in the address the browser fetches a new one.
+export const mapUrl = (map) => `${map.attributes.entity_picture}${map.attributes.entity_picture.includes("?") ? "&" : "?"}state=${encodeURIComponent(map.state)}`;
+
+// "Robbie Cleanup mode" under Robbie is just "Cleanup mode".
+export function shortName(hass, e) {
+  const name = entityName(e);
+  const d = hass.devices?.[hass.entities?.[e.entity_id]?.device_id];
+  const device = d?.name_by_user || d?.name;
+  return device && name.startsWith(`${device} `) ? name.slice(device.length + 1) : name;
+}
+
+const SUCTION = { off: "Uit", min: "Minimaal", gentle: "Zacht", quiet: "Stil", silent: "Stil", low: "Laag", standard: "Standaard", normal: "Normaal", balanced: "Normaal", medium: "Midden", strong: "Sterk", high: "Hoog", turbo: "Turbo", max: "Maximaal", auto: "Automatisch" };
+export const suctionText = (hass, e, value) => attributeText(hass, e, "fan_speed", value, SUCTION);

@@ -28,6 +28,8 @@ import {
 import { isFan } from "../../hass/fans.js";
 import FanControls from "./FanControls.jsx";
 import OnOffButtons from "./OnOffButtons.jsx";
+import VacuumControls, { VacuumMap } from "./VacuumControls.jsx";
+import { batteryText, isClean } from "../../hass/vacuum.js";
 import RoundButton from "./RoundButton.jsx";
 import RemotePad from "./RemotePad.jsx";
 import VolumeButtons from "./VolumeButtons.jsx";
@@ -263,7 +265,8 @@ function Sheet({ tile, close }) {
   }, [!!e]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!e) return null;
-  const label = tile.name || entityName(e);
+  const label = (!isClean(tile) && tile.name) || entityName(e); // a tile for rooms has the name of the rooms, this is the robot
+  const battery = domainOf(e.entity_id) === "vacuum" && !isUnavailable(e) && batteryText(hass, e);
   const Icon = entityIcon(e.entity_id, e, tile.icon, label, tile.coverType);
   const place = hass.user?.is_admin && placeOf(tile.id);
   const changed = e.last_changed && momentText(e.last_changed, now);
@@ -305,7 +308,7 @@ function Sheet({ tile, close }) {
           <header>
             <div>
               <h2>{label}</h2>
-              <p>{statusText(hass, e, now)}{changed && ` · gewijzigd ${changed}`}</p>
+              <p>{statusText(hass, e, now)}{battery && ` · ${battery}`}{changed && ` · gewijzigd ${changed}`}</p>
             </div>
             <GlassButton icon={X} label="Sluiten" onClick={dismiss} />
           </header>
@@ -314,6 +317,7 @@ function Sheet({ tile, close }) {
           <div className="detail-primary" ref={primary}>
             {!isUnavailable(e) && <DetailControls e={e} label={label} icon={Icon} color={tile.color} coverType={tile.coverType} tile={tile} />}
           </div>
+          {domainOf(e.entity_id) === "vacuum" && !isUnavailable(e) && <VacuumMap e={e} />}
           <Info e={e} mode={mode} />
           <footer>
             {place && (
@@ -425,6 +429,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
     );
   }
   if (kind === "media") return <MediaControls e={e} tile={tile} />;
+  if (kind === "vacuum") return <VacuumControls e={e} />;
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
   return null;
 }

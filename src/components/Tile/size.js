@@ -1,5 +1,6 @@
 // How large a tile is, as in Home Assistant: a grid of twelve columns; one row is the height of one regular tile.
 import { kindOf } from "../../hass/selectors.js";
+import { isClean } from "../../hass/vacuum.js";
 import { isLink } from "../../settings/links.js";
 
 export const COLUMNS = [
@@ -9,7 +10,7 @@ export const COLUMNS = [
 export const FULL_WIDTH = 12;
 export const MAX_ROWS = 6;
 
-export const kindOfTile = (tile) => (tile.members ? "bundle" : isLink(tile) ? "link" : kindOf(tile.entity));
+export const kindOfTile = (tile) => (tile.members ? "bundle" : isLink(tile) ? "link" : isClean(tile) ? "clean" : kindOf(tile.entity));
 // These have buttons beside the text and are therefore full width by default.
 const WITH_BUTTONS = ["cover", "thermostat", "media", "vacuum", "choice", "bundle"];
 export const hasButtons = (tile) => WITH_BUTTONS.includes(kindOfTile(tile));

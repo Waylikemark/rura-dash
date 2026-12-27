@@ -14,8 +14,10 @@ import Control from "./Control.jsx";
 import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
 import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
+import { cleanName, cleanProblem, isClean } from "../../hass/vacuum.js";
+import { cleanIcon } from "../../icons/index.js";
 import { isStreamer } from "../../hass/appletv.js";
-import { setPower, playPause, moveCover, sendVacuum, toggle, execute } from "../../hass/actions.js";
+import { setPower, playPause, moveCover, cleanRooms, sendVacuum, toggle, execute } from "../../hass/actions.js";
 
 const COLOR = { switch: "green", fan: "teal", cover: "blue", vacuum: "teal", input_boolean: "green" };
 const colorStyle = (tile) => ({ "--color": `var(--${tile.color ?? COLOR[domainOf(tile.entity)] ?? "blue"})` });
@@ -54,6 +56,7 @@ function TileOf({ tile }) {
   const e = hass.states[tile.entity];
   if (!e) return <EmptyTile tile={tile} status="Niet gevonden" />;
   const props = { e, tile, label: tile.name || entityName(e) };
+  if (isClean(tile)) return <CleanTile {...props} label={tile.name || cleanName(hass, tile)} />;
   if (domainOf(tile.entity) === "light") return <LampTile {...props} />;
   switch (kindOf(tile.entity)) {
     case "thermostat": return <ThermostatTile {...props} />;
@@ -126,7 +129,7 @@ function SwitchTile(props) {
 // Script, button or scene. The check mark only appears once Home Assistant has accepted the command. A script has only just begun by then
 // (after this it says "Bezig" for as long as it runs).
 const DONE_TEXT = { script: "Gestart" };
-function ActionTile(props) {
+function ActionTile({ send, status, icon, done, ...props }) {
   const { hass } = useHass();
   const { e, tile } = props;
   const [phase, setPhase] = useState(null); // null | "confirm" | "busy" | "done" | "error"
@@ -146,7 +149,7 @@ function ActionTile(props) {
     if (phase === "busy") return;
     if (tile.confirm && phase !== "confirm") return setPhase("confirm");
     setPhase("busy");
-    const succeeded = await execute(hass, e);
+    const succeeded = await (send ? send() : execute(hass, e));
     if (!mounted.current) return;
     if (succeeded) navigator.vibrate?.(15);
     setPhase(succeeded ? "done" : "error");
@@ -155,9 +158,23 @@ function ActionTile(props) {
   return (
     <Card
       {...props} filled className={phase ? `is-${phase}` : ""} pending={phase === "busy"} onToggle={run}
-      message={{ confirm: "Tik nogmaals", busy: "Versturen…", done: DONE_TEXT[domainOf(e.entity_id)] ?? "Uitgevoerd", error: "Mislukt" }[phase]}
-      status={isUnavailable(e) ? "Niet bereikbaar" : running ? "Bezig" : null}
-      icon={phase === "done" ? Check : phase === "error" ? X : undefined}
+      message={{ confirm: "Tik nogmaals", busy: "Versturen…", done: done ?? DONE_TEXT[domainOf(e.entity_id)] ?? "Uitgevoerd", error: "Mislukt" }[phase]}
+      status={status ?? (isUnavailable(e) ? "Niet bereikbaar" : running ? "Bezig" : null)}
+      icon={phase === "done" ? Check : phase === "error" ? X : icon}
+    />
+  );
+}
+
+// Cleans the chosen rooms. Below the name is what the robot reports; it does not say in which room it is.
+function CleanTile(props) {
+  const { hass } = useHass();
+  const now = useNow();
+  const { e, tile } = props;
+  const problem = cleanProblem(hass, tile);
+  return (
+    <ActionTile
+      {...props} send={problem ? async () => false : () => cleanRooms(hass, e, tile.clean)} done="Gestart"
+      status={problem ?? statusText(hass, e, now)} icon={cleanIcon(hass, tile)}
     />
   );
 }

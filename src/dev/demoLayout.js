@@ -120,6 +120,8 @@ export const DEMO_TABS = [
         id: "robot", name: "Robotstofzuiger",
         tiles: [
           t("vacuum.demo_robotstofzuiger", "Stofzuiger"),
+          { id: "clean-kitchen", entity: "vacuum.demo_robotstofzuiger", clean: ["keuken"] },
+          { id: "clean-dinner", entity: "vacuum.demo_robotstofzuiger", clean: ["keuken", "woonkamer"], name: "Na het eten", confirm: true },
           t("script.demo_robotstofzuiger_start", "Start", { icon: "play" }),
           t("script.demo_stofzuiger_naar_keuken", "Naar keuken", { icon: "kitchen" }),
         ],

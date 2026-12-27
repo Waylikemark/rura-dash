@@ -5,7 +5,7 @@ import { f1Entities, f1Installed, f1Log, f1Pdf, f1Service, f1States, f1Subscribe
 
 // Your own home can go in local/mockHome.js (not in git, same exports as demoHome.js). ?demo skips it.
 const own = Object.values(import.meta.glob("../../local/mockHome.js", { eager: true }))[0];
-const { areas, initialStates, devices, entities, layout, leakSensor, users, SCENES } = own && !new URLSearchParams(location.search).has("demo") ? own : demo;
+const { areas, initialStates, devices, entities, layout, leakSensor, registryOptions, users, SCENES } = own && !new URLSearchParams(location.search).has("demo") ? own : demo;
 
 // Add ?guest to the address to see what a non-administrator sees, ?tablet for the account of the wall tablet.
 const QUERY = new URLSearchParams(location.search);
@@ -154,6 +154,17 @@ function callService(domain, service, data = {}) {
       case "vacuum.return_to_base":
         later(1500, () => change(id, { state: { start: "cleaning", pause: "paused", return_to_base: "returning" }[service] }));
         break;
+      case "vacuum.stop":
+        later(800, () => change(id, { state: "idle" }));
+        break;
+      case "vacuum.clean_area":
+        later(1500, () => change(id, { state: "cleaning" }));
+        break;
+      case "vacuum.set_fan_speed":
+        later(900, () => change(id, { fan_speed: data.fan_speed }));
+        break;
+      case "vacuum.locate":
+        break;
       case "button.press":
       case "input_button.press":
         later(500, () => change(id, { state: new Date().toISOString() }));
@@ -296,7 +307,7 @@ function callWS(msg) {
   if (msg.type === "frontend/get_user_data") return Promise.resolve({ value: userStore[msg.key] ?? null });
   if (msg.type === "frontend/get_system_data") return OLD ? tooOld() : Promise.resolve({ value: systemStore[msg.key] ?? null });
   if (msg.type === "logbook/get_events") return logbook(msg);
-  if (msg.type === "config/entity_registry/get") return Promise.resolve({ entity_id: msg.entity_id, config_entry_id: "demo_entry" });
+  if (msg.type === "config/entity_registry/get") return Promise.resolve({ entity_id: msg.entity_id, config_entry_id: "demo_entry", options: registryOptions?.[msg.entity_id] ?? {} });
   if (msg.type !== "history/history_during_period") return Promise.reject(new Error("not simulated"));
   // Fake history, in the compact form of Home Assistant ({ s: state, lu: seconds since 1970 }).
   const start = new Date(msg.start_time).getTime(), end = new Date(msg.end_time).getTime();

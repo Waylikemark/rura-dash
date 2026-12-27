@@ -22,7 +22,7 @@ export const powerDefault = (hass, e) => Boolean(e) && mediaCan(e).power && isSt
 // power: the default for the icon tap is "power" (see powerDefault).
 export function actionsOf(tile, power = false) {
   const kind = kindOfTile(tile);
-  const toggles = kind === "action" || (kind === "toggle");
+  const toggles = kind === "action" || kind === "clean" || kind === "toggle";
   const fallback = {
     tap: toggles ? "toggle" : "detail",
     iconTap: kind === "toggle" ? "toggle" : power ? "power" : undefined, // stands on its own; undefined = the same as tap

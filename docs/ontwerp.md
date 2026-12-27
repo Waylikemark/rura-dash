@@ -234,6 +234,18 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Een luifel hangt ook van boven, maar naar beneden slepen rolt hem uit. 100% is uitgerold, zoals in Home Assistant.
 - Bij gordijn, poort, deur en raam is onder 0 en boven 100.
 
+### Stofzuigers
+
+`hass/vacuum.js` en `Detail/VacuumControls.jsx`. Alles gaat via de standaard van Home Assistant, dus zonder iets voor één merk.
+
+- **Ruimtes:** een beheerder koppelt de kamers van de robot in Home Assistant aan ruimtes. Die koppeling staat bij de entiteit (`options.vacuum.area_mapping`, via `config/entity_registry/get`) en mag elk account lezen. Starten gaat met `vacuum.clean_area`, in de volgorde waarin je tikt. Of de robot die volgorde volgt, bepaalt de robot.
+- Home Assistant meldt niet in welke ruimte de robot is. Dat tonen we dus ook niet, ook niet aan een tegel voor een ruimte.
+- **Zuigkracht** is `fan_speed`. Kent Home Assistant geen vertaling, dan vertalen we de bekende namen zelf (`suctionText`).
+- **Keuzelijsten:** alleen die van hetzelfde apparaat die Home Assistant bij Bediening zet. Alles wat het configuratie of diagnose noemt, laten we weg om het rustig te houden.
+- **Accu** komt van de accusensor van hetzelfde apparaat.
+- **Kaart:** de afbeelding (`image.*`) van hetzelfde apparaat, met het moment waarop die is gemaakt. Hij staat onder de bediening, zodat het blad klein kan openen.
+- **Tegel voor ruimtes** (`clean: [ruimtes]`, `SettingsCleanPage.jsx`): één tik maakt die ruimtes schoon, met wat er dan is ingesteld. Lang indrukken opent het detailblad. Er zitten geen knoppen in, want die gaan over het hele huis. Dezelfde stofzuiger mag daarom vaker in een groep staan.
+
 ### Mediaspelers
 
 - Speelt er iets, dan staat de titel groot, met artiest en naam eronder. In elke andere stand staat de stand vooraan of staan alleen naam en stand er, ook als de speler zijn laatste titel nog meldt.

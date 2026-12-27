@@ -18,7 +18,7 @@ De schermafbeeldingen komen uit het meegeleverde demohuis.
 ## Functies
 
 - **Tabbladen, groepen en tegels.** Maak bijvoorbeeld een tabblad per kamer en sleep alles in de gewenste volgorde.
-- **Bediening per apparaat**: lampen, schakelaars, ventilatoren, rolluiken en andere zonwering, thermostaten, mediaspelers, Apple TV, stofzuigers, keuzelijsten, scènes en scripts. Van alle andere entiteiten zie je de waarde.
+- **Bediening per apparaat**: lampen, schakelaars, ventilatoren, rolluiken en andere zonwering, thermostaten, mediaspelers, Apple TV, stofzuigers (ook per ruimte), keuzelijsten, scènes en scripts. Van alle andere entiteiten zie je de waarde.
 - **Detailblad.** Houd een tegel ingedrukt voor alle bediening, de geschiedenis, de activiteit en de details van een apparaat. Bij een persoon zie je een kaart met de locatie.
 - **Meldingen** bij rook, koolmonoxide of lekkage, zichtbaar op elk tabblad.
 - **Grafieken** in tegels en in het detailblad.

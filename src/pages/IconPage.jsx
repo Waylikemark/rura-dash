@@ -7,10 +7,11 @@ import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack } from "../hass/navigation.js";
 import { entityName } from "../hass/selectors.js";
 import { CATALOG, iconName } from "../icons/catalog.js";
-import { entityIcon, iconById } from "../icons/index.js";
+import { cleanIcon, entityIcon, iconById } from "../icons/index.js";
 import { PathIcon, loadIcons } from "../icons/library.jsx";
 import { searchIcons, suggestIcons } from "../icons/search.js";
 import { badgesOf, subtitleOf } from "../settings/header.js";
+import { isClean } from "../hass/vacuum.js";
 import { isLink, targetOf } from "../settings/links.js";
 import { setBadges, setSubtitle, tabsFrom, tileName, updateTab, updateTile, withOption } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
@@ -111,7 +112,7 @@ export function TileIconPage({ tabId, groupId, tileId }) {
   const tile = tabs.find((t) => t.id === tabId)?.groups.find((g) => g.id === groupId)?.tiles.find((x) => x.id === tileId);
   const e = tile && hass.states[tile.entity];
   const name = tile && tileName(hass, tile);
-  const automatic = tile && (isLink(tile) ? targetOf(hass, tabs, tile.link).icon : entityIcon(tile.entity ?? tile.members?.[0]?.entity ?? "", e, undefined, name, tile.coverType));
+  const automatic = tile && (isLink(tile) ? targetOf(hass, tabs, tile.link).icon : isClean(tile) ? cleanIcon(hass, tile, null) : entityIcon(tile.entity ?? tile.members?.[0]?.entity ?? "", e, undefined, name, tile.coverType));
   return (
     <IconScreen
       exists={Boolean(tile)} subtitle={name} name={name} e={e} selected={tile?.icon} automatic={automatic} backTo={settingsPath(tabId, groupId, tileId)}

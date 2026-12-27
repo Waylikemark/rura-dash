@@ -2,6 +2,7 @@
 // and applies to all devices right away.
 import { save, settings } from "./store.js";
 import { DEFAULT_TABS } from "./defaultLayout.js";
+import { cleanName, isClean } from "../hass/vacuum.js";
 import { isLink, targetOf } from "./links.js";
 
 export const tabsFrom = (values) => values.tabs ?? DEFAULT_TABS;
@@ -63,6 +64,13 @@ export function addF1(hass, tabId, groupId, options) {
 export function addLink(hass, tabId, groupId) {
   const id = newId();
   updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, link: "" }] }));
+  return id;
+}
+
+// A tile that cleans rooms with this vacuum, still without a room (hass/vacuum.js).
+export function addClean(hass, tabId, groupId, entity) {
+  const id = newId();
+  updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, entity, clean: [] }] }));
   return id;
 }
 
@@ -131,6 +139,7 @@ export function tileName(hass, tile) {
   if (tile.members) return "Gegroepeerde kaart";
   if (isLink(tile)) return targetOf(hass, currentTabs(), tile.link).name;
   try {
+    if (isClean(tile)) return cleanName(hass, tile);
     return String(hass.states[tile.entity]?.attributes.friendly_name || tile.entity);
   } catch {
     return tile.entity;
@@ -144,7 +153,7 @@ export function addBundle(hass, tabId, groupId) {
 // Add a device to a bundle or remove it. If it is already in the same group on its own, that tile moves in.
 export const setMember = (hass, tabId, groupId, bundleId, entity, included) =>
   updateGroup(hass, tabId, groupId, (g) => {
-    const loose = included ? g.tiles.find((x) => x.entity === entity) : undefined;
+    const loose = included ? g.tiles.find((x) => x.entity === entity && !isClean(x)) : undefined;
     return {
       ...g,
       tiles: g.tiles.filter((x) => x !== loose).map((x) => {

@@ -7,6 +7,12 @@ export const leakSensor = "binary_sensor.demo_aquarium_water_sensor_water_leak";
 export const smokeSensor = "binary_sensor.demo_rookmelder_gang_smoke"; // for ?alarm=smoke
 export const problemSensor = "binary_sensor.demo_printer_problem"; // for ?alarm=problem
 
+// The map of the robot: a made-up floor plan. (The # keeps what is added to the address out of the picture.)
+const MAP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><g stroke="#fff" stroke-width="4"><rect x="20" y="20" width="150" height="100" fill="#9ec9f5"/><rect x="170" y="20" width="130" height="70" fill="#f7cf8f"/><rect x="170" y="90" width="130" height="90" fill="#b5dfb8"/><rect x="20" y="120" width="150" height="60" fill="#d9c2ee"/></g><circle cx="42" cy="42" r="9" fill="#fff" stroke="#555" stroke-width="3"/></svg>')}#map`;
+const ROBOT = { device_id: "demo_robot" };
+// The rooms of the robot, linked to areas (as in the entity registry of Home Assistant).
+export const registryOptions = { "vacuum.demo_robotstofzuiger": { vacuum: { area_mapping: { woonkamer: ["1"], keuken: ["2"], slaapkamer: ["3"], bijkeuken: ["4"] } } } };
+
 const e = (entity_id, state, attributes = {}, reg = {}) => ({ entity_id, state, attributes, reg, last_changed: inMinutes(-95), last_updated: inMinutes(-3) });
 
 const CT = { supported_color_modes: ["color_temp"], color_mode: "color_temp", min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 };
@@ -85,14 +91,16 @@ const LIST = [
   e("person.demo_alex", "home", { friendly_name: "Alex", user_id: "demo-admin", latitude: 52.3731, longitude: 4.8926, gps_accuracy: 15 }),
   e("person.demo_sam", "not_home", { friendly_name: "Sam", latitude: 52.0907, longitude: 5.1214, gps_accuracy: 180 }),
   // Vacuum
-  e("vacuum.demo_robotstofzuiger", "docked", { friendly_name: "Robotstofzuiger", supported_features: 8192 | 4 | 8 | 16 }),
+  e("vacuum.demo_robotstofzuiger", "docked", { friendly_name: "Robotstofzuiger", supported_features: 8192 | 4 | 8 | 16 | 32 | 512 | 16384, fan_speed: "Silent", fan_speed_list: ["Silent", "Standard", "Strong", "Turbo"] }, ROBOT),
+  e("sensor.demo_robotstofzuiger_battery", "93", { friendly_name: "Robotstofzuiger Batterij", device_class: "battery", unit_of_measurement: "%" }, ROBOT),
+  e("image.demo_robotstofzuiger_map", inMinutes(-6), { friendly_name: "Robotstofzuiger Kaart", entity_picture: MAP }, ROBOT),
   e("sensor.demo_robotstofzuiger_filter_time_left", "92", { friendly_name: "Filter", ...HOURS }),
   e("sensor.demo_robotstofzuiger_side_brush_time_left", "41", { friendly_name: "Zijborstel", ...HOURS }),
   e("sensor.demo_robotstofzuiger_main_brush_time_left", "188", { friendly_name: "Hoofdborstel", ...HOURS }),
   e("sensor.demo_robotstofzuiger_mop_time_left", "12", { friendly_name: "Dweil", ...HOURS }),
-  e("select.demo_robotstofzuiger_clean_mode", "Zuigen", { friendly_name: "Poetsmodus", options: ["Zuigen", "Dweilen", "Zuigen en dweilen"] }),
-  e("select.demo_robotstofzuiger_suction_mode", "Normaal", { friendly_name: "Zuigkracht", options: ["Stil", "Normaal", "Sterk"] }),
-  e("select.demo_robotstofzuiger_water_output_level", "Midden", { friendly_name: "Waterniveau", options: ["Laag", "Midden", "Hoog"] }),
+  e("select.demo_robotstofzuiger_clean_mode", "Zuigen", { friendly_name: "Robotstofzuiger Poetsmodus", options: ["Zuigen", "Dweilen", "Zuigen en dweilen"] }, ROBOT),
+  e("select.demo_robotstofzuiger_suction_mode", "Normaal", { friendly_name: "Zuigkracht", options: ["Stil", "Normaal", "Sterk"] }, { ...ROBOT, entity_category: "config" }),
+  e("select.demo_robotstofzuiger_water_output_level", "Midden", { friendly_name: "Waterniveau", options: ["Laag", "Midden", "Hoog"] }, { ...ROBOT, entity_category: "config" }),
   e("input_select.demo_stofzuiger_gebied", "Alles", { friendly_name: "Gebied", options: ["Alles", "Keuken", "Woonkamer"] }),
   e("script.demo_robotstofzuiger_start", "off", { friendly_name: "Stofzuiger starten" }),
   e("script.demo_stofzuiger_naar_keuken", "off", { friendly_name: "Stofzuiger naar keuken" }),
@@ -111,7 +119,7 @@ export const areas = Object.fromEntries(
     { area_id: id, name: id.charAt(0).toUpperCase() + id.slice(1) },
   ])
 );
-export const devices = {};
+export const devices = { demo_robot: { id: "demo_robot", name: "Robotstofzuiger" } };
 export const entities = Object.fromEntries(LIST.map((x) => [x.entity_id, { entity_id: x.entity_id, ...x.reg }]));
 
 // What the scenes do in test mode.
