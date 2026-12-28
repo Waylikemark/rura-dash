@@ -104,6 +104,22 @@ export function playPause(hass, e) {
   expectState(id, "playing", !(e._requested?.playing ?? e.state === "playing"));
   return call(hass, "media_player", "media_play_pause", { entity_id: id }, () => forget(id, "playing"));
 }
+export const stopPlayer = (hass, e) => call(hass, "media_player", "media_stop", { entity_id: e.entity_id });
+export function seekTo(hass, e, seconds) {
+  const id = e.entity_id;
+  expectState(id, "seek", seconds);
+  return call(hass, "media_player", "media_seek", { entity_id: id, seek_position: seconds }, () => forget(id, "seek"));
+}
+export function setShuffle(hass, e, on) {
+  const id = e.entity_id;
+  expectState(id, "shuffle", on);
+  return call(hass, "media_player", "shuffle_set", { entity_id: id, shuffle: on }, () => forget(id, "shuffle"));
+}
+export function setRepeat(hass, e, repeat) {
+  const id = e.entity_id;
+  expectState(id, "repeat", repeat);
+  return call(hass, "media_player", "repeat_set", { entity_id: id, repeat }, () => forget(id, "repeat"));
+}
 export const nextTrack = (hass, e) => call(hass, "media_player", "media_next_track", { entity_id: e.entity_id });
 export const previousTrack = (hass, e) => call(hass, "media_player", "media_previous_track", { entity_id: e.entity_id });
 

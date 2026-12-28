@@ -14,6 +14,7 @@ import Control from "./Control.jsx";
 import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
 import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
+import Artwork from "../Player/Artwork.jsx";
 import { cleanName, cleanProblem, isBusy, isClean, useVacuumJob } from "../../hass/vacuum.js";
 import { cleanIcon } from "../../icons/index.js";
 import { isStreamer } from "../../hass/appletv.js";
@@ -221,7 +222,7 @@ function MediaTile(props) {
     <Card
       {...props} label={title && !streamer ? title : label} onToggle={() => (!isPlayerOn(e) && mediaCan(e).power ? setPower(hass, e, true) : playPause(hass, e))}
       status={title && !streamer ? [e.state !== "playing" && statusText(hass, e), a.media_artist, label].filter(Boolean).join(" · ") : undefined}
-      image={<span className="tile-art">{a.entity_picture && title ? <img src={a.entity_picture} alt="" /> : <Fallback size={22} weight="fill" />}</span>}
+      image={<span className="tile-art">{title ? <Artwork e={e} size={22} icon={Fallback} /> : <Fallback size={22} weight="fill" />}</span>}
     />
   );
 }

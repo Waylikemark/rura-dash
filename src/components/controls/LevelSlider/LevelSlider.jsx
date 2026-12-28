@@ -9,6 +9,7 @@ import { useLiveValue } from "../../../hass/useLiveValue.js";
 // value null: the device reports no value; then there is no dot until you choose one.
 // content(value, dragging): content (icon, name, %) that changes color where the fill starts.
 // inverted (vertical only): the fill hangs from the top and the value grows downwards, like a cloth you pull down.
+// onPreview: hears the value under your finger while you drag, and null when you let go.
 // live: also send values while dragging (at most every 250 ms), so a lamp dims along with your finger.
 // The fill is always the real state (except under your finger). requested: where it has to go,
 // as long as that is not confirmed; a thin line.
@@ -29,6 +30,7 @@ export default function LevelSlider({
   disabled = false,
   content,
   live = false,
+  onPreview,
   inverted = false,
   requested,
   children,
@@ -64,12 +66,14 @@ export default function LevelSlider({
     if (Math.abs(delta) > 0.01) s.moved = true;
     const v = snap(s.value + delta * (max - min));
     setLive(v);
+    if (s.moved) onPreview?.(v);
     if (live && s.moved) liveSend.send(v);
   };
   const onPointerUp = (ev) => {
     const s = start.current;
     if (!s) return;
     start.current = null;
+    onPreview?.(null);
     liveSend.stop();
     const next = s.moved ? shown : snap(min + fractionAt(ev) * (max - min));
     stop();
@@ -78,6 +82,7 @@ export default function LevelSlider({
   };
   const onPointerCancel = () => {
     start.current = null;
+    onPreview?.(null);
     liveSend.stop();
     stop();
   };

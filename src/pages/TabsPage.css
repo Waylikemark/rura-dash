@@ -9,8 +9,9 @@
   scroll-snap-align: start; scroll-snap-stop: always; overscroll-behavior-y: contain;
   padding: calc(var(--safe-top) + 64px) max(16px, var(--safe-right)) calc(var(--safe-bottom) + 104px) max(16px, var(--safe-left));
 }
-/* Room for the alarm above the tab bar, so the last tiles stay reachable. */
-.has-alarm .tabs-page { padding-bottom: calc(var(--safe-bottom) + 168px); }
+/* Room for what floats above the tab bar (what plays, an alarm), so the last tiles stay reachable. */
+.has-alarm .tabs-page, .has-playing .tabs-page { padding-bottom: calc(var(--safe-bottom) + 172px); }
+.has-alarm.has-playing .tabs-page { padding-bottom: calc(var(--safe-bottom) + 240px); }
 .tabs-content { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 .tabs-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 26px 24px; align-items: start; }
 /* Few groups on a wide screen: do not stretch them endlessly. */

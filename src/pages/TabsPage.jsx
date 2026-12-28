@@ -3,6 +3,7 @@ import { GearSix } from "@phosphor-icons/react";
 import TopBar from "../components/TopBar/TopBar.jsx";
 import Background, { colorOfTab } from "../components/Background/Background.jsx";
 import AlarmBar, { useAlarms } from "../components/AlarmBar/AlarmBar.jsx";
+import PlayingBar, { usePlaying } from "../components/PlayingBar/PlayingBar.jsx";
 import TabBar from "../components/TabBar/TabBar.jsx";
 import { useGlassRefresh } from "../components/Glass/useGlassRefresh.js";
 import Guard from "../components/Guard/Guard.jsx";
@@ -31,6 +32,7 @@ export default function TabsPage() {
   const tabs = tabsFrom(values);
   const isAdmin = hass.user?.is_admin === true;
   const alarms = useAlarms(tabs);
+  const playing = usePlaying(tabs);
 
   // Below a settings screen the last selected tab stays in place.
   const inView = segments[0] !== "settings";
@@ -101,7 +103,7 @@ export default function TabsPage() {
   };
 
   return (
-    <div className={`tabs ${alarms.length ? "has-alarm" : ""}`} ref={root}>
+    <div className={`tabs ${alarms.length ? "has-alarm" : ""} ${playing.length ? "has-playing" : ""}`} ref={root}>
       <Background choice={values.appearance.background} tabColor={colorOfTab(active, index)} />
       <TopBar
         title={active.name}
@@ -132,7 +134,10 @@ export default function TabsPage() {
           </main>
         ))}
       </div>
-      <Guard name="the alarms" watch={[alarms.length]} fallback={null}><AlarmBar alarms={alarms} /></Guard>
+      <div className="bars">
+        <Guard name="what plays" watch={[playing.length]} fallback={null}><PlayingBar playing={playing} /></Guard>
+        <Guard name="the alarms" watch={[alarms.length]} fallback={null}><AlarmBar alarms={alarms} /></Guard>
+      </div>
       <TabBar glass={values.appearance.glass} tabs={tabs.map((t) => ({ id: t.id, label: t.name, icon: iconById(t.icon) ?? iconById("squares") }))} active={active.id} onSelect={goTo} />
     </div>
   );

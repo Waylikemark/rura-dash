@@ -31,24 +31,32 @@ import OnOffButtons from "./OnOffButtons.jsx";
 import VacuumControls from "./VacuumControls.jsx";
 import VacuumMap from "./VacuumMap.jsx";
 import { batteryText, isClean } from "../../hass/vacuum.js";
+import Player, { PlayingNow } from "../Player/Player.jsx";
 import RoundButton from "./RoundButton.jsx";
 import RemotePad from "./RemotePad.jsx";
 import VolumeButtons from "./VolumeButtons.jsx";
 import { appOf, remoteOf, sourcesOf } from "../../hass/appletv.js";
 import { setPower, selectSource, selectOption, moveCover, toggle, turn, setTargetTemp, setEffect, setMode, setPosition, setVolume } from "../../hass/actions.js";
 
-const DetailContext = createContext({ open: () => {}, openDocument: () => {} });
+const DetailContext = createContext({ open: () => {}, openDocument: () => {}, openPlayer: () => {} });
 export const useDetail = () => useContext(DetailContext);
 
-// Sheet that slides up from the bottom with the full controls of one device (open), or with a pdf (openDocument).
+// Sheet that slides up from the bottom with the full controls of one device (open), with a pdf (openDocument), or with what plays
+// (openPlayer). The large player and the sheet of the same device replace each other.
 export function DetailProvider({ children }) {
   const [tile, setTile] = useState(null);
   const [doc, setDoc] = useState(null); // see f1/documents.js
-  const [api] = useState(() => ({ open: setTile, openDocument: setDoc }));
+  const [player, setPlayer] = useState(null);
+  const [api] = useState(() => ({
+    openDocument: setDoc,
+    open: (x) => (setPlayer(null), setTile(x)),
+    openPlayer: (x) => (setTile(null), setPlayer(x)),
+  }));
   return (
     <DetailContext.Provider value={api}>
       {children}
       {tile && <Guard name="the detail sheet" watch={[tile]} fallback={<SheetProblem close={() => setTile(null)} />}><Sheet tile={tile} close={() => setTile(null)} /></Guard>}
+      {player && <Guard name="the player" watch={[player]} fallback={<SheetProblem close={() => setPlayer(null)} />}><Player tile={player} close={() => setPlayer(null)} /></Guard>}
       {doc && <Guard name="the document" watch={[doc]} fallback={<SheetProblem close={() => setDoc(null)} />}><DocumentSheet doc={doc} close={() => setDoc(null)} /></Guard>}
     </DetailContext.Provider>
   );
@@ -429,7 +437,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
       </>
     );
   }
-  if (kind === "media") return <MediaControls e={e} tile={tile} />;
+  if (kind === "media") return <><PlayingNow e={e} tile={tile} /><MediaControls e={e} tile={tile} /></>;
   if (kind === "vacuum") return <VacuumControls e={e} tile={tile} />;
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
   return null;
