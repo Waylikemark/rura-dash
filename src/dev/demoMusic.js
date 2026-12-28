@@ -19,6 +19,20 @@ const ALBUMS = [
   ["Maanstof", "Maanstof", "moon", ["Getijdenlied", "Stille zee", "Baan om de aarde"]],
 ];
 const item = (media_type, name, image, extra) => ({ media_type, name, version: "", image: image && ART[image], uri: `library://${media_type}/${encodeURIComponent(name)}`, ...extra });
+// Two services: the first albums are at Apple Music, the last at Spotify, one is at both.
+export const SOURCES = [{ id: "apple_music--demo", name: "Apple Music" }, { id: "spotify--demo", name: "Spotify" }];
+const AT = { Kustlijn: [0], "Zout water": [0], "Na middernacht": [0, 1], Boomgaard: [1], Maanstof: [1], Koken: [0], Zondagochtend: [1], "Slaap zacht": [1] };
+const sourcesIn = (x) => {
+  const album = ALBUMS.find(([name, artist, , songs]) => x.name === name || x.name === artist || songs.includes(x.name));
+  return (AT[album?.[0]] ?? AT[x.name] ?? []).map((i) => SOURCES[i].id);
+};
+export function musicLibrary(get, args) {
+  if (get === "sources") return SOURCES;
+  const at = (list) => list.map((x) => ({ ...x, sources: sourcesIn(x) })).filter((x) => !args.source || x.sources.includes(args.source));
+  if (get === "library") return at(LIBRARY[args.kind].filter((x) => has(x, args.search) && (!args.favorite || favorites.has(x.uri)))).slice(args.offset, args.offset + args.limit);
+  if (get === "artist") return at(LIBRARY.album.filter((x) => args.uri.endsWith(`/${encodeURIComponent(x.artists[0].name)}`)));
+  return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !args.kind || args.kind === kind ? at(list.filter((x) => has(x, args.text))).slice(0, args.limit) : []]));
+}
 const artistsOf = (name) => ({ artists: [item("artist", name)] });
 const LIBRARY = {
   album: ALBUMS.map(([name, artist, art]) => item("album", name, art, artistsOf(artist))),
@@ -43,7 +57,7 @@ export function changeQueue(service, itemId) {
 }
 
 export function musicService(service, data) {
-  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: queue[0], next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
+  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: sourcesIn(queue[0].media_item)[0] } }, next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
   if (service === "get_library") return { items: LIBRARY[data.media_type].filter((x) => has(x, data.search) && (!data.favorite || !data.search || favorites.has(x.uri))).slice(data.offset, data.offset + data.limit) };
   if (service === "search") return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !data.media_type || data.media_type.includes(kind) ? list.filter((x) => has(x, data.name)).slice(0, data.limit) : []]));
   return null;

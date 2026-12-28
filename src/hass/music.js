@@ -4,6 +4,7 @@
 // Every item has the same shape: { id, type, title, artist, image, kind, canPlay, canOpen }.
 import { configEntryOf, isStreamer } from "./appletv.js";
 import { deviceNameOf } from "./rooms.js";
+import { askMusic, sourcesOf } from "./musicSources.js";
 import { domainOf, entityName, isUnavailable } from "./selectors.js";
 
 const can = (e, bit) => ((e?.attributes.supported_features ?? 0) & bit) !== 0;
@@ -88,12 +89,13 @@ const entryOf = async (hass, e) => {
 };
 const fromMass = (x) => ({
   id: x.uri, name: x.name, type: x.media_type, kind: x.media_type, title: x.version ? `${x.name} (${x.version})` : x.name, artist: (x.artists ?? []).map((a) => a.name).join(", "),
-  image: x.image ?? x.album?.image ?? null, canPlay: true, canOpen: OPENS.includes(x.media_type),
+  image: x.image ?? x.album?.image ?? null, canPlay: true, canOpen: OPENS.includes(x.media_type), ...(x.sources && { sources: x.sources }),
 });
 
 export const PAGE = 50;
-// A piece of the library. order: as Music Assistant calls it.
-export async function libraryOf(hass, e, kind, { offset = 0, limit = PAGE, order = "sort_name", search, favorite } = {}) {
+// A piece of the library. order: as Music Assistant calls it. source: only of this service (musicSources.js).
+export async function libraryOf(hass, e, kind, { offset = 0, limit = PAGE, order = "sort_name", search, favorite, source } = {}) {
+  if (await sourcesOf(hass, e.entity_id)) return (await askMusic(hass, e.entity_id, "library", { kind, limit, offset, order, ...(search && { search }), ...(favorite && { favorite: true }), ...(source && { source }) })).map(fromMass);
   const r = await respond(hass, "get_library", {
     config_entry_id: await entryOf(hass, e), media_type: kind, limit, offset, order_by: order, ...(search && { search }), ...(favorite && { favorite: true }),
   });
@@ -101,12 +103,12 @@ export async function libraryOf(hass, e, kind, { offset = 0, limit = PAGE, order
 }
 
 // Everything that matches, per kind: [{ kind, items }]. Another player gives one list without kinds (kind null).
-export async function searchMusic(hass, e, text, kind) {
+export async function searchMusic(hass, e, text, kind, source) {
   if (!isMusicAssistant(hass, e)) {
     const r = await hass.callWS({ type: "media_player/search_media", entity_id: e.entity_id, search_query: text });
     return [{ kind: null, items: (r?.result ?? []).map((x) => fromBrowse(x)) }].filter((x) => x.items.length);
   }
-  const r = await respond(hass, "search", { config_entry_id: await entryOf(hass, e), name: text, limit: kind ? 50 : 6, ...(kind && { media_type: [kind] }) });
+  const r = (await sourcesOf(hass, e.entity_id)) ? await askMusic(hass, e.entity_id, "search", { text, limit: kind ? 50 : 6, ...(kind && { kind }), ...(source && { source }) }) : await respond(hass, "search", { config_entry_id: await entryOf(hass, e), name: text, limit: kind ? 50 : 6, ...(kind && { media_type: [kind] }) });
   return ["artist", "track", "album", "playlist", "radio", "podcast", "audiobook"].map((k) => ({ kind: k, items: (r?.[PLURAL[k]] ?? []).map(fromMass) })).filter((x) => x.items.length);
 }
 export const canSearch = (hass, e) => isMusicAssistant(hass, e) || can(e, SEARCH);
@@ -126,8 +128,13 @@ function fromBrowse(x, mass = false) {
 }
 
 // What is in it: { title, kind, canPlay, items }. Without an item: the start of the player itself.
-export async function openMusic(hass, e, item) {
+export async function openMusic(hass, e, item, source) {
   const mass = isMusicAssistant(hass, e);
+  // The albums of an artist can come from more than one service.
+  if (mass && item?.kind === "artist" && item.id.includes("://artist/") && (await sourcesOf(hass, e.entity_id))) {
+    const albums = (await askMusic(hass, e.entity_id, "artist", { uri: item.id })).map(fromMass);
+    return { title: item.title, kind: "artist", canPlay: true, items: source ? albums.filter((x) => x.sources?.includes(source)) : albums };
+  }
   const r = await hass.callWS({ type: "media_player/browse_media", entity_id: e.entity_id, ...(item && { media_content_id: item.id, media_content_type: item.type }) });
   const children = (r.children ?? []).filter((x) => !NO_SOUND.test(x.media_content_id) && (item || !mass || !LIBRARY.includes(x.media_content_id)));
   return { title: r.title, kind: r.media_class, canPlay: Boolean(r.can_play), items: children.map((x) => fromBrowse(x, mass)) };
@@ -171,11 +178,11 @@ export function fetchCover(hass, entry, url) {
 // A step is a kind ("album", or "more" for the sources of the player itself) or "~" with an item in it. base64url: safe in an address.
 const encode = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const decode = (code) => new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
-export const stepOf = ({ id, type, title, artist, kind, canPlay }) => `~${encode(JSON.stringify([id, type, title, artist, kind, canPlay ? 1 : 0]))}`;
+export const stepOf = ({ id, type, title, artist, kind, canPlay, sources }) => `~${encode(JSON.stringify([id, type, title, artist, kind, canPlay ? 1 : 0, ...(sources?.length ? [sources] : [])]))}`;
 export function itemOf(step) {
   try {
-    const [id, type, title, artist, kind, canPlay] = JSON.parse(decode(step.slice(1)));
-    return { id, type, title, artist, kind, canPlay: canPlay === 1, canOpen: true };
+    const [id, type, title, artist, kind, canPlay, sources] = JSON.parse(decode(step.slice(1)));
+    return { id, type, title, artist, kind, canPlay: canPlay === 1, canOpen: true, ...(Array.isArray(sources) && { sources }) };
   } catch {
     return null;
   }

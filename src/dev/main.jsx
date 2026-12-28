@@ -1,5 +1,5 @@
 import { forecast } from "./demoWeather.js";
-import { changeQueue, makeFavorite, browseMusic, musicService, songOf } from "./demoMusic.js";
+import { changeQueue, makeFavorite, musicLibrary, browseMusic, musicService, songOf } from "./demoMusic.js";
 import "../panel.jsx";
 import { hsColor } from "../hass/selectors.js";
 import * as demo from "./demoHome.js";
@@ -387,6 +387,7 @@ function callWS(msg) {
   if (msg.type === "frontend/get_system_data") return OLD ? tooOld() : Promise.resolve({ value: systemStore[msg.key] ?? null });
   if (msg.type === "logbook/get_events") return logbook(msg);
   if (msg.type === "call_service" && msg.domain === "music_assistant") return Promise.resolve({ response: musicService(msg.service, msg.service_data) });
+  if (msg.type === "rura_dash/music_library") return QUERY.has("nosources") ? Promise.reject({ code: "unknown_command" }) : new Promise((r) => setTimeout(() => r(musicLibrary(msg.get, msg.args)), 120));
   if (msg.type === "media_player/browse_media") return Promise.resolve(browseMusic(msg.media_content_id));
   if (msg.type === "config/entity_registry/get") return Promise.resolve({ entity_id: msg.entity_id, config_entry_id: "demo_entry", options: registryOptions?.[msg.entity_id] ?? {} });
   if (msg.type !== "history/history_during_period") return Promise.reject(new Error("not simulated"));

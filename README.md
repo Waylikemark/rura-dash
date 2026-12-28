@@ -71,6 +71,16 @@ Ga naar **Instellingen › Weergaven** en kies **Open Home Assistant met dit das
 
 Dit werkt alleen als Home Assistant met Rura Dash opent, zie hierboven.
 
+### Ieder een eigen muziekdienst
+
+Zitten er meer muziekdiensten in Music Assistant, bijvoorbeeld van twee huisgenoten? Zonder eigenaar kiest Music Assistant zelf via welke dienst een nummer speelt. Zo stel je dat in:
+
+1. Laat iedereen één keer bij Music Assistant inloggen met zijn eigen Home Assistant-account.
+2. Open in Music Assistant de muziekdienst en ga naar **Toegang**.
+3. Kies de eigenaar. Zet delen op **Privé** als alleen de eigenaar de dienst mag gebruiken.
+
+Rura Dash volgt dit vanzelf: iedereen ziet en speelt alleen wat zijn eigen account mag. Gebruik wel elk een eigen account in Home Assistant.
+
 ### Back-up van je indeling
 
 Rura Dash bewaart je indeling vanzelf voor je eerste wijziging van een dag. De laatste 10 automatische back-ups blijven staan. Bij **Instellingen › Back-up** kun je ook zelf een back-up maken, en er een terugzetten.
