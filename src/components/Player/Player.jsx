@@ -10,7 +10,8 @@ import Artwork from "./Artwork.jsx";
 import PlayButton from "./PlayButton.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { nextTrack, previousTrack, seekTo, setRepeat, setShuffle, setVolume } from "../../hass/actions.js";
-import { musicPlayerOf } from "../../hass/music.js";
+import { isMusicAssistant, musicPlayerOf } from "../../hass/music.js";
+import { sourceName, useSources } from "../../hass/musicSources.js";
 import { useNavigate } from "../../hass/navigation.js";
 import { musicPath } from "../../pages/MusicPage.jsx";
 import { NEXT_REPEAT, clockText, isTvSound, isVideo, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
@@ -135,7 +136,10 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
   const others = othersOf(e);
   const name = `${tile.name || entityName(e)}${others ? ` +${others}` : ""}`;
   const below = [a.media_artist ?? a.media_series_title, stateWord(e)].filter(Boolean).join(" · ");
-  const from = a.media_album_name || a.media_playlist || a.media_channel || a.app_name;
+  const album = a.media_album_name || a.media_playlist || a.media_channel || a.app_name;
+  const via = !video && title && queue.data?.via;
+  const { list: services } = useSources(hass, host.entity_id, Boolean(via) && isMusicAssistant(hass, host));
+  const from = [album !== title && album, via && services?.length > 1 && sourceName(via, services)].filter(Boolean).join(" · ");
   const repeat = a.repeat;
   return (
     <div className="detail" ref={root}>
@@ -145,7 +149,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
         <span className="detail-grabber" aria-hidden />
         <div className="player-top">
           <GlassButton icon={CaretDown} label="Sluiten" onClick={() => dismiss()} />
-          <p><b>{name}</b>{from && from !== title && <span>{from}</span>}</p>
+          <p><b>{name}</b>{from && <span>{from}</span>}</p>
           <GlassButton icon={SlidersHorizontal} label="Alle bediening" onClick={() => dismiss(() => detail.open(tile))} />
         </div>
         {shown ? (

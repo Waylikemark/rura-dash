@@ -40,7 +40,7 @@ const fromMass = (x) => {
   const media = x.media_item;
   return { key: x.queue_item_id, title: media?.name ?? x.name, artist: (media?.artists ?? []).map((a) => a.name).join(", "), image: media?.image ?? media?.album?.image ?? null, seconds: x.duration, kind: media?.media_type ?? "track" };
 };
-// { items: what comes after this song, total: how many that are, now: what plays (only Music Assistant), loose: nothing of this queue plays
+// { items: what comes after this song, total: how many that are, now: what plays and via: the music service it comes from (only Music Assistant), loose: nothing of this queue plays
 // now, so it is the whole queue }.
 export async function queueOf(hass, host, count = QUEUE_PAGE) {
   const leader = leaderOf(hass, host);
@@ -56,7 +56,7 @@ export async function queueOf(hass, host, count = QUEUE_PAGE) {
     // Older versions of Home Assistant only give the next one.
     const pages = serviceOf(hass, "music_assistant", "get_queue").fields?.limit;
     const list = !total ? [] : pages ? (await ask({ limit: count, offset: start })).queue_items ?? [] : [now.next_item].filter(Boolean);
-    return { items: list.map(fromMass), total, now: now.current_item?.media_item ?? null, loose: now.current_index == null };
+    return { items: list.map(fromMass), total, now: now.current_item?.media_item ?? null, via: now.current_item?.stream_details?.provider ?? null, loose: now.current_index == null };
   }
   const r = await respond(hass, "sonos", "get_queue", { entity_id: id });
   const all = r?.[id] ?? [];
@@ -70,6 +70,18 @@ export async function queueOf(hass, host, count = QUEUE_PAGE) {
     items: all.slice(start, start + count).map((x, i) => ({ key: `${start + i}|${x.media_content_id}`, index: start + i, id: x.media_content_id, title: x.media_title ?? "Onbekend", artist: x.media_artist ?? "", image: null, kind: "track" })),
     total: Math.max(0, all.length - start), now: null, loose,
   };
+}
+
+// The music service that what you just started really comes from. Music Assistant decides that: something that is at two services comes from the
+// one of the person who asks, else from the one with the best quality. It only knows once the sound starts, so we ask a few times. null: not said.
+export async function startedFrom(hass, e, { tries = 6, wait = 1200 } = {}) {
+  const id = leaderOf(hass, e).entity_id;
+  for (let i = 0; i < tries; i++) {
+    await new Promise((r) => setTimeout(r, wait));
+    const via = (await respond(hass, "music_assistant", "get_queue", { entity_id: id }))?.[id]?.current_item?.stream_details?.provider;
+    if (via) return via;
+  }
+  return null;
 }
 
 export const canChangeQueue = (hass, host) => {

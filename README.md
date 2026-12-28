@@ -71,6 +71,16 @@ Ga naar **Instellingen › Weergaven** en kies **Open Home Assistant met dit das
 
 Dit werkt alleen als Home Assistant met Rura Dash opent, zie hierboven.
 
+### Ieder een eigen muziekdienst
+
+Zitten er meer muziekdiensten in Music Assistant, bijvoorbeeld van twee huisgenoten? Geef dan elke dienst een eigenaar. Zonder eigenaar kiest Music Assistant zelf via welke dienst een album of nummer speelt.
+
+1. Laat elk account, ook dat van een gezamenlijke tablet, één keer bij Music Assistant inloggen met Home Assistant.
+2. Open in Music Assistant de muziekdienst en kies de **eigenaar**.
+3. Kies bij **Delen** wie de dienst nog meer mag gebruiken. Voor een gezamenlijke tablet: deel elke dienst met het account van de tablet.
+
+Daarna ziet iedereen in Rura Dash alleen de diensten die zijn account mag gebruiken. Wie er meer heeft, zoals de tablet, kiest bovenaan de muziek een dienst. Die telt voor de eigenaar: ook de luistergeschiedenis komt op zijn naam.
+
 ### Back-up van je indeling
 
 Rura Dash bewaart je indeling vanzelf voor je eerste wijziging van een dag. De laatste 10 automatische back-ups blijven staan. Bij **Instellingen › Back-up** kun je ook zelf een back-up maken, en er een terugzetten.

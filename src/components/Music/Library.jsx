@@ -4,10 +4,13 @@ import { CaretRight, DotsThree, FolderSimple, Play, Queue, Shuffle, SkipForward,
 import Glass from "../Glass/Glass.jsx";
 import SearchField from "../SearchField/SearchField.jsx";
 import Section from "../Section/Section.jsx";
+import Segmented from "../controls/Segmented/Segmented.jsx";
 import Select from "../controls/Select/Select.jsx";
 import Cover from "./Cover.jsx";
 import { useLoad } from "./useLoad.js";
 import { useHass } from "../../hass/HassContext.jsx";
+import { startedFrom } from "../../hass/playerExtras.js";
+import { chooseSource, playsAs, sourceName, sourceNames, useChosenSource, useSources, validSource, wantedSource } from "../../hass/musicSources.js";
 import { KINDS, PAGE, canSearch, isMusicAssistant, libraryOf, musicPlayers, openMusic, playMusic, rememberPlayer, searchMusic, stepOf, waysToPlay } from "../../hass/music.js";
 import { entityName, isUnavailable } from "../../hass/selectors.js";
 import "./Music.css";
@@ -32,12 +35,20 @@ export function MusicProvider({ player, open, children }) {
     setNotice({ text, isProblem });
     timer.current = setTimeout(() => setNotice(null), isProblem ? 5000 : 2200);
   };
+  // You chose one service, but the music comes from another: say so. It matters, because most services play in one place at a time.
+  const check = async (wanted) => {
+    const via = await startedFrom(hass, player).catch(() => null);
+    if (via && via !== wanted) say(`Speelt via ${sourceName(via, sources)}, niet via ${sourceName(wanted, sources)}`, true);
+  };
+  // options.source: through this service, whatever you chose above.
   const play = async (item, options = {}) => {
     if (busy) return;
     setBusy((options.from ?? item).id);
     rememberPlayer(player.entity_id);
     try {
-      await playMusic(hass, player, item, options);
+      const wanted = wantedSource(item, sources, options.source ?? source);
+      await playMusic(hass, player, item, { ...options, as: playsAs(wanted, sources) });
+      if (wanted && !["next", "add"].includes(options.how)) check(wanted);
       if (options.how === "next") say("Speelt hierna");
       if (options.how === "add") say("Achteraan in de wachtrij gezet");
     } catch (error) {
@@ -47,18 +58,21 @@ export function MusicProvider({ player, open, children }) {
       setBusy(null);
     }
   };
+  const mass = isMusicAssistant(hass, player);
+  const { list: sources, ready } = useSources(hass, player.entity_id, mass && !isUnavailable(player));
+  const source = validSource(useChosenSource(), sources);
   const app = root.current?.closest(".app");
   return (
-    <MusicContext.Provider value={{ player, open, play, busy, showMenu: setMenu }}>
+    <MusicContext.Provider value={{ player, open, play, busy, showMenu: setMenu, sources, source, ready }}>
       <div className="music" ref={root}>{children}</div>
-      {menu && app && createPortal(<ItemMenu item={menu} player={player} close={() => setMenu(null)} play={play} />, app)}
+      {menu && app && createPortal(<ItemMenu item={menu} player={player} sources={sources} close={() => setMenu(null)} play={play} />, app)}
       {app && createPortal(<div className="music-notice-wrap" role="status">{notice && <Glass strong className={`music-notice ${notice.isProblem ? "is-problem" : ""}`}>{notice.text}</Glass>}</div>, app)}
     </MusicContext.Provider>
   );
 }
 
 const WAY_ICONS = { play: Play, next: SkipForward, add: Queue, radio: Shuffle };
-function ItemMenu({ item, player, close, play }) {
+function ItemMenu({ item, player, sources, close, play }) {
   const { hass } = useHass();
   const first = useRef(null);
   useEffect(() => {
@@ -68,16 +82,20 @@ function ItemMenu({ item, player, close, play }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ways = [...waysToPlay(hass, player), isMusicAssistant(hass, player) && ["track", "album", "artist", "playlist"].includes(item.kind) && ["radio", "Radio met muziek die hierop lijkt"]].filter(Boolean);
+  // At more than one service: choose which.
+  const at = (sources ?? []).filter((s) => item.sources?.includes(s.id) && s.play_as);
+  const via = at.length > 1 ? at : [];
   return (
     <div className="detail" role="dialog" aria-modal="true" aria-label={item.title}>
       <div className="detail-backdrop" onClick={close} />
       <Glass strong className="detail-sheet music-menu">
-        <div className="music-row is-static"><Cover player={player} item={item} /><Texts item={item} /></div>
+        <div className="music-row is-static"><Cover player={player} item={item} /><Texts item={item} from={sourceNames(item, sources)} /></div>
         <div className="detail-options">
           {ways.map(([how, label], i) => {
             const Icon = WAY_ICONS[how];
             return <button key={how} ref={i ? undefined : first} type="button" onClick={() => (close(), play(item, { how }))}><span>{label}</span><Icon size={20} weight="fill" aria-hidden /></button>;
           })}
+          {via.map((s) => <button key={s.id} type="button" onClick={() => (close(), play(item, { source: s.id }))}><span>Afspelen via {s.name}</span><Play size={20} weight="fill" aria-hidden /></button>)}
         </div>
         <button type="button" className="detail-more" onClick={close}>Annuleer</button>
       </Glass>
@@ -85,9 +103,10 @@ function ItemMenu({ item, player, close, play }) {
   );
 }
 
-const Texts = ({ item, second }) => {
+// from: the service it comes from, on a line of its own so it is never cut off by a long name.
+const Texts = ({ item, second, from }) => {
   const text = second ?? (item.artist || KIND_TEXT[item.kind]);
-  return <span className="music-text"><b>{item.title}</b>{text && <small>{text}</small>}</span>;
+  return <span className="music-text"><b>{item.title}</b>{text && <small>{text}</small>}{from && <small className="music-from">{from}</small>}</span>;
 };
 // Opens what has something in it, plays the rest. inside: the album or playlist this song is in, so the rest follows after it.
 function useTap(item, inside) {
@@ -98,24 +117,25 @@ function useTap(item, inside) {
 }
 
 function Card({ item }) {
-  const { player, busy } = useMusic();
+  const { player, busy, sources } = useMusic();
   const tap = useTap(item);
   return (
     <button type="button" className={`music-card ${busy === item.id ? "is-pending" : ""}`} disabled={!tap} onClick={tap}>
       <Cover player={player} item={item} size={44} />
-      <Texts item={item} second={item.artist || undefined} />
+      <Texts item={item} second={item.artist || undefined} from={sourceNames(item, sources)} />
     </button>
   );
 }
 
+// In an album or playlist the service is at the top: the whole list comes from there.
 function Row({ item, inside, number, second }) {
-  const { player, busy, showMenu } = useMusic();
+  const { player, busy, showMenu, sources } = useMusic();
   const tap = useTap(item, inside);
   return (
     <div className={`music-row ${busy === item.id ? "is-pending" : ""}`}>
       <button type="button" className="music-row-main" disabled={!tap} onClick={tap}>
         {number ? <span className="music-number">{number}</span> : <Cover player={player} item={item} />}
-        <Texts item={item} second={second} />
+        <Texts item={item} second={second} from={inside ? "" : sourceNames(item, sources)} />
         {item.canOpen && !item.canPlay && <CaretRight size={14} weight="bold" aria-hidden />}
       </button>
       {item.canPlay && <button type="button" className="music-more" aria-label={`Meer voor ${item.title}`} title="Meer" onClick={() => showMenu(item)}><DotsThree size={24} weight="bold" /></button>}
@@ -147,6 +167,18 @@ export function PlayerChoice({ player, onChange }) {
   );
 }
 
+// From which service. Only there if you have more than one.
+export function SourceChoice() {
+  const { sources, source } = useMusic();
+  if (!(sources?.length > 1)) return null;
+  const all = (label) => [{ value: null, label }, ...sources.map((s) => ({ value: s.id, label: s.name }))];
+  const options = all("Alles");
+  const short = options.length <= 3 && options.every((o) => o.label.length <= 14);
+  return short ? <Segmented label="Muziekdienst" value={source} options={options} onChange={chooseSource} /> : (
+    <label className="music-player"><FolderSimple size={20} weight="fill" aria-hidden /><Select label="Muziekdienst" value={source} options={all("Alle diensten")} onChange={chooseSource} /></label>
+  );
+}
+
 // ---- The start: search, the kinds, and a few rows ----
 // Ordered by what was played last, so what you use is in front. Home Assistant does not say when that was (or if it ever was), so neither do we.
 const ROWS = [
@@ -168,6 +200,7 @@ export function MusicStart({ active = true }) {
   return (
     <>
       {canSearch(hass, player) && <SearchField value={query} onChange={setQuery} placeholder="Zoek muziek" />}
+      <SourceChoice />
       {text && query ? <Results text={text} /> : isMusicAssistant(hass, player) ? <Rows active={active} /> : <Folder active={active} />}
     </>
   );
@@ -179,10 +212,10 @@ function Chips({ value, options, onChange, label }) {
 
 function Rows({ active }) {
   const { hass } = useHass();
-  const { player, open } = useMusic();
+  const { player, open, source, sources, ready } = useMusic();
   // One kind that fails does not take the others with it.
-  const { data, failed, retry } = useLoad(active ? player.entity_id : null, async () => {
-    const all = await Promise.allSettled(ROWS.map(([kind, , order]) => libraryOf(hass, player, kind, { limit: IN_ROW, order })));
+  const { data, failed, retry } = useLoad(active && ready ? `${player.entity_id}|${source}` : null, async () => {
+    const all = await Promise.allSettled(ROWS.map(([kind, , order]) => libraryOf(hass, player, kind, { limit: IN_ROW, order, source })));
     if (all.every((x) => x.status === "rejected")) throw all[0].reason;
     return all.map((x) => x.value ?? []);
   });
@@ -193,7 +226,7 @@ function Rows({ active }) {
   return (
     <>
       <Chips label="Soort muziek" options={Object.entries(KINDS).filter(([kind]) => kind === "track" || rows.some((r) => r.kind === kind)).map(([value, label]) => ({ value, label }))} onChange={open} />
-      {!rows.length && <Problem>Je bibliotheek is nog leeg. Koppel een muziekdienst in Music Assistant, of zoek hierboven.</Problem>}
+      {!rows.length && <Problem>{source ? `Van ${sources.find((s) => s.id === source)?.name} staat er nog niets in je bibliotheek. Je kunt hierboven wel zoeken.` : "Je bibliotheek is nog leeg. Koppel een muziekdienst in Music Assistant, of zoek hierboven."}</Problem>}
       {rows.map((r) => (
         <Section key={r.title} title={r.title} action={r.order !== "timestamp_added_desc" && r.items.length === IN_ROW && <button type="button" className="music-all" aria-label={`Alle ${r.title.toLowerCase()}`} onClick={() => open(r.kind)}>Alles</button>}>
           <Strip items={r.items} />
@@ -212,10 +245,10 @@ function Rows({ active }) {
 
 function Results({ text }) {
   const { hass } = useHass();
-  const { player } = useMusic();
+  const { player, source, ready } = useMusic();
   const [kind, setKind] = useState(null);
   const mass = isMusicAssistant(hass, player);
-  const { data, failed, retry } = useLoad(`${player.entity_id}|${kind}|${text}`, () => searchMusic(hass, player, text, kind));
+  const { data, failed, retry } = useLoad(ready ? `${player.entity_id}|${kind}|${text}|${source}` : null, () => searchMusic(hass, player, text, kind, source));
   return (
     <>
       {mass && <Chips label="Zoek in" value={kind} options={[{ value: null, label: "Alles" }, ...Object.entries(KINDS).map(([value, label]) => ({ value, label }))]} onChange={setKind} />}
@@ -231,16 +264,16 @@ function Results({ text }) {
 // ---- One kind, in pieces while you scroll ----
 export function KindList({ kind }) {
   const { hass } = useHass();
-  const { player } = useMusic();
+  const { player, source, ready } = useMusic();
   const [query, setQuery] = useState("");
   const [text, setText] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setText(query.trim()), query ? 450 : 0);
     return () => clearTimeout(t);
   }, [query]);
-  const get = (offset) => libraryOf(hass, player, kind, { offset, search: text });
-  const key = `${player.entity_id}|${kind}|${text}`;
-  const { data, failed, retry } = useLoad(key, () => get(0));
+  const get = (offset) => libraryOf(hass, player, kind, { offset, search: text, source });
+  const key = `${player.entity_id}|${kind}|${text}|${source}`;
+  const { data, failed, retry } = useLoad(ready ? key : null, () => get(0));
   const [more, setMore] = useState({ key: null }); // { key, items, done, failed }
   const extra = more.key === key ? more : { items: [], done: false };
   const busy = useRef(false);
@@ -269,6 +302,7 @@ export function KindList({ kind }) {
   return (
     <>
       <SearchField value={query} onChange={setQuery} placeholder={`Zoek in ${KINDS[kind].toLowerCase()}`} />
+      <SourceChoice />
       {failed ? <Problem retry={retry} /> : !data ? <Loading /> : !data.length ? <p className="music-state">{text ? `Niets gevonden voor "${text}".` : "Hier staat nog niets."}</p> : <Items items={[...data, ...extra.items]} />}
       {extra.failed ? <Problem retry={() => setMore({ ...extra, failed: false })}>De rest kan nu niet opgehaald worden.</Problem> : full && <div ref={end}><Loading /></div>}
     </>
@@ -278,8 +312,9 @@ export function KindList({ kind }) {
 // ---- An album, playlist, artist or folder. Without an item: the start of a player that is not Music Assistant ----
 export function Folder({ item, active = true }) {
   const { hass } = useHass();
-  const { player, play, busy } = useMusic();
-  const { data, failed, retry } = useLoad(active ? `${player.entity_id}|${item?.id ?? ""}` : null, () => openMusic(hass, player, item));
+  const { player, play, busy, source, sources, ready } = useMusic();
+  const only = item?.kind === "artist" ? source : null; // an artist can be at several services
+  const { data, failed, retry } = useLoad(active && ready ? `${player.entity_id}|${item?.id ?? ""}|${only}` : null, () => openMusic(hass, player, item, only));
   const items = data?.items ?? [];
   const songs = items.length > 0 && items.every((x) => x.kind === "track" || x.kind === "episode");
   const artist = item?.artist || (item?.kind === "album" && songs && items.every((x) => x.artist === items[0].artist) ? items[0].artist : "");
@@ -294,6 +329,7 @@ export function Folder({ item, active = true }) {
           <Cover player={player} item={{ ...item, image: item.kind === "artist" ? item.image : image }} size={72} />
           <h1>{item.title}</h1>
           <p>{artist || KIND_TEXT[item.kind]}</p>
+          {sourceNames(item, sources) && <p className="music-from">{sourceNames(item, sources)}</p>}
         </header>
       )}
       {canPlay && (
