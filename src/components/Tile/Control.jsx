@@ -10,6 +10,7 @@ import TileGraph from "./TileGraph.jsx";
 import { graphHoursOf } from "./controls.js";
 import { useHass } from "../../hass/HassContext.jsx";
 import { coverKindOf } from "../../hass/covers.js";
+import { isTvSound } from "../../hass/nowplaying.js";
 import { HVAC_TEXT, effectText, formatNumber, isUnavailable, mediaCan, coverCan, kindOf, statusText, vacuumCan } from "../../hass/selectors.js";
 import { DIRECTIONS, OSCILLATING, presetText } from "../../hass/fans.js";
 import { setDirection, setOscillating, setPreset, selectOption, playPause, moveCover, sendVacuum, nextTrack, setTargetTemp, setEffect, setMode, setPosition, setVolume } from "../../hass/actions.js";
@@ -86,6 +87,7 @@ function buttonsOf(hass, e, tile) {
     case "cover": return coverButtons(coverCan(e), (command) => moveCover(hass, e, command), coverKindOf(e, tile?.coverType));
     case "media": {
       const playing = e.state === "playing";
+      if (isTvSound(e)) return [];
       return [
         [playing ? "Pauzeren" : "Afspelen", playing ? Pause : Play, () => playPause(hass, e)],
         mediaCan(e).next && ["Volgende", SkipForward, () => nextTrack(hass, e)],

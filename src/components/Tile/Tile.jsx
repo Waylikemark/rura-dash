@@ -15,6 +15,7 @@ import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
 import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
 import Artwork from "../Player/Artwork.jsx";
+import { TV_SOUND, isTvSound } from "../../hass/nowplaying.js";
 import { cleanName, cleanProblem, isBusy, isClean, useVacuumJob } from "../../hass/vacuum.js";
 import { cleanIcon } from "../../icons/index.js";
 import { isStreamer } from "../../hass/appletv.js";
@@ -215,13 +216,14 @@ function MediaTile(props) {
   const { hass } = useHass();
   const { e, label } = props;
   const a = e.attributes;
-  const title = isPlayerOn(e) && e.state !== "idle" && a.media_title;
+  const tv = isTvSound(e) && e.state === "playing";
+  const title = !tv && isPlayerOn(e) && e.state !== "idle" && a.media_title;
   const streamer = isStreamer(hass, e); // its text is "Aan · …" (selectors.js), the name stays the name
   const Fallback = entityIcon(e.entity_id, e, props.tile?.icon, label); // the chosen icon; music notes by default
   return (
     <Card
       {...props} label={title && !streamer ? title : label} onToggle={() => (!isPlayerOn(e) && mediaCan(e).power ? setPower(hass, e, true) : playPause(hass, e))}
-      status={title && !streamer ? [e.state !== "playing" && statusText(hass, e), a.media_artist, label].filter(Boolean).join(" · ") : undefined}
+      status={title && !streamer ? [e.state !== "playing" && statusText(hass, e), a.media_artist, label].filter(Boolean).join(" · ") : tv ? TV_SOUND : undefined}
       image={<span className="tile-art">{title ? <Artwork e={e} size={22} icon={Fallback} /> : <Fallback size={22} weight="fill" />}</span>}
     />
   );

@@ -20,6 +20,7 @@
 .player-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .player-art.is-video > div { width: auto; height: auto; min-width: 45cqw; min-height: 25cqw; display: grid; }
 .player-art.is-video img { width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; }
+.player-art.is-video .no-art { width: min(100cqw, 177cqh); height: auto; aspect-ratio: 16 / 9; }
 .player-controls { flex: none; display: flex; flex-direction: column; gap: 18px; }
 .player .player-title { min-width: 0; }
 .player h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 23px; line-height: 1.2; }

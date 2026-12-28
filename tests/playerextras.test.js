@@ -28,6 +28,15 @@ describe("the player the music comes from", () => {
     [s, m] = pair(["playing"], ["idle", { active_queue: "old" }]);
     expect(hostOf(home([s, m]), s)).toBe(s);
   });
+  it("is the box itself while an app plays on it", () => {
+    const pairOf = (mass) => [player("tv", "apple_tv", "playing"), player("tv_2", "music_assistant", mass.state, { friendly_name: "tv", active_queue: mass.queue })];
+    for (const mass of [{ state: "idle", queue: "q" }, { state: "playing", queue: null }]) {
+      const [box, m] = pairOf(mass);
+      expect(hostOf(home([box, m]), box)).toBe(box);
+    }
+    const [box, m] = pairOf({ state: "playing", queue: "q" });
+    expect(hostOf(home([box, m]), box)).toBe(m);
+  });
   it("is the player itself without a twin", () => {
     const s = player("kitchen", "sonos"), c = player("cast", "cast");
     expect(hostOf(home([s, c]), s)).toBe(s);

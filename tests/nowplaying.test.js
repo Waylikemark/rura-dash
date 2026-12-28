@@ -1,6 +1,6 @@
 // What is in the bar above the tab bar, and how far a song is.
 import { describe, expect, it } from "vitest";
-import { LINGER_MS, clockText, isVideo, nowPlaying, othersOf, playerCan, positionOf } from "../src/hass/nowplaying.js";
+import { LINGER_MS, clockText, isTvSound, isVideo, nowPlaying, othersOf, playerCan, positionOf, titleOf } from "../src/hass/nowplaying.js";
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -38,6 +38,14 @@ describe("what plays", () => {
     }
     expect(isVideo(home(), player("a", "playing", { friendly_name: "Apple TV" }))).toBe(false); // music on an Apple TV
     expect(isVideo(home(), player("a", "playing", { media_content_type: undefined }))).toBe(false); // a speaker that does not say
+  });
+  it("has nothing to press for the sound of the tv", () => {
+    const tv = player("a", "playing", { media_title: "TV", source: "TV", supported_features: 1 | 16 | 32 | 32768, shuffle: false });
+    expect(isTvSound(tv)).toBe(true);
+    expect(titleOf(tv)).toBe("Geluid van de tv");
+    expect(Object.values(playerCan(tv)).some(Boolean)).toBe(false);
+    const song = player("a", "playing", { media_title: "TV", supported_features: 1 }); // a song with that name
+    expect([isTvSound(song), titleOf(song), playerCan(song).pause]).toEqual([false, "TV", true]);
   });
   it("shows the same music once", () => {
     const ma = { platform: "music_assistant", device_id: "a" };
