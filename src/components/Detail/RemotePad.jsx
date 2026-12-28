@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretDown, CaretLeft, CaretRight, CaretUp, House, PlayPause, ArrowLeft } from "@phosphor-icons/react";
+import { CaretDown, CaretLeft, CaretRight, CaretUp, House, PlayPause, ArrowLeft, SpeakerSimpleHigh, SpeakerSimpleLow } from "@phosphor-icons/react";
 import { useHass } from "../../hass/HassContext.jsx";
 import { isUnavailable } from "../../hass/selectors.js";
 import { configEntryOf, keyboardOf } from "../../hass/appletv.js";
-import { sendRemote, typeText } from "../../hass/actions.js";
+import { sendRemote, stepVolume, typeText } from "../../hass/actions.js";
 import "./RemotePad.css";
 
 // Remote of a streaming box (Apple TV): touch pad, back/home/play and typing.
 // Only commands: the remote entity reports no state, so nothing here shows a state that Home Assistant has not reported.
-export default function RemotePad({ e, remote }) {
+// volume: also softer and louder, for a player that does not say how loud it is.
+export default function RemotePad({ e, remote, volume }) {
   const { hass } = useHass();
   const off = e.state === "off" || remote.state === "off"; // switched off: the buttons do nothing until it is on again
   const unavailable = isUnavailable(remote) || off;
@@ -29,7 +30,7 @@ export default function RemotePad({ e, remote }) {
     <button
       key={b.command + (b.hold ?? "")} type="button" aria-label={b.label} title={b.label} disabled={unavailable}
       className={`remote-key ${b.className ?? ""} ${failed === b.command ? "is-failed" : ""}`}
-      onClick={() => run(b.command, sendRemote(hass, remote.entity_id, b.command, b))}
+      onClick={() => run(b.command, b.send ? b.send() : sendRemote(hass, remote.entity_id, b.command, b))}
     >
       {b.icon}
     </button>
@@ -48,6 +49,8 @@ export default function RemotePad({ e, remote }) {
         {press(key("menu", "Terug", <ArrowLeft size={size} weight="bold" />))}
         {press(key("home", "Beginscherm", <House size={size} weight="bold" />, { className: "" }))}
         {press(key("play_pause", "Afspelen of pauzeren", <PlayPause size={size} weight="fill" />))}
+        {volume && press(key("softer", "Zachter", <><SpeakerSimpleLow size={20} weight="fill" />−</>, { send: () => stepVolume(hass, e, false) }))}
+        {volume && press(key("louder", "Harder", <><SpeakerSimpleHigh size={20} weight="fill" />+</>, { send: () => stepVolume(hass, e, true) }))}
       </div>
       {unavailable && <p className="remote-note">{off ? "Zet hem aan om te bedienen" : "Niet bereikbaar"}</p>}
       <KeyboardInput e={e} unavailable={unavailable} />
@@ -55,7 +58,7 @@ export default function RemotePad({ e, remote }) {
   );
 }
 
-// Typing: only when the Apple TV says its keyboard is in view, and when we can find the config entry (administrators).
+// Typing: only there while the Apple TV says its keyboard is in view, and when we can find the config entry (administrators).
 function KeyboardInput({ e, unavailable }) {
   const { hass } = useHass();
   const sensor = keyboardOf(hass, e);
@@ -68,7 +71,7 @@ function KeyboardInput({ e, unavailable }) {
     if (sensor) configEntryOf(hass, e.entity_id).then((id) => alive && setEntry(id));
     return () => void (alive = false);
   }, [sensor?.entity_id]);
-  if (!sensor || !entry) return null;
+  if (!sensor || !entry || !active || unavailable) return null;
   const send = async () => {
     if (!text) return;
     const ok = await typeText(hass, entry, text);
@@ -78,10 +81,10 @@ function KeyboardInput({ e, unavailable }) {
   return (
     <form className="remote-type" onSubmit={(ev) => (ev.preventDefault(), send())}>
       <input
-        type="text" value={text} onChange={(ev) => setText(ev.target.value)} disabled={!active || unavailable} autoComplete="off" autoCapitalize="off" enterKeyHint="send"
-        aria-label="Tekst naar de Apple TV" placeholder={active ? "Typ hier" : "Geen toetsenbord in beeld"}
+        type="text" value={text} onChange={(ev) => setText(ev.target.value)} autoComplete="off" autoCapitalize="off" enterKeyHint="send"
+        aria-label="Tekst naar de Apple TV" placeholder="Typ hier"
       />
-      <button type="submit" disabled={!active || unavailable || !text} className={failed ? "is-failed" : ""}>Stuur</button>
+      <button type="submit" disabled={!text} className={failed ? "is-failed" : ""}>Stuur</button>
     </form>
   );
 }

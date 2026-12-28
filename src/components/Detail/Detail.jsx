@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowsVertical, Check, Palette, Power, SpeakerHigh, Stop, Sun, Thermometer, X } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, ArrowsVertical, Check, Palette, Power, Stop, Sun, Thermometer, X } from "@phosphor-icons/react";
 import Glass from "../Glass/Glass.jsx";
 import GlassButton from "../GlassButton/GlassButton.jsx";
 import Guard, { SheetProblem } from "../Guard/Guard.jsx";
@@ -23,7 +23,7 @@ import Info from "./Info.jsx";
 import PersonMap from "./PersonMap.jsx";
 import { mediumHeight, progress, settle, velocityOf, visual } from "./detents.js";
 import {
-  HVAC_TEXT, effectText, domainOf, isOn, isUnavailable, canDim, canColor, canColorTemp, lampStyle, mediaCan, entityName, coverCan, kindOf, statusText, isAssumed, isPlayerOn, stepsVolume, thermostatNow, momentText,
+  HVAC_TEXT, effectText, domainOf, isOn, isUnavailable, canDim, canColor, canColorTemp, lampStyle, entityName, coverCan, kindOf, statusText, isAssumed, thermostatNow, momentText,
 } from "../../hass/selectors.js";
 import { isFan } from "../../hass/fans.js";
 import FanControls from "./FanControls.jsx";
@@ -31,14 +31,12 @@ import OnOffButtons from "./OnOffButtons.jsx";
 import VacuumControls from "./VacuumControls.jsx";
 import VacuumMap from "./VacuumMap.jsx";
 import { batteryText, isClean } from "../../hass/vacuum.js";
-import Player, { ChooseMusic, PlayingNow } from "../Player/Player.jsx";
+import Player from "../Player/Player.jsx";
 import RoundButton from "./RoundButton.jsx";
 import { WeatherDetail, knows } from "../Weather/Weather.jsx";
 import { isWeather } from "../../hass/weather.js";
-import RemotePad from "./RemotePad.jsx";
-import VolumeButtons from "./VolumeButtons.jsx";
-import { appOf, remoteOf, sourcesOf } from "../../hass/appletv.js";
-import { setPower, selectSource, selectOption, moveCover, toggle, turn, setTargetTemp, setEffect, setMode, setPosition, setVolume } from "../../hass/actions.js";
+import MediaControls, { MediaHead } from "./MediaControls.jsx";
+import { selectOption, moveCover, toggle, turn, setTargetTemp, setEffect, setMode, setPosition } from "../../hass/actions.js";
 
 const DetailContext = createContext({ open: () => {}, openDocument: () => {}, openPlayer: () => {}, close: () => {} });
 export const useDetail = () => useContext(DetailContext);
@@ -53,13 +51,13 @@ export function DetailProvider({ children }) {
     openDocument: setDoc,
     close: () => (setPlayer(null), setTile(null)),
     open: (x) => (setPlayer(null), setTile(x)),
-    openPlayer: (x) => (setTile(null), setPlayer(x)),
+    openPlayer: (x, view = null) => (setTile(null), setPlayer({ tile: x, view })), // view: see Player.jsx
   }));
   return (
     <DetailContext.Provider value={api}>
       {children}
       {tile && <Guard name="the detail sheet" watch={[tile]} fallback={<SheetProblem close={() => setTile(null)} />}><Sheet tile={tile} close={() => setTile(null)} /></Guard>}
-      {player && <Guard name="the player" watch={[player]} fallback={<SheetProblem close={() => setPlayer(null)} />}><Player tile={player} close={() => setPlayer(null)} /></Guard>}
+      {player && <Guard name="the player" watch={[player]} fallback={<SheetProblem close={() => setPlayer(null)} />}><Player tile={player.tile} view={player.view} close={() => setPlayer(null)} /></Guard>}
       {doc && <Guard name="the document" watch={[doc]} fallback={<SheetProblem close={() => setDoc(null)} />}><DocumentSheet doc={doc} close={() => setDoc(null)} /></Guard>}
     </DetailContext.Provider>
   );
@@ -80,6 +78,7 @@ const OWN_GESTURE = 'button, a, input, select, textarea, label, [role="slider"],
 const PAD = 36; // padding above and below the controls in the scrolling part
 
 function Sheet({ tile, close }) {
+  const detail = useDetail();
   const { hass, element } = useHass();
   const navigate = useNavigate();
   const now = useNow();
@@ -197,7 +196,7 @@ function Sheet({ tile, close }) {
     if (drag.current) return;
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
     const hit = ev.target.closest?.(OWN_GESTURE);
-    const inGrip = grab.current.contains(ev.target) && (!hit || hit.classList.contains("detail-grabber"));
+    const inGrip = grab.current.contains(ev.target) && (!hit || hit.matches(".detail-grabber, .media-head"));
     if (!inGrip && !(modeRef.current === "medium" && !hit)) return;
     beginDrag(ev.pointerId, ev.clientY, ev.timeStamp, () => {
       window.removeEventListener("pointermove", onMove);
@@ -280,6 +279,7 @@ function Sheet({ tile, close }) {
   const label = (!isClean(tile) && tile.name) || entityName(e); // a tile for rooms has the name of the rooms, this is the robot
   const battery = domainOf(e.entity_id) === "vacuum" && !isUnavailable(e) && batteryText(hass, e);
   const Icon = entityIcon(e.entity_id, e, tile.icon, label, tile.coverType);
+  const isMedia = domainOf(e.entity_id) === "media_player" && !isUnavailable(e);
   const place = hass.user?.is_admin && placeOf(tile.id);
   const changed = e.last_changed && momentText(e.last_changed, now);
   return (
@@ -317,11 +317,13 @@ function Sheet({ tile, close }) {
             aria-label={mode === "full" ? "Blad kleiner maken" : "Blad groter maken voor meer info"}
             onClick={() => !justDragged.current && settleTo(mode === "full" ? "medium" : "full")}
           />
-          <header>
-            <div>
-              <h2>{label}</h2>
-              <p>{statusText(hass, e, now)}{battery && ` · ${battery}`}{changed && ` · gewijzigd ${changed}`}</p>
-            </div>
+          <header className={isMedia ? "is-media" : undefined}>
+            {isMedia ? <MediaHead e={e} label={label} icon={Icon} status={statusText(hass, e, now)} onOpen={() => !justDragged.current && detail.openPlayer(tile)} /> : (
+              <div>
+                <h2>{label}</h2>
+                <p>{statusText(hass, e, now)}{battery && ` · ${battery}`}{changed && ` · gewijzigd ${changed}`}</p>
+              </div>
+            )}
             <GlassButton icon={X} label="Sluiten" onClick={dismiss} />
           </header>
         </div>
@@ -440,7 +442,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
       </>
     );
   }
-  if (kind === "media") return <><PlayingNow e={e} tile={tile} /><MediaControls e={e} tile={tile} /><ChooseMusic e={e} tile={tile} /></>;
+  if (kind === "media") return <MediaControls e={e} tile={tile} />;
   if (kind === "vacuum") return <VacuumControls e={e} tile={tile} />;
   if (isWeather(e.entity_id)) return knows(e) ? <WeatherDetail e={e} /> : null;
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
@@ -476,56 +478,6 @@ function LampControls({ e, label }) {
           </span>
         </label>
       )}
-    </>
-  );
-}
-
-// Media player: volume (a slider, or − and + when it does not say how loud it is); for a streaming box also apps, wake/sleep, remote and typing (only what Home Assistant offers).
-function MediaControls({ e, tile }) {
-  const { hass } = useHass();
-  const power = mediaCan(e).power;
-  const volume = mediaCan(e).volume && e.attributes.volume_level != null;
-  const sources = sourcesOf(e);
-  const remote = remoteOf(hass, e, tile);
-  const steps = stepsVolume(e);
-  if (!power && !volume && !steps && !sources.length && !remote) return null;
-  const app = appOf(e);
-  return (
-    <>
-      {power && isAssumed(e) && (
-        <OnOffButtons
-          on={e.state === "unknown" ? null : isPlayerOn(e)} label="Aan of uit" pending={e._requested?.power != null} onChoose={(on) => setPower(hass, e, on)}
-        />
-      )}
-      {power && !isAssumed(e) && (
-        <div className="round-buttons" style={{ "--light": "var(--blue)", "--on-light": "#fff" }}>
-          <RoundButton
-            icon={Power} role="switch" label={isPlayerOn(e) ? "Uit" : "Aan"} selected={isPlayerOn(e)} pending={e._requested?.power != null}
-            onClick={() => setPower(hass, e, !isPlayerOn(e))}
-          />
-        </div>
-      )}
-      {volume && (
-        <div className="detail-control">
-          <LevelSlider
-            className="tall" orientation="vertical" label="Volume" value={Math.round(e.attributes.volume_level * 100)} requested={e._requested?.volume}
-            onChange={(p) => setVolume(hass, e, p)} content={withIcon(SpeakerHigh)}
-          />
-        </div>
-      )}
-      {sources.length > 0 && (
-        <label className="detail-row">
-          <span>App</span>
-          <span className={e._requested?.source ? "is-pending" : ""}>
-            <Select
-              label="App" value={sources.includes(app) ? app : null} placeholder={app ?? "Kies een app"} disabled={e._requested?.source != null}
-              options={sources.map((s) => ({ value: s, label: s }))} onChange={(v) => selectSource(hass, e, v)}
-            />
-          </span>
-        </label>
-      )}
-      {steps && <VolumeButtons e={e} />}
-      {remote && <RemotePad e={e} remote={remote} />}
     </>
   );
 }

@@ -97,18 +97,19 @@ function Favorite({ host, button, now, say }) {
 const REPEAT_TEXT = { off: "Herhalen: uit", all: "Herhalen: alles", one: "Herhalen: dit nummer" };
 
 // What plays, large, in the colors of its cover. For every media player; what a player does not support is not there.
-export default function Player({ tile, close }) {
+// view: what it opens with, see Large.
+export default function Player({ tile, view, close }) {
   const { hass } = useHass();
   const detail = useDetail();
   const navigate = useNavigate();
   const { root, sheet, dismiss, handlers } = usePullDown(close, OWN_GESTURE);
   const [movedTo, setMovedTo] = useState(null); // the music went to another speaker: this screen goes along
   const e = hass.states[movedTo ?? tile.entity];
-  return e ? <Large {...{ hass, detail, navigate, root, sheet, dismiss, handlers, e, setMovedTo }} tile={movedTo ? { entity: movedTo } : tile} /> : null;
+  return e ? <Large {...{ hass, detail, navigate, root, sheet, dismiss, handlers, e, setMovedTo }} opensWith={view} tile={movedTo ? { entity: movedTo } : tile} /> : null;
 }
 
-function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile, setMovedTo }) {
-  const [view, setView] = useState(null); // null (the cover) | "queue" | "speakers" | "timer"
+function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile, opensWith, setMovedTo }) {
+  const [view, setView] = useState(opensWith ?? null); // null (the cover) | "queue" | "speakers" | "timer"
   const [notice, setNotice] = useState(null);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -192,28 +193,5 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
         <div className="player-notice" role="status">{notice && <span className={notice.isProblem ? "is-problem" : ""}>{notice.text}</span>}</div>
       </div>
     </div>
-  );
-}
-
-// In the detail sheet: the way to the music library.
-export function ChooseMusic({ e, tile }) {
-  const { hass } = useHass();
-  const navigate = useNavigate();
-  const detail = useDetail();
-  const source = musicPlayerOf(hass, e, tile);
-  if (!source) return null;
-  return <div className="detail-buttons"><button type="button" onClick={() => (detail.close(), navigate(musicPath(source.entity_id)))}><MusicNotes size={20} weight="fill" aria-hidden />Muziek kiezen</button></div>;
-}
-
-// In the detail sheet: what plays, as the way to the large player.
-export function PlayingNow({ e, tile }) {
-  const detail = useDetail();
-  if (!e.attributes.media_title || !["playing", "paused", "buffering", "idle"].includes(e.state)) return null;
-  return (
-    <button type="button" className="playing-now" onClick={() => detail.openPlayer(tile)}>
-      <span className="playing-art"><Artwork e={e} /></span>
-      <span className="playing-text"><b>{titleOf(e)}</b><small>{[stateWord(e), e.attributes.media_artist].filter(Boolean).join(" · ")}</small></span>
-      <CaretDown size={14} weight="bold" aria-hidden style={{ transform: "rotate(180deg)" }} />
-    </button>
   );
 }
