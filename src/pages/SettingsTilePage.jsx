@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowsIn, BellRinging, Broadcast, Check, CloudSun, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, SpeakerHifi, Stack, Television, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsIn, BellRinging, Broadcast, Check, CloudSun, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, SpeakerHifi, Stack, Television, TextAa, Waves, X } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
@@ -19,8 +19,8 @@ import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { domainOf, entitiesIn, entityName, isAlarmSensor, mediaCan } from "../hass/selectors.js";
 import ContentChoice from "../components/ContentChoice/ContentChoice.jsx";
-import { isFan } from "../hass/fans.js";
-import { entityIcon, isFanIcon } from "../icons/index.js";
+import { MOTIONS, bundleMotion, motionOf } from "../components/Tile/motion.jsx";
+import { entityIcon } from "../icons/index.js";
 import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
@@ -210,6 +210,8 @@ function SizePanel({ hass, tile, e, ids, update }) {
 function LookPanel({ hass, tile, e, ids, update, set }) {
   const navigate = useNavigate();
   const kind = kindOfTile(tile);
+  const { appearance } = useSettings().values;
+  const motion = tile.members ? bundleMotion(hass, tile) : e && !isClean(tile) && !isForecast(tile) ? motionOf(e, tile) : null;
   const content = tile.content;
   const setContent = (list) => update(({ content: _removed, ...x }) => (list ? { ...x, content: list } : x));
   const graph = visibleControls(tile, e).includes("graph");
@@ -239,9 +241,9 @@ function LookPanel({ hass, tile, e, ids, update, set }) {
         </Section>
       )}
       {e && domainOf(tile.entity) === "media_player" && <RemoteChoice hass={hass} tile={tile} e={e} set={set} />}
-      {!isForecast(tile) && <Section title="Icoon">
-        {e && isFan(e) && isFanIcon(entityIcon(tile.entity, e, tile.icon)) && (
-          <ListGroup rows={[{ icon: Fan, tone: "teal", label: "Draaien als hij aan is", value: <Switch checked={!tile.noSpin} label="Draaien als hij aan is" onChange={(on) => set("noSpin", !on)} /> }]} />
+      {!isForecast(tile) && <Section title="Icoon" note={motion && !appearance.motion ? "Beweging staat voor deze weergave uit, bij Uiterlijk." : undefined}>
+        {motion && (
+          <ListGroup rows={[{ icon: motion === "spin" ? Fan : Waves, tone: "teal", label: MOTIONS[motion], value: <Switch checked={!tile.noSpin} label={MOTIONS[motion]} onChange={(on) => set("noSpin", !on)} /> }]} />
         )}
         <IconRow selected={tile.icon} automatic={entityIcon(tile.entity ?? tile.members[0]?.entity ?? "", e, undefined, tileName(hass, tile), tile.coverType)} to={settingsPath(ids.tabId, ids.groupId, ids.tileId, "icon")} />
       </Section>}

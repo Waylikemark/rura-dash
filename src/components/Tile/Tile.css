@@ -41,6 +41,41 @@
 .tile.is-spinning.is-reversed .tile-icon svg { animation-direction: reverse; }
 @keyframes fan-spin { to { transform: rotate(360deg); } }
 
+/* Along with the device (motion.jsx). Only transform and opacity, so it costs hardly anything. */
+.tile-icon .drum { transform-box: view-box; transform-origin: 50% 50%; }
+.tile-icon .drum.is-dryer { transform-origin: 50% 59.2%; }
+.tile.is-running .drum { animation: drum 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes drum { 50% { transform: rotate(330deg); } }
+.tile-icon .slats { transition: transform 0.9s cubic-bezier(0.3, 0, 0.3, 1); }
+.tile.is-roaming .tile-icon svg { animation: roam 3.6s ease-in-out infinite; }
+@keyframes roam { 20% { transform: translateX(-2.5px) rotate(-7deg); } 45% { transform: none; } 70% { transform: translateX(2.5px) rotate(7deg); } }
+.tile.is-popping .tile-icon, .tile.is-popping .tile-art { animation: icon-pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes icon-pop { 0% { transform: scale(0.72); } 60% { transform: scale(1.1); } }
+/* A lamp that goes on: its light spreads over the card from the icon. The span has the light that the card itself gets after this. */
+.lamp.is-blooming { background-image: none; }
+.lamp-bloom {
+  --x: 31px; --y: 50%;
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: bloom 0.65s cubic-bezier(0.3, 0, 0.2, 1) both;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--light) var(--lamp-card), transparent), color-mix(in srgb, var(--light) 10%, transparent));
+}
+.lamp.is-blooming > .lamp-fill { animation: bloom-fill 0.65s ease both; }
+.lamp-bloom::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at var(--x) var(--y), color-mix(in srgb, var(--light) 85%, transparent), transparent 75%); animation: bloom-glow 0.65s ease-out both; }
+.tile.is-tall > .lamp-bloom { --y: 30px; }
+.tile.is-small > .lamp-bloom { --x: 50%; --y: 18px; }
+@keyframes bloom { from { clip-path: circle(16px at var(--x) var(--y)); } to { clip-path: circle(150% at var(--x) var(--y)); } }
+@keyframes bloom-glow { from { opacity: 1; } to { opacity: 0; } }
+@keyframes bloom-fill { from { opacity: 0; } 40% { opacity: 0; } }
+.roll { display: inline-block; position: relative; vertical-align: bottom; overflow: hidden; }
+.roll i { display: block; font-style: normal; animation: roll-in 0.55s cubic-bezier(0.3, 0, 0.2, 1) both; }
+.roll i:first-child { position: absolute; inset: 0; animation-name: roll-out; }
+.roll.is-down i { animation-name: roll-in-down; }
+.roll.is-down i:first-child { animation-name: roll-out-down; }
+@keyframes roll-in { from { transform: translateY(100%); } }
+@keyframes roll-out { to { transform: translateY(-100%); } }
+@keyframes roll-in-down { from { transform: translateY(-100%); } }
+@keyframes roll-out-down { to { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .lamp-bloom, .roll i:first-child { display: none; } }
+
 /* Color only when something is really on. */
 /* On is white in dark mode too, so what is in the tile gets the colors of light mode there (tokens.css). */
 .tile.is-on {

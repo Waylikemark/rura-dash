@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GearSix } from "@phosphor-icons/react";
 import TopBar from "../components/TopBar/TopBar.jsx";
-import Background, { colorOfTab } from "../components/Background/Background.jsx";
+import Background, { colorOfTab, useDayColors } from "../components/Background/Background.jsx";
 import AlarmBar, { useAlarms } from "../components/AlarmBar/AlarmBar.jsx";
 import PlayingBar, { usePlaying } from "../components/PlayingBar/PlayingBar.jsx";
 import TabMusic from "../components/Music/TabMusic.jsx";
@@ -51,7 +51,8 @@ export default function TabsPage() {
   const [scrolled, setScrolled] = useState({});
 
   // The glass (tab bar, buttons at the top) must follow the color behind it when you switch tabs or change the background.
-  useGlassRefresh(root, `${colorOfTab(active, index)}|${values.appearance.background}`);
+  const day = useDayColors(values.appearance.background);
+  useGlassRefresh(root, `${colorOfTab(active, index)}|${values.appearance.background}|${day ?? ""}`);
 
   const goTo = (id) => navigate(tabPath(tabs, id), { replace: true });
 
@@ -105,7 +106,7 @@ export default function TabsPage() {
 
   return (
     <div className={`tabs ${alarms.length ? "has-alarm" : ""} ${playing.length ? "has-playing" : ""}`} ref={root}>
-      <Background choice={values.appearance.background} tabColor={colorOfTab(active, index)} />
+      <Background choice={values.appearance.background} tabColor={colorOfTab(active, index)} day={day} />
       <TopBar
         title={active.name}
         compact={Boolean(scrolled[active.id])}

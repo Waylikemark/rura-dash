@@ -11,6 +11,8 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Muziek speelt via de dienst die je kiest. Staat iets op meer diensten, dan staat er in het menu ook "Afspelen via …". Hiervoor moet elke dienst in Music Assistant een eigenaar hebben (#80).
 - De grote speler toont via welke dienst de muziek echt speelt. Is dat een andere dan je koos, dan krijg je een melding (#80).
 - Iedereen ziet de bibliotheek van het eigen account. Een muziekdienst die in Music Assistant privé is, ziet alleen de eigenaar (#80).
+- Tegels bewegen mee met wat het apparaat meldt: een lamp gloeit op, een rolluik zakt, een wasmachine draait, een deur gaat open en cijfers rollen door. Uit te zetten per tegel bij Icoon, of voor alles bij Uiterlijk › Beweging (#83).
+- Nieuwe achtergrond "Met de dag mee", die verkleurt van zonsopkomst tot nacht. Te kiezen bij Uiterlijk (#83).
 
 ### Verbeterd
 - Het detailblad van een mediaspeler is opgeruimd. Bovenaan staat wat er speelt, met de aan/uit-knop ernaast. Een tik daarop opent de grote speler. Bij muziek staan er nu ook knoppen voor vorige, pauze en volgende (#81).
