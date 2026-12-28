@@ -7,9 +7,8 @@ const deviceOf = (hass, id) => hass.entities?.[id]?.device_id;
 function sibling(hass, e, domain, pattern) {
   const device = deviceOf(hass, e.entity_id);
   if (!device) return null;
-  return Object.values(hass.states).find(
-    (s) => s.entity_id.startsWith(`${domain}.`) && deviceOf(hass, s.entity_id) === device && (!pattern || pattern.test(s.entity_id))
-  ) ?? null;
+  const id = Object.keys(hass.states).find((x) => x.startsWith(`${domain}.`) && deviceOf(hass, x) === device && (!pattern || pattern.test(x)));
+  return hass.states[id] ?? null;
 }
 
 // tile.remote = NO_REMOTE: this tile deliberately has no remote.

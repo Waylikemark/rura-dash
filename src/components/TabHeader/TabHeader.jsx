@@ -2,6 +2,7 @@ import { CloudSlash } from "@phosphor-icons/react";
 import Guard, { PROBLEM } from "../Guard/Guard.jsx";
 import { useDetail } from "../Detail/Detail.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
+import { scoped } from "../../hass/scope.jsx";
 import { dateText, useNow } from "../../hass/useNow.js";
 import { WEATHER_TEXT, domainOf, formatNumber, isOn, weather } from "../../hass/selectors.js";
 import { entityIcon, weatherIcon } from "../../icons/index.js";
@@ -40,7 +41,7 @@ export function SubtitleItem({ item, now }) {
 }
 
 // The line under the title of a tab: date, weather and values of entities.
-export function Subtitle({ tab, index }) {
+export const Subtitle = scoped(function Subtitle({ tab, index }) {
   const { hass } = useHass();
   const { values } = useSettings();
   const now = useNow();
@@ -51,7 +52,7 @@ export function Subtitle({ tab, index }) {
       {items.map((item) => <Guard key={item.id} name={item.entity} watch={[item, hass.states[item.entity]]} fallback={<span>{item.name && `${item.name} `}{PROBLEM}</span>}><SubtitleItem item={item} now={now} /></Guard>)}
     </p>
   );
-}
+});
 
 // preview: the same pill, for the settings, without opening anything.
 export function Badge({ item, now, preview = false }) {
@@ -74,7 +75,7 @@ export function Badge({ item, now, preview = false }) {
 }
 
 // The pills under the subtitle: who is home, or the value of any entity. Tapping opens the details.
-export function Badges({ tab, index }) {
+export const Badges = scoped(function Badges({ tab, index }) {
   const { hass } = useHass();
   const { values } = useSettings();
   const now = useNow();
@@ -85,4 +86,4 @@ export function Badges({ tab, index }) {
       {items.map((item) => <Guard key={item.id} name={item.entity} watch={[item, hass.states[item.entity]]} fallback={<li className="is-entity"><button type="button" disabled><span>{item.name || item.entity}</span><small>{PROBLEM}</small></button></li>}><Badge item={item} now={now} /></Guard>)}
     </ul>
   );
-}
+});

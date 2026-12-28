@@ -17,7 +17,7 @@ export function isVisible(hass, entityId) {
   return !reg || (!reg.hidden && !reg.entity_category);
 }
 export const entitiesIn = (hass, domain) =>
-  Object.values(hass.states).filter((e) => domainOf(e.entity_id) === domain && isVisible(hass, e.entity_id));
+  Object.keys(hass.states).filter((id) => domainOf(id) === domain && isVisible(hass, id)).map((id) => hass.states[id]);
 
 // ---- Which tile belongs to this entity? ----
 const KIND = {

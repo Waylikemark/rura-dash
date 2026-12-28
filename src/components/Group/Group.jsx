@@ -4,6 +4,7 @@ import Guard, { PROBLEM } from "../Guard/Guard.jsx";
 import Tile from "../Tile/Tile.jsx";
 import { sizeOf } from "../Tile/size.js";
 import { useHass } from "../../hass/HassContext.jsx";
+import { scoped } from "../../hass/scope.jsx";
 import { showsNow, useSession } from "../../f1/session.js";
 import { isF1, sectionsOf, shouldShow } from "../../settings/layout.js";
 
@@ -25,7 +26,8 @@ export function Tiles({ tiles }) {
 }
 
 // Heading with tiles, possibly with more titles in between. If conditions leave nothing to show, the whole group disappears.
-export default function Group({ group }) {
+export default scoped(Group);
+function Group({ group }) {
   return (
     <Guard name="a group" watch={[group]} fallback={<section className="group">{group.name && <h2>{group.name}</h2>}<p className="guard-group">{PROBLEM}</p></section>}>
       <Sections group={group} />

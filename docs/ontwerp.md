@@ -39,6 +39,12 @@ De vervangende tekst "Kan niet getoond worden" gebruikt geen gegevens van de ent
 
 We gebruiken alleen stabiele, publieke interfaces: het `hass`-object, `hass.callService` en `panel_custom`. Kan het niet anders, dan valt het onderdeel stil terug en crasht het nooit.
 
+### Alleen tekenen wat verandert
+
+Home Assistant stuurt bij elke wijziging het hele huis opnieuw. Tegels, groepen, ondertitel en badges zijn daarom `scoped` (`src/hass/scope.jsx`): ze worden alleen opnieuw getekend als iets verandert wat ze gebruiken. Er is geen lijst die je moet bijhouden, want we zien vanzelf welke entiteiten een onderdeel leest.
+
+Zoek je iets tussen alle entiteiten, loop dan eerst de namen langs (`Object.keys(hass.states)`) en lees alleen wat je nodig hebt. `Object.values(hass.states)` telt als alles gebruiken.
+
 ## Indeling en opslag
 
 De indeling bestaat uit tabbladen, groepen en tegels: `tabs › groups › tiles`.
