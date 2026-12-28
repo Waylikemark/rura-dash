@@ -109,7 +109,7 @@ export default function TabsPage() {
       <TopBar
         title={active.name}
         compact={Boolean(scrolled[active.id])}
-        leading={isAdmin && <SidebarButton />}
+        leading={<SidebarButton wanted={values.appearance.sidebarButton} />}
         trailing={isAdmin && <GlassButton icon={GearSix} label="Instellingen" onClick={() => navigate("/settings")} />}
       />
       <div className="tabs-track" ref={track} onScroll={onScroll}>

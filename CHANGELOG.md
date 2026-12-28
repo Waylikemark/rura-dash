@@ -2,6 +2,11 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.32.1 (28 december 2026)
+
+### Opgelost
+- De knop voor de zijbalk van Home Assistant staat er nu voor iedereen, niet alleen voor beheerders. Per weergave uit te zetten bij Uiterlijk, bijvoorbeeld voor een wandtablet (#78).
+
 ## 1.32.0 (28 december 2026)
 
 ### Nieuw

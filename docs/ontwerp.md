@@ -113,6 +113,7 @@ Home Assistant laat een beheerder de startpagina van een ander account niet wijz
 ## Tabbladen
 
 - Alle tabbladen staan naast elkaar in een baan met scroll-snap (`pages/TabsPage.jsx`). Instelschermen schuiven eroverheen en scrollen nooit zijwaarts (`overflow-x: hidden` in `Page.css`), omdat de formaatgreep van een brede tegel 18 px buiten de tegel steekt.
+- De knop voor de zijbalk staat er voor iedereen, op dezelfde momenten als die van Home Assistant zelf (`showsSidebarButton`). Per weergave uit te zetten (`appearance.sidebarButton`); een beheerder houdt hem altijd.
 - De begroeting is de titel van het eerste tabblad. Staat hij uit (`tab.greeting = false`), dan staat de naam van het tabblad er (`greets` in `settings/header.js`).
 
 ### Tabbalk

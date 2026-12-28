@@ -1,4 +1,4 @@
-import { ChartLine, Drop } from "@phosphor-icons/react";
+import { ChartLine, Drop, SidebarSimple } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
@@ -40,6 +40,11 @@ export default function SettingsAppearancePage() {
       <Section title="Tabbalk" note="Uit: een rustige, bijna dichte balk.">
         <ListGroup
           rows={[{ icon: Drop, tone: "blue", label: "Liquid glass", value: <Switch checked={appearance.glass} label="Liquid glass" onChange={(glass) => patch({ glass })} /> }]}
+        />
+      </Section>
+      <Section title="Zijbalk" note="De knop linksboven opent het menu van Home Assistant, als dat niet al in beeld is. Zet je hem uit, bijvoorbeeld voor een wandtablet, dan zien alleen beheerders hem nog.">
+        <ListGroup
+          rows={[{ icon: SidebarSimple, tone: "gray", label: "Knop voor iedereen", value: <Switch checked={appearance.sidebarButton} label="Knop voor de zijbalk voor iedereen" onChange={(sidebarButton) => patch({ sidebarButton })} /> }]}
         />
       </Section>
       <Section title="Grafieken" note="De waarden links en de tijden onder een grafiek in het detailblad.">
