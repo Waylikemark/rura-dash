@@ -58,7 +58,7 @@ export function changeQueue(service, itemId) {
 }
 
 export function musicService(service, data) {
-  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: SOURCES.find((s) => s.play_as === playsFor && sourcesIn(queue[0].media_item).includes(s.id))?.id ?? sourcesIn(queue[0].media_item)[0] } }, next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
+  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: viaOf(started ?? queue[0].media_item) } }, next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
   if (service === "get_library") return { items: LIBRARY[data.media_type].filter((x) => has(x, data.search) && (!data.favorite || !data.search || favorites.has(x.uri))).slice(data.offset, data.offset + data.limit) };
   if (service === "search") return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !data.media_type || data.media_type.includes(kind) ? list.filter((x) => has(x, data.name)).slice(0, data.limit) : []]));
   return null;
@@ -78,11 +78,14 @@ function songsOf(found) {
 
 // What a player reports when this starts to play.
 let playsFor; // plays through the service of this one
+let started;
+const viaOf = (song) => SOURCES.find((s) => s.play_as === playsFor && sourcesIn(song).includes(s.id))?.id ?? sourcesIn(song)[0];
 export function songOf({ media_id, start_item, username }) {
   playsFor = username;
   const all = Object.values(LIBRARY).flat();
   const picked = all.find((x) => x.uri === (start_item ?? media_id));
   const song = picked?.media_type === "track" ? picked : LIBRARY.track.find((t) => t.name === ALBUMS.find(([name, artist]) => name === picked?.name || artist === picked?.name)?.[3][0]) ?? picked;
   const album = ALBUMS.find(([, , , songs]) => songs.includes(song?.name));
+  started = song;
   return song && { media_title: song.name, media_artist: song.artists?.[0]?.name, media_album_name: album?.[0], entity_picture: song.image, media_content_type: "music", media_duration: 221, media_position: 0, media_position_updated_at: new Date().toISOString() };
 }
