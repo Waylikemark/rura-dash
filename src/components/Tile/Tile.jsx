@@ -3,6 +3,7 @@ import { Check, Flame, Snowflake, X } from "@phosphor-icons/react";
 import Bundle from "../Bundle/Bundle.jsx";
 import Guard, { PROBLEM } from "../Guard/Guard.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
+import { scoped } from "../../hass/scope.jsx";
 import { useNow } from "../../hass/useNow.js";
 import { contentText } from "../../hass/content.js";
 import { isFan } from "../../hass/fans.js";
@@ -39,7 +40,8 @@ function EmptyTile({ tile, status }) {
 }
 
 // A tile that cannot be drawn says so; the others are not affected.
-export default function Tile({ tile }) {
+export default scoped(Tile);
+function Tile({ tile }) {
   const { hass } = useHass();
   return (
     <Guard name={tile.entity ?? tile.id} watch={[tile, hass.states[tile.entity]]} fallback={<EmptyTile tile={tile} status={PROBLEM} />}>
@@ -222,7 +224,7 @@ function MediaTile(props) {
   const Fallback = entityIcon(e.entity_id, e, props.tile?.icon, label); // the chosen icon; music notes by default
   return (
     <Card
-      {...props} label={title && !streamer ? title : label} onToggle={() => (!isPlayerOn(e) && mediaCan(e).power ? setPower(hass, e, true) : playPause(hass, e))}
+      {...props} label={title && !streamer ? title : label} onToggle={isTvSound(e) ? undefined : () => (!isPlayerOn(e) && mediaCan(e).power ? setPower(hass, e, true) : playPause(hass, e))}
       status={title && !streamer ? [e.state !== "playing" && statusText(hass, e), a.media_artist, label].filter(Boolean).join(" · ") : tv ? TV_SOUND : undefined}
       image={<span className="tile-art">{title ? <Artwork e={e} size={22} icon={Fallback} /> : <Fallback size={22} weight="fill" />}</span>}
     />

@@ -2,6 +2,14 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.31.2 (28 december 2026)
+
+### Verbeterd
+- Lichter voor je tablet en telefoon: verandert er iets in Home Assistant, dan wordt alleen opnieuw getekend wat dat gebruikt. Dat kost ongeveer vijf keer minder rekenwerk (#76).
+
+### Opgelost
+- Staat Tikken bij een soundbar op "Afspelen of pauzeren", dan opent de tegel bij tv-geluid nu het detailblad in plaats van een pauze te sturen (#76).
+
 ## 1.31.1 (28 december 2026)
 
 ### Opgelost

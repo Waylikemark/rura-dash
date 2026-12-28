@@ -12,7 +12,8 @@ const platformOf = (hass, id) => hass.entities?.[id]?.platform;
 export const isMusicAssistant = (hass, e) => platformOf(hass, e?.entity_id) === "music_assistant";
 const isPlayer = (id) => domainOf(id) === "media_player";
 // A screen that can show a dashboard of Music Assistant is a player too, but not one for music.
-const massPlayers = (hass) => Object.values(hass.states).filter((e) => isPlayer(e.entity_id) && isMusicAssistant(hass, e) && !hass.entities[e.entity_id].hidden && e.attributes.device_class !== "tv");
+const playersIn = (hass) => Object.keys(hass.states).filter(isPlayer).map((id) => hass.states[id]);
+const massPlayers = (hass) => playersIn(hass).filter((e) => isMusicAssistant(hass, e) && !hass.entities[e.entity_id].hidden && e.attributes.device_class !== "tv");
 // A box for the tv shows its apps when you browse, no music.
 const browses = (hass, e) => can(e, BROWSE) && can(e, PLAY_MEDIA) && !["tv", "projector"].includes(e.attributes.device_class) && !isStreamer(hass, e);
 
@@ -46,7 +47,7 @@ export function musicPlayerOf(hass, e, tile) {
 // Everything you can choose music with, by name: Music Assistant, and other players that have no twin there.
 export function musicPlayers(hass) {
   const mass = massPlayers(hass);
-  const others = Object.values(hass.states).filter((e) => isPlayer(e.entity_id) && !isMusicAssistant(hass, e) && !hass.entities?.[e.entity_id]?.hidden && browses(hass, e) && !twinOf(hass, e));
+  const others = playersIn(hass).filter((e) => !isMusicAssistant(hass, e) && !hass.entities?.[e.entity_id]?.hidden && browses(hass, e) && !twinOf(hass, e));
   return [...mass, ...others].sort((a, b) => entityName(a).localeCompare(entityName(b), "nl"));
 }
 
