@@ -274,7 +274,7 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Tv-geluid van een soundbar (`isTvSound`) heeft geen titel en geen knoppen: pauze en volgende horen bij het kastje. Er staat "Geluid van de tv". Dat geldt ook op de tegel en in de grote speler.
 - Speelt er meer, dan veeg je opzij. Wat speelt staat vooraan, daarna het nieuwste.
 
-**Grote speler** (`components/Player/`): opent vanuit de balk en vanuit het detailblad. Hij werkt met elke mediaspeler; wat een speler niet ondersteunt, staat er niet.
+**Grote speler** (`components/Player/`): opent vanuit de balk en vanuit het detailblad. Hij werkt met elke mediaspeler; wat een speler niet ondersteunt, staat er niet. Zonder titel of bij tv-geluid zou hij bijna leeg zijn (`fillsPlayer`). Dan opent de balk het detailblad, met alle bediening.
 
 - De voortgang rekenen we uit met de laatst gemelde plek en tijd. Zonder lengte (radio) is er geen balkje.
 - De achtergrond is de hoes zelf, klein getekend, vervaagd en vergroot. Dat is veel lichter dan een groot vlak vervagen.
@@ -352,10 +352,10 @@ Elk blad heeft dezelfde volgorde: titel, het grote staande vlak, ronde knoppen, 
 
 **Mediaspeler** (`Detail/MediaControls.jsx`):
 
-- De kop is wat er speelt, met de naam van de speler eronder. Tikken opent de grote speler, slepen verplaatst het blad. Speelt er niets met een titel, dan is de speler zelf de titel.
+- De kop is wat er speelt, met de naam van de speler eronder. Tikken opent de grote speler, als die iets te tonen heeft; slepen verplaatst het blad. Speelt er niets met een titel, dan is de speler zelf de titel.
 - Aan/uit staat in de kop. Is de stand een aanname, dan blijven het twee knoppen in het blad.
 - Is er een afstandsbediening, dan komt die op de plek van het grote vlak. Zachter en harder staan in zijn onderste rij, en er komen geen extra afspeelknoppen.
-- Onderaan staan hoogstens drie knoppen: bron of app, Muziek en Luidsprekers. Luidsprekers niet bij film of tv-geluid; dat kan in de grote speler.
+- Onderaan staan hoogstens drie knoppen: bron of app, Muziek en Luidsprekers. Luidsprekers niet bij een film; dat kan in de grote speler.
 - Wanneer de stand veranderde, staat bij de geschiedenis.
 
 ### Standen en slepen

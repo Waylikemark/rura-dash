@@ -21,6 +21,9 @@ export function isVideo(hass, e) {
 // A soundbar that passes on the sound of the tv. "TV" is all it says, and there is nothing to pause or skip: that is up to the box or the tv.
 export const isTvSound = (e) => e.attributes.source === "TV" && e.attributes.media_title === "TV";
 export const TV_SOUND = "Geluid van de tv";
+// Is there something to show large? Without a title, or with only the sound of the tv, the large player would be an empty screen: then the
+// sheet with the controls has everything there is.
+export const fillsPlayer = (e) => Boolean(e.attributes.media_title) && !isTvSound(e);
 export const titleOf = (e) => (isTvSound(e) ? TV_SOUND : e.attributes.media_title);
 
 const plays = (e) => ["playing", "buffering"].includes(e.state);

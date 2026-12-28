@@ -163,7 +163,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
         <div className="player-controls">
           <div className="player-title">
             {shown && title && <span className="playing-art"><Artwork e={e} /></span>}
-            <div><h2>{title ?? "Er speelt niets"}</h2><p>{below}</p></div>
+            <div><h2>{title ?? (e.state === "playing" ? "Speelt" : "Er speelt niets")}</h2><p>{below}</p></div>
             {heart && <Favorite key={queue.data?.now?.uri ?? title} host={host} button={heart} now={queue.data?.now} say={say} />}
           </div>
           {title && !shown && <Progress key={`${title}|${a.media_duration}`} e={e} can={can} />}

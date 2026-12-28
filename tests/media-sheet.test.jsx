@@ -23,7 +23,9 @@ describe("the top", () => {
   });
   it("says it when it is paused, and calls the sound of the tv by its name", () => {
     expect(head(make("paused", { media_title: "Song", media_content_type: "music" }))).toContain("<p>Gepauzeerd · Speaker</p>");
-    expect(head(make("playing", { media_title: "TV", source: "TV" }))).toContain("<h2>Geluid van de tv</h2><p>Speaker</p>");
+    const tv = head(make("playing", { media_title: "TV", source: "TV" }));
+    expect(tv).toContain("<h2>Geluid van de tv</h2><p>Speaker</p>");
+    expect(tv).not.toContain("<button"); // the large player would be empty
   });
   it("is the player itself when nothing plays, also if it still reports its last title while off", () => {
     for (const e of [make("idle"), make("off", { media_title: "Song" })]) {
