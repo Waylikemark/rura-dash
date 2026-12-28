@@ -35,7 +35,8 @@ Dit bestand bevat de regels voor het werk aan dit project. De uitleg staat in:
 - Uitzondering: een wijziging in alleen `CLAUDE.md` mag Claude zelf op `main` zetten, met `[skip ci]` in de commit.
 - Elke PR met code verhoogt de versie, krijgt een stuk bovenaan `CHANGELOG.md` en werkt de README en `docs/` bij als die niet meer kloppen. Stappen: "Een versie uitbrengen" in `docs/ontwikkelen.md`. `tests/version.test.js` controleert de nummers.
 - Een PR met alleen documentatie verhoogt de versie niet.
-- Een nieuwe versie is eerst een pre-release. **Vrijgeven doet de eigenaar**, of Claude alleen als hij daarom vraagt.
+- Waar we aan werken is eerst een testversie: `1.33.0-beta.1`, `beta.2`, enzovoort. Bundel kleine wijzigingen in één PR.
+- Een versie zonder `beta` gaat na het mergen naar iedereen. Maak zo'n PR alleen als de eigenaar erom vraagt; **vrijgeven doet hij** door hem te mergen.
 - Zeg eerlijk wat wel en niet is getest. Noem iets pas opgelost als dat is aangetoond met `npm test`, `npm run dev` of een echte HA.
 
 ## Nog te doen
