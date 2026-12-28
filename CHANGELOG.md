@@ -2,6 +2,15 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.32.0 (28 december 2026)
+
+### Nieuw
+- Weerblok met nu, de komende uren en de komende dagen, op een lucht die met het weer meekleurt. Wissel tussen weer, neerslag en wind. Toevoegen via Toevoegen › Blokken, of kies bij je weerdienst een andere vorm (#77).
+- Detailblad voor het weer: een grafiek per dag voor temperatuur, neerslag en wind, met onder andere vochtigheid, luchtdruk en uv-index (#77).
+- Eigen weericonen in kleur. Een gewone weertegel toont nu ook de temperatuur (#77).
+
+Je ziet wat je weerdienst levert. Buienradar geeft in Home Assistant alleen dagen, Met.no ook uren.
+
 ## 1.31.2 (28 december 2026)
 
 ### Verbeterd

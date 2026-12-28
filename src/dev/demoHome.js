@@ -1,4 +1,5 @@
 // Demo home for `npm run dev` and the tests. Everything in it is made up.
+import { sunTimes } from "./demoWeather.js";
 import { COVER as SONG_COVER } from "./demoMusic.js";
 import { DEMO_TABS } from "./demoLayout.js";
 
@@ -124,7 +125,8 @@ const LIST = [
   e("fan.demo_ventilatie", "on", { friendly_name: "Ventilatie", percentage: 40, percentage_step: 1, preset_mode: "auto", preset_modes: ["auto", "night", "boost"], supported_features: 1 | 8 | 16 | 32 }, B),
   e("fan.demo_vloerventilator", "off", { friendly_name: "Vloerventilator", percentage: 0, percentage_step: 20, oscillating: false, supported_features: 1 | 2 | 16 | 32 }, S),
   // Other
-  e("weather.demo_thuis", "partlycloudy", { friendly_name: "Thuis", temperature: 6.2, humidity: 82, wind_speed: 14, temperature_unit: "°C", wind_speed_unit: "km/h" }),
+  e("weather.demo_thuis", "partlycloudy", { friendly_name: "Thuis", temperature: 6.2, humidity: 82, wind_speed: 14, temperature_unit: "°C", apparent_temperature: 3.1, wind_gust_speed: 31, wind_bearing: 225, pressure: 1012, pressure_unit: "hPa", uv_index: 0, visibility: 14, visibility_unit: "km", dew_point: 3.4, precipitation_unit: "mm", supported_features: 3, wind_speed_unit: "km/h" }),
+  e("sun.sun", "below_horizon", sunTimes()),
   e("scene.demo_film", "2026-11-30T20:15:00+00:00", { friendly_name: "Film kijken" }, W),
 ];
 

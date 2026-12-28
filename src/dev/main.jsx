@@ -1,3 +1,4 @@
+import { forecast } from "./demoWeather.js";
 import { changeQueue, makeFavorite, browseMusic, musicService, songOf } from "./demoMusic.js";
 import "../panel.jsx";
 import { hsColor } from "../hass/selectors.js";
@@ -301,6 +302,10 @@ const setJob = (id, areas) => {
 const connection = {
   subscribeMessage(callback, msg) {
     if (msg.type.startsWith("f1_sensor/")) return f1Subscribe(callback, msg);
+    if (msg.type === "weather/subscribe_forecast") {
+      const t = setTimeout(() => callback({ type: msg.forecast_type, forecast: forecast(msg.forecast_type) }), 250);
+      return Promise.resolve(async () => clearTimeout(t));
+    }
     if (msg.type === "rura_dash/vacuum_jobs") {
       jobListeners.add(callback);
       callback(jobs);

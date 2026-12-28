@@ -3,6 +3,7 @@ import { Problem } from "../F1/parts.jsx";
 import Guard, { PROBLEM } from "../Guard/Guard.jsx";
 import Tile from "../Tile/Tile.jsx";
 import { sizeOf } from "../Tile/size.js";
+import { isForecast } from "../../hass/weather.js";
 import { useHass } from "../../hass/HassContext.jsx";
 import { scoped } from "../../hass/scope.jsx";
 import { showsNow, useSession } from "../../f1/session.js";
@@ -14,7 +15,7 @@ export function Tiles({ tiles }) {
     <div className="tiles">
       {tiles.map((t) => {
         if (isF1(t)) return <div key={t.id} className="tiles-cell" style={{ "--b": 12, "--h": 1 }}><Guard name={t.f1} watch={[t]} fallback={<Problem block={t} text={PROBLEM} />}><F1Block block={t} /></Guard></div>;
-        const { columns, rows } = sizeOf(t);
+        const { columns, rows } = isForecast(t) ? { columns: 12, rows: 1 } : sizeOf(t); // the weather is as high as what is in it
         return (
           <div key={t.id} className="tiles-cell" style={{ "--b": columns, "--h": rows }}>
             <Tile tile={t} />

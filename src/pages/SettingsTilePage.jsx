@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ArrowsIn, BellRinging, Check, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, SpeakerHifi, Stack, Television, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsIn, BellRinging, Broadcast, Check, CloudSun, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, SpeakerHifi, Stack, Television, TextAa, X } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
+import { Tiles } from "../components/Group/Group.jsx";
 import SizePicker from "../components/SizePicker/SizePicker.jsx";
 import { kindOfTile } from "../components/Tile/size.js";
 import { CONTROLS, GRAPH_HOURS, canInline, chooseControls, graphHoursOf, possibleControls, setInline, visibleControls } from "../components/Tile/controls.js";
@@ -16,7 +17,7 @@ import Select from "../components/controls/Select/Select.jsx";
 import { NO_REMOTE, remoteOf } from "../hass/appletv.js";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
-import { domainOf, entityName, isAlarmSensor, mediaCan } from "../hass/selectors.js";
+import { domainOf, entitiesIn, entityName, isAlarmSensor, mediaCan } from "../hass/selectors.js";
 import ContentChoice from "../components/ContentChoice/ContentChoice.jsx";
 import { isFan } from "../hass/fans.js";
 import { entityIcon, isFanIcon } from "../icons/index.js";
@@ -27,6 +28,7 @@ import SettingsCleanPage from "./SettingsCleanPage.jsx";
 import { NO_MAP, allSelects, inSheet, isClean, mapsOf, withSheet } from "../hass/vacuum.js";
 import { NO_MUSIC, isMusicAssistant, musicPlayerOf, musicPlayers } from "../hass/music.js";
 import { LINGER_MS } from "../hass/nowplaying.js";
+import { FORECASTS, forecastsOf, isForecast, isWeather } from "../hass/weather.js";
 import { shortName } from "../hass/rooms.js";
 import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
@@ -68,23 +70,26 @@ function TileOptions({ tabId, groupId, tileId }) {
   const tabs = tabsFrom(values);
   const tile = tabs.find((t) => t.id === tabId)?.groups.find((g) => g.id === groupId)?.tiles.find((x) => x.id === tileId);
   const e = tile && hass.states[tile.entity];
-  const [part, setPart] = useState("size");
+  const [chosen, setPart] = useState("size");
   if (isHeading(tile)) return <SettingsHeadingPage heading={tile} ids={{ tabId, groupId, tileId }} />;
   if (isF1(tile)) return <SettingsF1Page block={tile} ids={{ tabId, groupId, tileId }} />;
   if (isLink(tile)) return <SettingsLinkPage tile={tile} ids={{ tabId, groupId, tileId }} />;
   if (isClean(tile)) return <SettingsCleanPage tile={tile} ids={{ tabId, groupId, tileId }} />;
   const update = (fn) => updateTile(hass, tabId, groupId, tileId, fn);
   const props = { hass, tile, e, tabs, values, ids: { tabId, groupId, tileId }, update, set: (key, value) => update((x) => withOption(x, key, value)) };
+  const forecast = isForecast(tile);
+  const part = forecast && ["size", "touch"].includes(chosen) ? "look" : chosen;
   const parts = [
-    { value: "size", label: "Formaat" }, { value: "look", label: "Uiterlijk" },
-    e && { value: "touch", label: "Aanraken" }, { value: "more", label: "Meer" },
+    !forecast && { value: "size", label: "Formaat" }, { value: "look", label: "Uiterlijk" },
+    e && !forecast && { value: "touch", label: "Aanraken" }, { value: "more", label: "Meer" },
   ].filter(Boolean);
 
   return (
     <SettingsScreen title={tile && tileName(hass, tile)} subtitle={tile?.members ? "Gegroepeerde kaart" : tile?.entity} backTo={settingsPath(tabId, groupId)} exists={Boolean(tile)}>
       {tile && (
         <>
-          <SizePicker tile={tile} onChange={(size) => update(({ inline: _i, ...x }) => ({ ...x, ...size }))} />
+          {tile.entity && isWeather(tile.entity) && <WeatherChoice {...props} />}
+          {forecast ? <div inert=""><Tiles tiles={[tile]} /></div> : <SizePicker tile={tile} onChange={(size) => update(({ inline: _i, ...x }) => ({ ...x, ...size }))} />}
           <Segmented label="Onderdeel" value={part} options={parts} onChange={setPart} />
           {part === "size" && <SizePanel {...props} />}
           {part === "look" && <LookPanel {...props} />}
@@ -95,6 +100,29 @@ function TileOptions({ tabId, groupId, tileId }) {
       )}
     </SettingsScreen>
   );
+}
+
+// Weather: how much of the forecast, and from which source.
+function WeatherChoice({ hass, tile, e, update, set }) {
+  const sources = entitiesIn(hass, "weather");
+  const possible = e ? forecastsOf(e) : [];
+  const value = possible.includes(tile.forecast) ? tile.forecast : tile.forecast ? null : "";
+  return (
+    <Section title="Weer" note={e && !possible.includes("hours") ? "Deze bron geeft geen verwachting per uur. Kies een andere bron, zoals Met.no, als je die wilt zien." : undefined}>
+      <ListGroup
+        rows={[
+          { icon: CloudSun, tone: "blue", label: "Tonen", value: <Select label="Tonen" value={value} placeholder={FORECASTS[tile.forecast]} options={[{ value: "", label: "Gewone tegel" }, ...possible.map((f) => ({ value: f, label: { now: "Nu", all: "Alles" }[f] ?? `Nu en ${FORECASTS[f].toLowerCase()}` }))]} onChange={(v) => set("forecast", v || undefined)} /> },
+          (sources.length > 1 || !e) && sources.length > 0 && { icon: Broadcast, tone: "teal", label: "Bron", value: <Select label="Bron" value={e ? tile.entity : null} placeholder="Niet gevonden" options={sources.map((s) => ({ value: s.entity_id, label: entityName(s) }))} onChange={(id) => id && update((x) => withSource(x, hass.states[id]))} /> },
+        ].filter(Boolean)}
+      />
+    </Section>
+  );
+}
+// Another source may give less: then the most it has of what was shown.
+function withSource(tile, e) {
+  const can = forecastsOf(e);
+  const { forecast, ...rest } = { ...tile, entity: e.entity_id };
+  return forecast ? { ...rest, forecast: can.includes(forecast) ? forecast : can.at(-1) } : rest;
 }
 
 // How large, and which controls are in it.
@@ -191,7 +219,7 @@ function LookPanel({ hass, tile, e, ids, update, set }) {
       <Section title="Naam" note={tile.members ? undefined : "Laat leeg voor de naam uit Home Assistant."}>
         <FieldRow icon={TextAa} label="Naam" value={tile.name ?? ""} placeholder={tileName(hass, { ...tile, name: "" })} onChange={(t) => set("name", t)} />
       </Section>
-      {e && (
+      {e && !isForecast(tile) && (
         <Section title="Tekst onder de naam" note={content?.length ? "Sleep aan het greepje voor de volgorde. Meldt het apparaat iets even niet, dan blijft het weg. Bij een andere entiteit staat er dan een streepje." : undefined}>
           <ContentChoice e={e} content={content} label="Tekst onder de naam" none="Geen" onChange={setContent} onOther={() => navigate(settingsPath(ids.tabId, ids.groupId, ids.tileId, "content"))} />
         </Section>
@@ -211,12 +239,12 @@ function LookPanel({ hass, tile, e, ids, update, set }) {
         </Section>
       )}
       {e && domainOf(tile.entity) === "media_player" && <RemoteChoice hass={hass} tile={tile} e={e} set={set} />}
-      <Section title="Icoon">
+      {!isForecast(tile) && <Section title="Icoon">
         {e && isFan(e) && isFanIcon(entityIcon(tile.entity, e, tile.icon)) && (
           <ListGroup rows={[{ icon: Fan, tone: "teal", label: "Draaien als hij aan is", value: <Switch checked={!tile.noSpin} label="Draaien als hij aan is" onChange={(on) => set("noSpin", !on)} /> }]} />
         )}
         <IconRow selected={tile.icon} automatic={entityIcon(tile.entity ?? tile.members[0]?.entity ?? "", e, undefined, tileName(hass, tile), tile.coverType)} to={settingsPath(ids.tabId, ids.groupId, ids.tileId, "icon")} />
-      </Section>
+      </Section>}
     </>
   );
 }

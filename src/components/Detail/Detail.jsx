@@ -33,6 +33,8 @@ import VacuumMap from "./VacuumMap.jsx";
 import { batteryText, isClean } from "../../hass/vacuum.js";
 import Player, { ChooseMusic, PlayingNow } from "../Player/Player.jsx";
 import RoundButton from "./RoundButton.jsx";
+import { WeatherDetail, knows } from "../Weather/Weather.jsx";
+import { isWeather } from "../../hass/weather.js";
 import RemotePad from "./RemotePad.jsx";
 import VolumeButtons from "./VolumeButtons.jsx";
 import { appOf, remoteOf, sourcesOf } from "../../hass/appletv.js";
@@ -74,7 +76,7 @@ const PULL_PX = 2; // pulling down on the content takes over after this much: sm
 const GRAB_PX = 6; // as far as you have to drag before it counts as dragging (a tap stays a tap)
 // Dragging the sheet may never start on something with a gesture of its own (sliders, wheel, dial, buttons, graph, map). Only the control
 // itself counts, not the empty space around it: next to a slider you pull the sheet, on the slider you set the value.
-const OWN_GESTURE = 'button, a, input, select, textarea, label, [role="slider"], [role="radio"], [role="switch"], [role="application"], .dial, .scrub, .person-map, .vacuum-view';
+const OWN_GESTURE = 'button, a, input, select, textarea, label, [role="slider"], [role="radio"], [role="switch"], [role="application"], .dial, .scrub, .person-map, .vacuum-view, .weather-hours';
 const PAD = 36; // padding above and below the controls in the scrolling part
 
 function Sheet({ tile, close }) {
@@ -440,6 +442,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
   }
   if (kind === "media") return <><PlayingNow e={e} tile={tile} /><MediaControls e={e} tile={tile} /><ChooseMusic e={e} tile={tile} /></>;
   if (kind === "vacuum") return <VacuumControls e={e} tile={tile} />;
+  if (isWeather(e.entity_id)) return knows(e) ? <WeatherDetail e={e} /> : null;
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
   return null;
 }

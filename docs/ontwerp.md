@@ -312,6 +312,16 @@ Een speler telt als streamingkastje door zijn naam of omdat er een `remote.*` bi
 - **Remote zoeken:** eerst `tile.remote`, anders de remote van hetzelfde apparaat. Nooit op naam. `tile.remote = "none"` betekent bewust geen.
 - **Typen** (`apple_tv.set_keyboard_text`) kan alleen als het apparaat een toetsenbordsensor heeft en de `config_entry_id` op te halen is. Dat laatste kunnen alleen beheerders. Het tekstveld heeft `user-select: text`, anders werkt typen op iOS niet.
 
+### Weer
+
+De gegevens staan in `hass/weather.js`, de weergave in `components/Weather/`. Een weerdienst is een gewone tegel. Met `tile.forecast` (`now`, `hours`, `days` of `all`) wordt het een blok over de volle breedte, zo hoog als de inhoud.
+
+- **Verwachting:** komt los van de stand, via `weather/subscribe_forecast`. Wat een bron niet levert, staat er niet en is ook niet te kiezen. Geeft een bron dag en nacht apart, dan voegen we ze samen tot één dag.
+- **Regenkans:** bij het weertype staat een kans vanaf 20%, of als er neerslag wordt verwacht. Onder Neerslag staat alles. Geeft de bron geen kans, dan staan er millimeters.
+- **Zon of maan:** volgt uit `sun.sun`, die alleen de eerstvolgende opkomst en ondergang meldt. Voor latere uren rekenen we met dezelfde tijd een dag later. Dat gebruiken we alleen voor het icoon.
+- **Altijd op een lucht**, ook in de lichte weergave: witte wolken heb je anders niet in beeld. De iconen zijn zelf getekend (`WeatherIcon.jsx`); neem geen iconen van Apple over.
+- Onbereikbaar: "Weer niet bereikbaar", zonder oude cijfers.
+
 ### Scripts, scènes en knoppen
 
 Na het tikken verschijnt een groen vinkje met "Uitgevoerd", en trilt de telefoon kort. Bij een script staat er "Gestart", want het kan nog bezig zijn. Een knop of script toont verder geen stand.
