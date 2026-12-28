@@ -369,6 +369,10 @@ Het blad heeft twee standen (`detents.js`): half, met alleen de bediening, en vo
 - In de halve stand ligt de onderkant gelijk met die van de tabbalk. In de volledige stand loopt het blad tot de schermranden, met alleen ronde bovenhoeken en een maximale breedte van 480 px. `--sheet-t` regelt de overgang.
 - De ruimte van 20 px onder `.detail-scroll` is bewust. Zonder die ruimte is de volgende kop zichtbaar in de halve stand.
 
+### Van blad naar grote speler
+
+Het blad en de grote speler zijn twee losse onderdelen, maar de overgang is één beweging (`morph.js`). Van het blad dat verdwijnt maken we een kopie die vervaagt, terwijl het nieuwe blad ernaartoe of ervandaan groeit. De hoes gaat mee van klein naar groot en terug. De donkere achtergrond blijft staan. Bij "beperk beweging" is er geen overgang.
+
 ### Openen terwijl je vinger nog ligt
 
 Het blad opent terwijl je de tegel nog ingedrukt houdt. Daarom geldt:

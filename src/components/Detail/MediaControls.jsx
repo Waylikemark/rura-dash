@@ -102,7 +102,7 @@ export default function MediaControls({ e, tile }) {
             />
           )}
           {music && <button type="button" onClick={() => (detail.close(), navigate(musicPath(music.entity_id)))}><MusicNotes size={18} weight="fill" aria-hidden />Muziek</button>}
-          {speakers && <button type="button" onClick={() => detail.openPlayer(tile, "speakers")}><SpeakerHifi size={18} weight="fill" aria-hidden />Luidsprekers</button>}
+          {speakers && <button type="button" onClick={(ev) => detail.openPlayer(tile, { view: "speakers", from: ev.currentTarget.closest(".detail-sheet") })}><SpeakerHifi size={18} weight="fill" aria-hidden />Luidsprekers</button>}
         </div>
       )}
     </>
