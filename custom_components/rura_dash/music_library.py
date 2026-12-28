@@ -16,6 +16,7 @@ FOUND = {"artist": "artists", "album": "albums", "track": "tracks", "playlist": 
 NO_SERVICE = (None, "library", "builtin", "ambient_sounds")  # part of Music Assistant itself, everyone has them
 TIMEOUT = 30
 MAX_ITEMS = 100
+MAX_USERS = 20
 
 
 def _text(value, limit=200):
@@ -64,6 +65,12 @@ def command(get, args, user_id):
         if not where or not item:
             raise ValueError("not an artist")
         return "music/artists/artist_albums", {"item_id": urllib.parse.unquote(item), "provider_instance_id_or_domain": where, "user": user}
+    if get == "tracks":
+        kind = next((x for x in ("album", "playlist") if f"://{x}/" in _text(args.get("uri"), 500)), None)
+        where, _, item = args["uri"].partition(f"://{kind}/")
+        if not kind or not where or not item:
+            raise ValueError("not an album or playlist")
+        return f"music/{kind}s/{kind}_tracks", {"item_id": urllib.parse.unquote(item), "provider_instance_id_or_domain": where, "user": user}
     raise ValueError("unknown question")
 
 
@@ -111,6 +118,55 @@ def answer(get, result, base):
     return [slim(x, base) for x in result if x.get("uri")]
 
 
+def owners(configs):
+    """Return who owns which service: {service: user of Music Assistant}. Only the services the integration itself may use are in here."""
+    return {x.get("instance_id"): (x.get("access") or {}).get("owner") for x in configs or [] if (x.get("access") or {}).get("owner")}
+
+
+def play_as(sources, owner, sees):
+    """Return on behalf of whom something plays through each service: {service: user}.
+
+    Music Assistant has no choice of service when you play a song or an album. It does always take the service of the one it plays for first. So
+    that is the owner; and if we may not know the owner, someone who can use no other service. sees: {user: services this user may use}.
+    """
+    # your own files are no account of someone, and are not in the way of a song that only a service has
+    seen = {user: {x for x in services if not x.startswith("filesystem")} for user, services in sees.items()}
+    found = {}
+    for source in sources:
+        user = owner.get(source) or next((user for user, services in sorted(seen.items()) if services == {source}), None)
+        if user:
+            found[source] = user
+    return found
+
+
+async def _call(session, base, token, name, data):
+    body = {"message_id": "rura_dash", "command": name, "args": data}
+    async with asyncio.timeout(TIMEOUT), session.post(f"{base}/api", json=body, headers={"Authorization": f"Bearer {token}"}, allow_redirects=False) as response:
+        if response.status != 200:
+            raise ValueError(f"the server answered {response.status}")
+        return await response.json(content_type=None)
+
+
+async def _add_play_as(call, sources):
+    """Add to every service on behalf of whom it plays. What the server does not want to say is left out."""
+
+    async def quiet(name, data):
+        try:
+            return await call(name, data)
+        except (ValueError, TimeoutError):
+            return None
+
+    ids = [x["id"] for x in sources]
+    owner = owners(await quiet("config/providers", {"provider_type": "music"}))
+    sees = {}
+    if any(x not in owner for x in ids):
+        users = [x["user_id"] for x in await quiet("auth/users", {}) or [] if x.get("enabled", True) and x.get("role") not in ("service", "guest")][:MAX_USERS]
+        starts = await asyncio.gather(*(quiet("music/browse", {"user": x}) for x in users))
+        sees = {user: {x["id"] for x in answer("sources", start, "")} for user, start in zip(users, starts, strict=True) if start}
+    found = play_as(ids, owner, sees)
+    return [{**x, **({"play_as": found[x["id"]]} if x["id"] in found else {})} for x in sources]
+
+
 async def ask(session, server, token, get, args, user_id):
     """Ask the server and return the answer for the dashboard."""
     parts = urllib.parse.urlsplit(server)
@@ -118,8 +174,9 @@ async def ask(session, server, token, get, args, user_id):
         raise ValueError("no access to the server")
     base = server.rstrip("/")
     name, data = command(get, args, user_id)
-    body = {"message_id": "rura_dash", "command": name, "args": data}
-    async with asyncio.timeout(TIMEOUT), session.post(f"{base}/api", json=body, headers={"Authorization": f"Bearer {token}"}, allow_redirects=False) as response:
-        if response.status != 200:
-            raise ValueError(f"the server answered {response.status}")
-        return answer(get, await response.json(content_type=None), base)
+
+    async def call(name, data):
+        return await _call(session, base, token, name, data)
+
+    result = answer(get, await call(name, data), base)
+    return await _add_play_as(call, result) if get == "sources" and len(result) > 1 else result

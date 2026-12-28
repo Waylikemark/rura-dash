@@ -5,14 +5,14 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components/rura_dash"))
-from music_library import answer, command, slim  # noqa: E402
+from music_library import answer, command, owners, play_as, slim  # noqa: E402
 
 BASE = "http://music.example:8095"
 
 
 class CommandTest(unittest.TestCase):
     def test_always_on_behalf_of_who_is_looking(self):
-        for get, args in (("sources", {}), ("library", {"kind": "album"}), ("search", {"text": "eb"}), ("artist", {"uri": "library://artist/3"})):
+        for get, args in (("sources", {}), ("library", {"kind": "album"}), ("search", {"text": "eb"}), ("artist", {"uri": "library://artist/3"}), ("tracks", {"uri": "library://album/3"})):
             self.assertEqual(command(get, args, "me")[1]["user"], {"provider": "homeassistant", "user_id": "me", "required": False})
         self.assertEqual(command("library", {"kind": "album", "user": "someone"}, "me")[1]["user"]["user_id"], "me")
 
@@ -24,8 +24,12 @@ class CommandTest(unittest.TestCase):
         self.assertNotIn("providers", command("search", {"text": "eb"}, "me")[1])
         self.assertEqual(command("artist", {"uri": "spotify--a://artist/x%2F1"}, "me")[1]["item_id"], "x/1")
 
+    def test_what_is_in_it(self):
+        name, args = command("tracks", {"uri": "spotify--a://playlist/x%2F1"}, "me")
+        self.assertEqual((name, args["item_id"], args["provider_instance_id_or_domain"]), ("music/playlists/playlist_tracks", "x/1", "spotify--a"))
+
     def test_nothing_else(self):
-        for get, args in (("config/providers", {}), ("library", {"kind": "../config"}), ("library", {}), ("library", {"kind": "album", "limit": -1}), ("search", {"text": ""}), ("search", {"text": 3}), ("artist", {"uri": "library://album/1"}), ("library", {"kind": "album", "source": ["a"]})):
+        for get, args in (("config/providers", {}), ("library", {"kind": "../config"}), ("library", {}), ("library", {"kind": "album", "limit": -1}), ("search", {"text": ""}), ("search", {"text": 3}), ("artist", {"uri": "library://album/1"}), ("tracks", {"uri": "library://artist/1"}), ("tracks", {"uri": "library://album/"}), ("tracks", {}), ("library", {"kind": "album", "source": ["a"]})):
             with self.assertRaises(ValueError, msg=(get, args)):
                 command(get, args, "me")
 
@@ -56,6 +60,21 @@ class AnswerTest(unittest.TestCase):
         self.assertNotIn("secret", str(got))
         self.assertEqual([len(got[k]) for k in ("tracks", "albums")], [1, 0])
 
+
+
+class PlayAsTest(unittest.TestCase):
+    A, S, F = "apple_music--a", "spotify--b", "filesystem_local--c"
+
+    def test_the_owner(self):
+        configs = [{"instance_id": self.A, "access": {"owner": "u1", "sharing": "everyone"}}, {"instance_id": self.S, "access": None}, {"instance_id": self.F}]
+        self.assertEqual(owners(configs), {self.A: "u1"})
+        self.assertEqual(owners(None), {})
+        self.assertEqual(play_as([self.A, self.S], {self.A: "u1"}, {}), {self.A: "u1"})
+
+    def test_else_someone_with_only_that_service(self):
+        sees = {"tablet": {self.A, self.S, self.F}, "u1": {self.A, self.F}, "u2": {self.S}}
+        self.assertEqual(play_as([self.A, self.S, self.F], {}, sees), {self.A: "u1", self.S: "u2"})
+        self.assertEqual(play_as([self.A, self.S], {}, {"u1": {self.A, self.S}}), {})  # we do not guess
 
 if __name__ == "__main__":
     unittest.main()

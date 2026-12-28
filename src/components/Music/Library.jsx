@@ -10,7 +10,7 @@ import Cover from "./Cover.jsx";
 import { useLoad } from "./useLoad.js";
 import { useHass } from "../../hass/HassContext.jsx";
 import { startedFrom } from "../../hass/playerExtras.js";
-import { chooseSource, sourceName, sourceNames, useChosenSource, useSources, validSource } from "../../hass/musicSources.js";
+import { chooseSource, playsAs, sourceName, sourceNames, useChosenSource, useSources, validSource, wantedSource } from "../../hass/musicSources.js";
 import { KINDS, PAGE, canSearch, isMusicAssistant, libraryOf, musicPlayers, openMusic, playMusic, rememberPlayer, searchMusic, stepOf, waysToPlay } from "../../hass/music.js";
 import { entityName, isUnavailable } from "../../hass/selectors.js";
 import "./Music.css";
@@ -36,17 +36,19 @@ export function MusicProvider({ player, open, children }) {
     timer.current = setTimeout(() => setNotice(null), isProblem ? 5000 : 2200);
   };
   // You chose one service, but the music comes from another: say so. It matters, because most services play in one place at a time.
-  const check = async () => {
+  const check = async (wanted) => {
     const via = await startedFrom(hass, player).catch(() => null);
-    if (via && source && via !== source && sources.some((s) => s.id === source)) say(`Speelt via ${sourceName(via, sources)}, niet via ${sourceName(source, sources)}`, true);
+    if (via && via !== wanted) say(`Speelt via ${sourceName(via, sources)}, niet via ${sourceName(wanted, sources)}`, true);
   };
+  // options.source: through this service, whatever you chose above.
   const play = async (item, options = {}) => {
     if (busy) return;
     setBusy((options.from ?? item).id);
     rememberPlayer(player.entity_id);
     try {
-      await playMusic(hass, player, item, options);
-      if (source && !["next", "add"].includes(options.how)) check();
+      const wanted = wantedSource(item, sources, options.source ?? source);
+      await playMusic(hass, player, item, { ...options, as: playsAs(wanted, sources) });
+      if (wanted && !["next", "add"].includes(options.how)) check(wanted);
       if (options.how === "next") say("Speelt hierna");
       if (options.how === "add") say("Achteraan in de wachtrij gezet");
     } catch (error) {
@@ -80,6 +82,9 @@ function ItemMenu({ item, player, sources, close, play }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ways = [...waysToPlay(hass, player), isMusicAssistant(hass, player) && ["track", "album", "artist", "playlist"].includes(item.kind) && ["radio", "Radio met muziek die hierop lijkt"]].filter(Boolean);
+  // At more than one service: choose which.
+  const at = (sources ?? []).filter((s) => item.sources?.includes(s.id) && s.play_as);
+  const via = at.length > 1 ? at : [];
   return (
     <div className="detail" role="dialog" aria-modal="true" aria-label={item.title}>
       <div className="detail-backdrop" onClick={close} />
@@ -90,6 +95,7 @@ function ItemMenu({ item, player, sources, close, play }) {
             const Icon = WAY_ICONS[how];
             return <button key={how} ref={i ? undefined : first} type="button" onClick={() => (close(), play(item, { how }))}><span>{label}</span><Icon size={20} weight="fill" aria-hidden /></button>;
           })}
+          {via.map((s) => <button key={s.id} type="button" onClick={() => (close(), play(item, { source: s.id }))}><span>Afspelen via {s.name}</span><Play size={20} weight="fill" aria-hidden /></button>)}
         </div>
         <button type="button" className="detail-more" onClick={close}>Annuleer</button>
       </Glass>
@@ -121,6 +127,7 @@ function Card({ item }) {
   );
 }
 
+// In an album or playlist the service is at the top: the whole list comes from there.
 function Row({ item, inside, number, second }) {
   const { player, busy, showMenu, sources } = useMusic();
   const tap = useTap(item, inside);
@@ -128,7 +135,7 @@ function Row({ item, inside, number, second }) {
     <div className={`music-row ${busy === item.id ? "is-pending" : ""}`}>
       <button type="button" className="music-row-main" disabled={!tap} onClick={tap}>
         {number ? <span className="music-number">{number}</span> : <Cover player={player} item={item} />}
-        <Texts item={item} second={second} from={sourceNames(item, sources)} />
+        <Texts item={item} second={second} from={inside ? "" : sourceNames(item, sources)} />
         {item.canOpen && !item.canPlay && <CaretRight size={14} weight="bold" aria-hidden />}
       </button>
       {item.canPlay && <button type="button" className="music-more" aria-label={`Meer voor ${item.title}`} title="Meer" onClick={() => showMenu(item)}><DotsThree size={24} weight="bold" /></button>}

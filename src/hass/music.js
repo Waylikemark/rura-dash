@@ -135,6 +135,11 @@ export async function openMusic(hass, e, item, source) {
     const albums = (await askMusic(hass, e.entity_id, "artist", { uri: item.id })).map(fromMass);
     return { title: item.title, kind: "artist", canPlay: true, items: source ? albums.filter((x) => x.sources?.includes(source)) : albums };
   }
+  // Browsing in Home Assistant does not say who is looking, so a service that is private in Music Assistant would stay closed.
+  if (mass && ["album", "playlist"].includes(item?.kind) && /:\/\/(album|playlist)\//.test(item.id) && (await sourcesOf(hass, e.entity_id))) {
+    const songs = (await askMusic(hass, e.entity_id, "tracks", { uri: item.id })).map(fromMass);
+    return { title: item.title, kind: item.kind, canPlay: true, items: songs };
+  }
   const r = await hass.callWS({ type: "media_player/browse_media", entity_id: e.entity_id, ...(item && { media_content_id: item.id, media_content_type: item.type }) });
   const children = (r.children ?? []).filter((x) => !NO_SOUND.test(x.media_content_id) && (item || !mass || !LIBRARY.includes(x.media_content_id)));
   return { title: r.title, kind: r.media_class, canPlay: Boolean(r.can_play), items: children.map((x) => fromBrowse(x, mass)) };
@@ -142,8 +147,9 @@ export async function openMusic(hass, e, item, source) {
 
 // ---- Playing ----
 // how: "play" (now), "next", "add" or "radio" (Music Assistant looks for more like it).
+// as: the user of Music Assistant it plays for (musicSources.js: playsAs).
 // from: the song to start with in an album or playlist. Fields that this version of Home Assistant does not know are left out.
-export function playMusic(hass, e, item, { how = "play", from, shuffle } = {}) {
+export function playMusic(hass, e, item, { how = "play", from, shuffle, as } = {}) {
   if (!isMusicAssistant(hass, e)) {
     const what = from ?? item; // without a list to start in: just that song
     return (shuffle && can(e, 32768) ? hass.callService("media_player", "shuffle_set", { entity_id: e.entity_id, shuffle: true }) : Promise.resolve()).then(() =>
@@ -153,7 +159,7 @@ export function playMusic(hass, e, item, { how = "play", from, shuffle } = {}) {
   const starts = from && fields.start_item;
   return hass.callService("music_assistant", "play_media", {
     entity_id: e.entity_id, media_id: from && !starts ? from.id : item.id, enqueue: how === "radio" || how === "play" ? "replace" : how,
-    ...(how === "radio" && { radio_mode: true }), ...(starts && { start_item: from.id }), ...(shuffle != null && fields.shuffle && { shuffle }),
+    ...(how === "radio" && { radio_mode: true }), ...(starts && { start_item: from.id }), ...(shuffle != null && fields.shuffle && { shuffle }), ...(as && fields.username && { username: as }),
   });
 }
 export const waysToPlay = (hass, e) => [

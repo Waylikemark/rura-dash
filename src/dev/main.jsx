@@ -487,7 +487,7 @@ function update() {
   el.route = { prefix: "", path: location.pathname === "/" ? "" : location.pathname };
   el.panel = { url_path: "rura-dash" };
   el.hass = {
-    states: withAlarms(states), services: { music_assistant: { play_media: { fields: { start_item: {}, shuffle: {} } }, get_queue: { fields: { limit: {}, offset: {} } }, play_queue_item: {}, remove_queue_item: {}, transfer_queue: {}, clear_sleep_timer: {}, set_sleep_timer: { fields: { mode: {} } } } }, areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
+    states: withAlarms(states), services: { music_assistant: { play_media: { fields: { start_item: {}, shuffle: {}, username: {} } }, get_queue: { fields: { limit: {}, offset: {} } }, play_queue_item: {}, remove_queue_item: {}, transfer_queue: {}, clear_sleep_timer: {}, set_sleep_timer: { fields: { mode: {} } } } }, areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
     userData: userStore.core ?? {}, systemData: systemStore.core ?? {},
   };
 }

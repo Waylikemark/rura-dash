@@ -20,7 +20,7 @@ const ALBUMS = [
 ];
 const item = (media_type, name, image, extra) => ({ media_type, name, version: "", image: image && ART[image], uri: `library://${media_type}/${encodeURIComponent(name)}`, ...extra });
 // Two services: the first albums are at Apple Music, the last at Spotify, one is at both.
-export const SOURCES = [{ id: "apple_music--demo", name: "Apple Music" }, { id: "spotify--demo", name: "Spotify" }];
+export const SOURCES = [{ id: "apple_music--demo", name: "Apple Music", play_as: "one" }, { id: "spotify--demo", name: "Spotify", play_as: "two" }];
 const AT = { Kustlijn: [0], "Zout water": [0], "Na middernacht": [0, 1], Boomgaard: [1], Maanstof: [1], Koken: [0], Zondagochtend: [1], "Slaap zacht": [1] };
 const sourcesIn = (x) => {
   const album = ALBUMS.find(([name, artist, , songs]) => x.name === name || x.name === artist || songs.includes(x.name));
@@ -31,6 +31,7 @@ export function musicLibrary(get, args) {
   const at = (list) => list.map((x) => ({ ...x, sources: sourcesIn(x) })).filter((x) => !args.source || x.sources.includes(args.source));
   if (get === "library") return at(LIBRARY[args.kind].filter((x) => has(x, args.search) && (!args.favorite || favorites.has(x.uri)))).slice(args.offset, args.offset + args.limit);
   if (get === "artist") return at(LIBRARY.album.filter((x) => args.uri.endsWith(`/${encodeURIComponent(x.artists[0].name)}`)));
+  if (get === "tracks") return at(songsOf(Object.values(LIBRARY).flat().find((x) => x.uri === args.uri)));
   return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !args.kind || args.kind === kind ? at(list.filter((x) => has(x, args.text))).slice(0, args.limit) : []]));
 }
 const artistsOf = (name) => ({ artists: [item("artist", name)] });
@@ -57,7 +58,7 @@ export function changeQueue(service, itemId) {
 }
 
 export function musicService(service, data) {
-  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: sourcesIn(queue[0].media_item)[0] } }, next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
+  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: SOURCES.find((s) => s.play_as === playsFor && sourcesIn(queue[0].media_item).includes(s.id))?.id ?? sourcesIn(queue[0].media_item)[0] } }, next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
   if (service === "get_library") return { items: LIBRARY[data.media_type].filter((x) => has(x, data.search) && (!data.favorite || !data.search || favorites.has(x.uri))).slice(data.offset, data.offset + data.limit) };
   if (service === "search") return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !data.media_type || data.media_type.includes(kind) ? list.filter((x) => has(x, data.name)).slice(0, data.limit) : []]));
   return null;
@@ -68,13 +69,17 @@ export function browseMusic(id) {
   const all = Object.values(LIBRARY).flat();
   const found = all.find((x) => x.uri === id);
   if (!found) return { title: "Music Assistant", media_class: "directory", can_play: false, children: [{ title: "Radio Browser", media_class: "app", media_content_id: "media-source://radio_browser", media_content_type: "app", can_play: false, can_expand: true }] };
+  return { title: found.name, media_class: found.media_type, can_play: true, children: songsOf(found).map(child) };
+}
+function songsOf(found) {
   const album = ALBUMS.find(([name]) => found.media_type === "album" && name === found.name);
-  const songs = album ? LIBRARY.track.filter((t) => album[3].includes(t.name) && t.artists[0].name === album[1]) : found.media_type === "artist" ? LIBRARY.album.filter((a) => a.artists[0].name === found.name) : LIBRARY.track.filter((_, i) => i % 3 === 0);
-  return { title: found.name, media_class: found.media_type, can_play: true, children: songs.map(child) };
+  return album ? LIBRARY.track.filter((t) => album[3].includes(t.name) && t.artists[0].name === album[1]) : found.media_type === "artist" ? LIBRARY.album.filter((a) => a.artists[0].name === found.name) : LIBRARY.track.filter((_, i) => i % 3 === 0);
 }
 
 // What a player reports when this starts to play.
-export function songOf({ media_id, start_item }) {
+let playsFor; // plays through the service of this one
+export function songOf({ media_id, start_item, username }) {
+  playsFor = username;
   const all = Object.values(LIBRARY).flat();
   const picked = all.find((x) => x.uri === (start_item ?? media_id));
   const song = picked?.media_type === "track" ? picked : LIBRARY.track.find((t) => t.name === ALBUMS.find(([name, artist]) => name === picked?.name || artist === picked?.name)?.[3][0]) ?? picked;

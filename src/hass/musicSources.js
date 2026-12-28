@@ -49,6 +49,15 @@ export function sourceName(id, list) {
 // Only the ones of this account: that something is also at a service of someone else is of no use to you.
 export const sourceNames = (item, list) => (list?.length > 1 ? list.filter((s) => item.sources?.includes(s.id)).map((s) => s.name).join(" + ") : "");
 
+// Through which service this has to play: the one you chose, else the only one it says it comes from. null: Music Assistant decides.
+export function wantedSource(item, list, chosenSource) {
+  if (chosenSource || !(list?.length > 1)) return chosenSource ?? null;
+  const at = list.filter((s) => item.sources?.includes(s.id));
+  return at.length === 1 ? at[0].id : null;
+}
+// On behalf of whom, so that Music Assistant takes that service (music_library.py: play_as). undefined: it cannot be steered.
+export const playsAs = (id, list) => list?.find((s) => s.id === id)?.play_as;
+
 // The one you chose, on this device. It holds for every screen of the library.
 const KEY = "rura-dash-music-source";
 const read = () => {

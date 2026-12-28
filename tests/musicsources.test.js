@@ -1,7 +1,7 @@
 // Which music service something comes from, and only seeing one of them.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { libraryOf, openMusic, searchMusic, stepOf, itemOf } from "../src/hass/music.js";
-import { sourceName, sourceNames, sourcesOf, validSource } from "../src/hass/musicSources.js";
+import { libraryOf, openMusic, searchMusic, stepOf, itemOf, playMusic } from "../src/hass/music.js";
+import { playsAs, sourceName, sourceNames, sourcesOf, validSource, wantedSource } from "../src/hass/musicSources.js";
 import { queueOf, startedFrom } from "../src/hass/playerExtras.js";
 
 const APPLE = "apple_music--a", SPOTIFY = "spotify--b";
@@ -44,6 +44,11 @@ describe("the library", () => {
     expect((await openMusic(hass, box, { id: "library://artist/3", kind: "artist", title: "A" }, SPOTIFY)).items).toEqual([]);
     expect(asked(hass).map((m) => [m.get, m.args.source ?? m.args.uri])).toEqual([["library", APPLE], ["search", SPOTIFY], ["artist", "library://artist/3"]]);
   });
+  it("opens an album for who is looking, not for the integration", async () => {
+    const hass = home((m) => (m.get === "sources" ? LIST : [{ ...album, uri: "library://track/9", media_type: "track" }]));
+    const open = await openMusic(hass, box, { id: "library://album/1", kind: "album", title: "Eb" });
+    expect([open.canPlay, open.items[0].id, asked(hass)[0].get]).toEqual([true, "library://track/9", "tracks"]);
+  });
   it("works as before when our integration cannot say it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const hass = home((m) => { if (m.type === "rura_dash/music_library") throw { code: "unknown_command" }; return { response: { items: [{ ...album, sources: undefined }] } }; });
@@ -55,6 +60,25 @@ describe("the library", () => {
     const item = { id: "a", type: "music", title: "Eb", artist: "", kind: "album", canPlay: true };
     expect(itemOf(stepOf({ ...item, sources: [APPLE] })).sources).toEqual([APPLE]);
     expect(itemOf(stepOf(item)).sources).toBe(undefined);
+  });
+});
+
+describe("playing through the service you see", () => {
+  const list = [{ id: APPLE, name: "Apple Music", play_as: "u1" }, { id: SPOTIFY, name: "Spotify" }];
+  it("is the one you chose, else the only one it is at", () => {
+    const both = { sources: [APPLE, SPOTIFY] };
+    expect([wantedSource(both, list, SPOTIFY), wantedSource(both, list, null), wantedSource({ sources: [APPLE] }, list, null), wantedSource({}, list, null), wantedSource({ sources: [APPLE] }, null, null)]).toEqual([SPOTIFY, null, APPLE, null, null]);
+    expect([playsAs(APPLE, list), playsAs(SPOTIFY, list), playsAs(null, list), playsAs(APPLE, null)]).toEqual(["u1", undefined, undefined, undefined]);
+  });
+  it("plays for the owner of that service, if Home Assistant can do that", async () => {
+    const hass = { ...home(() => null), callService: vi.fn(async () => {}), services: { music_assistant: { play_media: { fields: { username: {} } } } } };
+    const item = { id: "library://album/1", type: "album" };
+    await playMusic(hass, box, item, { as: "u1" });
+    expect(hass.callService.mock.calls[0][2]).toMatchObject({ media_id: item.id, username: "u1" });
+    await playMusic(hass, box, item);
+    expect(hass.callService.mock.calls[1][2]).not.toHaveProperty("username");
+    await playMusic({ ...hass, services: {} }, box, item, { as: "u1" });
+    expect(hass.callService.mock.calls[2][2]).not.toHaveProperty("username");
   });
 });
 

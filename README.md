@@ -73,13 +73,13 @@ Dit werkt alleen als Home Assistant met Rura Dash opent, zie hierboven.
 
 ### Ieder een eigen muziekdienst
 
-Zitten er meer muziekdiensten in Music Assistant, bijvoorbeeld van twee huisgenoten? Zonder eigenaar kiest Music Assistant zelf via welke dienst een nummer speelt. Zo stel je dat in:
+Zitten er meer muziekdiensten in Music Assistant, bijvoorbeeld van twee huisgenoten? Geef dan elke dienst een eigenaar. Zonder eigenaar kiest Music Assistant zelf via welke dienst een album of nummer speelt.
 
-1. Laat iedereen één keer bij Music Assistant inloggen met zijn eigen Home Assistant-account.
-2. Open in Music Assistant de muziekdienst en ga naar **Toegang**.
-3. Kies de eigenaar. Zet delen op **Privé** als alleen de eigenaar de dienst mag gebruiken.
+1. Laat elk account, ook dat van een gezamenlijke tablet, één keer bij Music Assistant inloggen met Home Assistant.
+2. Open in Music Assistant de muziekdienst en kies de **eigenaar**.
+3. Kies bij **Delen** wie de dienst nog meer mag gebruiken. Voor een gezamenlijke tablet: deel elke dienst met het account van de tablet.
 
-Rura Dash volgt dit vanzelf: iedereen ziet en speelt alleen wat zijn eigen account mag. Gebruik wel elk een eigen account in Home Assistant.
+Daarna ziet iedereen in Rura Dash alleen de diensten die zijn account mag gebruiken. Wie er meer heeft, zoals de tablet, kiest bovenaan de muziek een dienst. Die telt voor de eigenaar: ook de luistergeschiedenis komt op zijn naam.
 
 ### Back-up van je indeling
 
