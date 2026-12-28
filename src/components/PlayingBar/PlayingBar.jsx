@@ -6,7 +6,7 @@ import PlayButton from "../Player/PlayButton.jsx";
 import { useDetail } from "../Detail/Detail.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { nextTrack } from "../../hass/actions.js";
-import { nowPlaying, othersOf, playerCan, positionOf, stateWord } from "../../hass/nowplaying.js";
+import { nowPlaying, isTvSound, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
 import { entityName } from "../../hass/selectors.js";
 import { useNow } from "../../hass/useNow.js";
 import "./PlayingBar.css";
@@ -21,7 +21,7 @@ function Progress({ e }) {
 function Item({ playing: { e, tile } }) {
   const { hass } = useHass();
   const detail = useDetail();
-  const { media_title: title, media_artist: artist } = e.attributes;
+  const title = titleOf(e), artist = e.attributes.media_artist;
   const others = othersOf(e);
   const name = `${tile.name || entityName(e)}${others ? ` +${others}` : ""}`;
   return (
@@ -30,7 +30,7 @@ function Item({ playing: { e, tile } }) {
         <span className="playing-art"><Artwork e={e} /></span>
         <span className="playing-text"><b>{title ?? name}</b><small>{[stateWord(e), artist, title && name].filter(Boolean).join(" · ")}</small></span>
       </button>
-      <PlayButton e={e} size={24} className="playing-button" />
+      {!isTvSound(e) && <PlayButton e={e} size={24} className="playing-button" />}
       {playerCan(e).next && <button type="button" className="playing-button" aria-label="Volgende" title="Volgende" onClick={() => nextTrack(hass, e)}><SkipForward size={22} weight="fill" /></button>}
       <Progress e={e} />
     </div>

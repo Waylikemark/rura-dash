@@ -264,6 +264,7 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Na een pauze blijft de balk 5 minuten staan (`LINGER_MS`), gerekend vanaf het moment dat Home Assistant de stand meldde. Een grens is nodig: Sonos meldt eindeloos "gepauzeerd". Music Assistant meldt na een pauze vaak "niet actief", dus dat telt hetzelfde. Na een herstart van Home Assistant is dat moment nieuw en kan de balk even terugkomen.
 - Film, serie en tv-geluid tellen alleen mee als dat bij de tegel aan staat (`barVideo`). Een soundbar van Sonos noemt tv-geluid "muziek", maar heeft dan de bron "TV". Meldt een speler niet wat hij speelt, dan telt een streamingkastje of tv als video en een luidspreker als muziek.
 - Dezelfde muziek staat er één keer (`same`): luidsprekers in een groep, dezelfde luidspreker via Sonos én Music Assistant, of een kastje dat de muziek van Music Assistant afspeelt. We houden de speler die speelt, dan die van Music Assistant, dan de eerste van de groep.
+- Tv-geluid van een soundbar (`isTvSound`) heeft geen titel en geen knoppen: pauze en volgende horen bij het kastje. Er staat "Geluid van de tv". Dat geldt ook op de tegel en in de grote speler.
 - Speelt er meer, dan veeg je opzij. Wat speelt staat vooraan, daarna het nieuwste.
 
 **Grote speler** (`components/Player/`): opent vanuit de balk en vanuit het detailblad. Hij werkt met elke mediaspeler; wat een speler niet ondersteunt, staat er niet.
@@ -271,7 +272,7 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - De voortgang rekenen we uit met de laatst gemelde plek en tijd. Zonder lengte (radio) is er geen balkje.
 - De achtergrond is de hoes zelf, klein getekend, vervaagd en vergroot. Dat is veel lichter dan een groot vlak vervagen.
 - De tekst is altijd wit op een donkere versie van de hoes, ook in de lichte weergave.
-- Onderaan staan **Muziek**, **Wachtrij**, **Luidsprekers** en **Slaaptimer**, elk alleen als de speler het kan. De laatste drie komen op de plek van de hoes.
+- Onderaan staan **Muziek**, **Wachtrij**, **Luidsprekers** en **Slaaptimer**, elk alleen als de speler het kan. De laatste drie komen op de plek van de hoes. Kijk je film of tv, dan blijven alleen de luidsprekers over: de rest, en ook het hartje, gaat over muziek.
 
 **Wachtrij, luidsprekers, slaaptimer en favoriet** (`hass/playerExtras.js`, `Player/Panels.jsx`):
 

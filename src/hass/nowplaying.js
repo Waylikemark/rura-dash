@@ -18,6 +18,11 @@ export function isVideo(hass, e) {
   return ["tv", "projector"].includes(kind) || isStreamer(hass, e);
 }
 
+// A soundbar that passes on the sound of the tv. "TV" is all it says, and there is nothing to pause or skip: that is up to the box or the tv.
+export const isTvSound = (e) => e.attributes.source === "TV" && e.attributes.media_title === "TV";
+export const TV_SOUND = "Geluid van de tv";
+export const titleOf = (e) => (isTvSound(e) ? TV_SOUND : e.attributes.media_title);
+
 const plays = (e) => ["playing", "buffering"].includes(e.state);
 const lingers = (e, now) => ["paused", "idle", "on"].includes(e.state) && Boolean(e.attributes.media_title) && now - Date.parse(e.last_changed) < LINGER_MS;
 
@@ -75,7 +80,8 @@ export function clockText(seconds) {
 }
 
 const can = (e, bit) => ((e.attributes.supported_features ?? 0) & bit) !== 0;
-export const playerCan = (e) => ({
+const NOTHING = { pause: false, stop: false, seek: false, previous: false, next: false, shuffle: false, repeat: false };
+export const playerCan = (e) => (isTvSound(e) ? NOTHING : {
   pause: can(e, 1), stop: can(e, 4096), seek: can(e, 2), previous: can(e, 16), next: can(e, 32),
   shuffle: can(e, 32768) && typeof e.attributes.shuffle === "boolean", repeat: can(e, 262144) && typeof e.attributes.repeat === "string",
 });

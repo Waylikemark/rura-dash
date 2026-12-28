@@ -2,6 +2,12 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.31.1 (28 december 2026)
+
+### Opgelost
+- Kijk je film, tv of YouTube, dan staan er in de grote speler geen hartje, wachtrij en andere muziekknoppen meer. Zonder plaatje zie je een tv in plaats van een muzieknoot (#75).
+- Geeft een soundbar het geluid van de tv door, dan heet dat "Geluid van de tv". De knoppen voor pauze en volgende zijn dan weg: daar luistert een soundbar niet naar (#75).
+
 ## 1.31.0 (28 december 2026)
 
 ### Nieuw

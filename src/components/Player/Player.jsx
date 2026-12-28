@@ -13,7 +13,7 @@ import { nextTrack, previousTrack, seekTo, setRepeat, setShuffle, setVolume } fr
 import { musicPlayerOf } from "../../hass/music.js";
 import { useNavigate } from "../../hass/navigation.js";
 import { musicPath } from "../../pages/MusicPage.jsx";
-import { NEXT_REPEAT, clockText, isVideo, othersOf, playerCan, positionOf, stateWord } from "../../hass/nowplaying.js";
+import { NEXT_REPEAT, clockText, isTvSound, isVideo, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
 import { entityName, mediaCan, stepsVolume } from "../../hass/selectors.js";
 import { favoriteButtonOf, hostOf, isFavorite, makeFavorite, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../../hass/playerExtras.js";
 import { QueuePanel, SpeakersPanel, TimerPanel } from "./Panels.jsx";
@@ -36,7 +36,7 @@ function Progress({ e, can }) {
   return (
     <div className="player-progress">
       <LevelSlider
-        className="slim" label="Plek in het nummer" value={at} max={length} keyStep={10} format={(v) => `${clockText(v)} van ${clockText(length)}`}
+        className="slim" label="Voortgang" value={at} max={length} keyStep={10} format={(v) => `${clockText(v)} van ${clockText(length)}`}
         disabled={!can.seek} requested={e._requested?.seek} onPreview={setPreview} onChange={(s) => seekTo(hass, e, s)}
       />
       <div className="player-times" aria-hidden><span>{clockText(shown)}</span><span>−{clockText(length - Math.floor(shown))}</span></div>
@@ -117,21 +117,23 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
     timer.current = setTimeout(() => setNotice(null), isProblem ? 5000 : 2500);
   };
   const a = e.attributes;
+  const title = titleOf(e);
+  // Watching something: then nothing here is about the music that this player could play too.
+  const video = Boolean(title) && e.state !== "idle" && isVideo(hass, e);
   const can = playerCan(e);
   const host = hostOf(hass, e, tile);
   const queue = useQueue(host);
   const timerPlayer = timerPlayerOf(hass, host);
-  const heart = a.media_title ? favoriteButtonOf(hass, host) : null;
+  const heart = title && !video ? favoriteButtonOf(hass, host) : null;
   const tabs = [
-    queue.has && ["queue", "Wachtrij", Queue],
+    !video && queue.has && ["queue", "Wachtrij", Queue],
     (speakersOf(hass, host).length > 0 || targetsOf(hass, host).length > 0) && ["speakers", "Luidsprekers", SpeakerHifi],
-    timerPlayer && ["timer", timerOf(hass, timerPlayer)?.on ? "Timer aan" : "Slaaptimer", MoonStars],
+    !video && timerPlayer && ["timer", timerOf(hass, timerPlayer)?.on ? "Timer aan" : "Slaaptimer", MoonStars],
   ].filter(Boolean);
   const shown = tabs.some(([key]) => key === view) ? view : null;
-  const source = musicPlayerOf(hass, e, tile);
+  const source = video ? null : musicPlayerOf(hass, e, tile);
   const others = othersOf(e);
   const name = `${tile.name || entityName(e)}${others ? ` +${others}` : ""}`;
-  const title = a.media_title;
   const below = [a.media_artist ?? a.media_series_title, stateWord(e)].filter(Boolean).join(" · ");
   const from = a.media_album_name || a.media_playlist || a.media_channel || a.app_name;
   const repeat = a.repeat;
@@ -160,8 +162,8 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
             {heart && <Favorite key={queue.data?.now?.uri ?? title} host={host} button={heart} now={queue.data?.now} say={say} />}
           </div>
           {title && !shown && <Progress key={`${title}|${a.media_duration}`} e={e} can={can} />}
-          <div className="player-buttons">
-            {can.shuffle && (
+          {!isTvSound(e) && <div className="player-buttons">
+            {can.shuffle && !video && (
               <button type="button" className={`player-mode ${a.shuffle ? "is-on" : ""} ${e._requested?.shuffle != null ? "is-pending" : ""}`} aria-pressed={a.shuffle} aria-label="Willekeurig" title="Willekeurig" onClick={() => setShuffle(hass, e, !a.shuffle)}>
                 <Shuffle size={22} weight="bold" />
               </button>
@@ -169,12 +171,12 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
             {can.previous && <button type="button" aria-label="Vorige" title="Vorige" onClick={() => previousTrack(hass, e)}><SkipBack size={34} weight="fill" /></button>}
             <PlayButton e={e} size={38} className="player-play" Tag={Glass} />
             {can.next && <button type="button" aria-label="Volgende" title="Volgende" onClick={() => nextTrack(hass, e)}><SkipForward size={34} weight="fill" /></button>}
-            {can.repeat && (
+            {can.repeat && !video && (
               <button type="button" className={`player-mode ${repeat !== "off" ? "is-on" : ""} ${e._requested?.repeat != null ? "is-pending" : ""}`} aria-label={REPEAT_TEXT[repeat] ?? "Herhalen"} title={REPEAT_TEXT[repeat] ?? "Herhalen"} onClick={() => setRepeat(hass, e, NEXT_REPEAT[repeat] ?? "off")}>
                 {repeat === "one" ? <RepeatOnce size={22} weight="bold" /> : <Repeat size={22} weight="bold" />}
               </button>
             )}
-          </div>
+          </div>}
           {!shown && <Volume e={e} />}
           {(source || tabs.length > 0) && (
             <div className="player-foot">
@@ -206,7 +208,7 @@ export function PlayingNow({ e, tile }) {
   return (
     <button type="button" className="playing-now" onClick={() => detail.openPlayer(tile)}>
       <span className="playing-art"><Artwork e={e} /></span>
-      <span className="playing-text"><b>{e.attributes.media_title}</b><small>{[stateWord(e), e.attributes.media_artist].filter(Boolean).join(" · ")}</small></span>
+      <span className="playing-text"><b>{titleOf(e)}</b><small>{[stateWord(e), e.attributes.media_artist].filter(Boolean).join(" · ")}</small></span>
       <CaretDown size={14} weight="bold" aria-hidden style={{ transform: "rotate(180deg)" }} />
     </button>
   );

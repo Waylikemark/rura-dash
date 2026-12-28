@@ -17,8 +17,9 @@ export function hostOf(hass, e, tile) {
   const chosen = hass.states[tile?.music];
   const mass = isMusicAssistant(hass, e) ? e : isMusicAssistant(hass, chosen) ? chosen : twinOf(hass, e);
   const sonos = isSonos(hass, e) ? e : mass && sonosTwinOf(hass, mass);
-  // active_queue: Music Assistant itself is the source. Without it something else plays on this speaker (the Sonos app, for example).
-  if (mass && !isUnavailable(mass) && (mass.attributes.active_queue || !plays(sonos)) && (plays(mass) || !plays(sonos))) return mass;
+  const own = sonos || e; // the player itself, next to Music Assistant
+  // active_queue: Music Assistant itself is the source. Without it something else plays here (the Sonos app, or an app on an Apple TV).
+  if (mass && !isUnavailable(mass) && (own === mass || !plays(own) || (mass.attributes.active_queue && plays(mass)))) return mass;
   return sonos && !isUnavailable(sonos) ? sonos : e;
 }
 
