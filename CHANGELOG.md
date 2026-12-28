@@ -11,7 +11,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Muziek speelt via de dienst die je kiest. Staat iets op meer diensten, dan staat er in het menu ook "Afspelen via …". Hiervoor moet elke dienst in Music Assistant een eigenaar hebben (#80).
 - De grote speler toont via welke dienst de muziek echt speelt. Is dat een andere dan je koos, dan krijg je een melding (#80).
 - Iedereen ziet de bibliotheek van het eigen account. Een muziekdienst die in Music Assistant privé is, ziet alleen de eigenaar (#80).
-- Tegels bewegen mee met wat het apparaat meldt: een lamp gloeit op, een rolluik zakt, een wasmachine draait, een deur gaat open en cijfers rollen door. Uit te zetten per tegel bij Icoon, of voor alles bij Uiterlijk › Beweging (#83).
+- Tegels bewegen mee met wat het apparaat meldt: een lamp gloeit op, een rolluik zakt, een wasmachine draait, een deur gaat open en cijfers rollen door. Ook gordijn, zonwering, garagedeur, poort, raam, slot, thermostaat, vaatwasser, airco en afzuigkap bewegen mee. Uit te zetten per tegel bij Icoon, of voor alles bij Uiterlijk › Beweging (#83, #87).
 - Nieuw blok "Nu": toont alleen wat er op dit moment speelt, zoals lampen die aan zijn, een open deur, regen op komst of een apparaat dat bezig is. Je kiest zelf wat erin kan staan, wanneer, en de vorm: kaart, strook of één groot. Toe te voegen bij Toevoegen › Blokken (#84).
 - Nieuwe achtergrond "Met de dag mee", die verkleurt van zonsopkomst tot nacht. Te kiezen bij Uiterlijk (#83).
 
@@ -24,6 +24,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Afstandsbediening: zachter en harder staan in dezelfde rij als Terug en Beginscherm. Het typveld verschijnt alleen als de Apple TV om tekst vraagt (#81).
 
 ### Opgelost
+- Een raamsensor krijgt automatisch een raam als icoon in plaats van een deur (#87).
 - Een zelfgekozen icoon werkte niet op de tegel van een thermostaat (#86).
 - Bij het kiezen van een icoon is "Automatisch" nu altijd het icoon dat de tegel echt krijgt, en staat hetzelfde icoon er niet meer twee keer (#86).
 

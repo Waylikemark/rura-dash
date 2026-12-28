@@ -1,29 +1,39 @@
 // Tiles that move along with what the device reports. Everything here follows the state of Home Assistant: it stands still when the device does.
 // It can be turned off per tile (tile.noSpin, named after the fan it began with) and for all tiles of a view (settings › appearance).
 import { useEffect, useState } from "react";
-import { Door, DoorOpen, Fan, Robot, Rows, WashingMachine } from "@phosphor-icons/react";
-import { Dryer } from "../../icons/appliances.jsx";
+import { Door, DoorOpen, Fan, Flame, Garage, Lock, Robot, Rows, Snowflake, WashingMachine } from "@phosphor-icons/react";
+import { Airco, Dishwasher, Dryer, Hood } from "../../icons/appliances.jsx";
+import { Awning, Curtain, Gate, WindowPane } from "../../icons/covers.jsx";
+import { AirIn, AirOut, AwningOut, Drapes, GarageDoor, Padlock, SlidingGate, Sprayer, SwingWindow } from "./parts.jsx";
 import { entityIcon } from "../../icons/index.js";
 import { isFan } from "../../hass/fans.js";
 import { coverKindOf } from "../../hass/covers.js";
-import { domainOf, isUnavailable, kindOf } from "../../hass/selectors.js";
+import { domainOf, isUnavailable, kindOf, thermostatNow } from "../../hass/selectors.js";
 import { useSettings } from "../../settings/store.js";
 
 // What each kind is called on the settings page of a tile.
 export const MOTIONS = {
   spin: "Draaien als hij aan is", drum: "Trommel draait als hij bezig is", slats: "Rolluik beweegt mee", door: "Deur gaat open en dicht",
-  roam: "Bewegen tijdens het schoonmaken", glow: "Opgloeien als hij aangaat", digits: "Cijfers laten doorrollen", pop: "Reageren als hij verandert",
+  roam: "Bewegen tijdens het schoonmaken", glow: "Opgloeien als hij aangaat", digits: "Cijfers laten doorrollen",
+  curtain: "Gordijn beweegt mee", awning: "Zonwering beweegt mee", garage: "Garagedeur beweegt mee", gate: "Poort beweegt mee", window: "Raam gaat open en dicht", lock: "Slot gaat open en dicht",
+  burn: "Vlam flakkert als hij verwarmt", spray: "Water sproeit als hij bezig is", air: "Lucht stroomt als hij bezig is", pop: "Reageren als hij verandert",
 };
 
+const COVERS = new Map([[Curtain, "curtain"], [Awning, "awning"], [Garage, "garage"], [Gate, "gate"], [WindowPane, "window"], [Door, "door"]]);
+const OPENINGS = new Map([[Door, "door"], [WindowPane, "window"], [Garage, "garage"]]);
 // The one way in which this tile moves, or null. It depends on the icon too: only a fan icon can turn like a fan.
 export function motionOf(e, tile) {
   const domain = domainOf(e.entity_id);
   const icon = entityIcon(e.entity_id, e, tile.icon, tile.name, tile.coverType);
   if (domain === "light") return "glow";
-  if (isFan(e)) return icon === Fan ? "spin" : "pop";
+  if (isFan(e)) return icon === Fan ? "spin" : icon === Hood || icon === Airco ? "air" : "pop";
   if (icon === WashingMachine || icon === Dryer) return "drum";
-  if (domain === "cover") return coverKindOf(e, tile.coverType) === "shutter" && icon === Rows ? "slats" : "pop";
-  if (domain === "binary_sensor") return icon === Door && e.attributes.device_class !== "window" ? "door" : "pop";
+  if (icon === Dishwasher) return "spray";
+  if (icon === Airco || icon === Hood) return "air";
+  if (domain === "cover") return (coverKindOf(e, tile.coverType) === "shutter" ? icon === Rows && "slats" : COVERS.get(icon)) || "pop";
+  if (domain === "binary_sensor") return OPENINGS.get(icon) ?? "pop";
+  if (domain === "lock") return icon === Lock ? "lock" : "pop";
+  if (domain === "climate") return icon === Flame || icon === Snowflake ? "burn" : "digits";
   if (domain === "vacuum") return icon === Robot ? "roam" : "pop";
   if (["sensor", "number", "input_number", "climate", "weather"].includes(domain)) return "digits";
   return kindOf(e.entity_id) === "toggle" ? "pop" : null;
@@ -31,9 +41,12 @@ export function motionOf(e, tile) {
 export const useMoves = (tile) => useSettings().values.appearance.motion !== false && !tile.noSpin;
 
 const BUSY = ["run", "running", "in_use", "in use", "washing", "wash", "rinse", "rinsing", "spin", "spinning", "dry", "drying", "cooling", "bezig"];
+const WORKING = ["heating", "preheating", "cooling", "drying", "fan"];
 // Is a machine busy? "On" for a plug or a switch only means that it has power. A time at which it is ready says it, as long as that is still to come.
 export function isRunning(e, now = Date.now()) {
   if (!e || isUnavailable(e)) return false;
+  if (domainOf(e.entity_id) === "climate") return WORKING.includes(e.attributes.hvac_action); // the setting only says what it may do
+  if (isFan(e)) return e.state === "on";
   if (e.attributes.device_class === "timestamp") return Date.parse(e.state) > now;
   if (e.attributes.device_class === "running") return e.state === "on";
   return BUSY.includes(String(e.state).toLowerCase());
@@ -90,7 +103,9 @@ function Shutter({ open, size }) {
     </svg>
   );
 }
-export const openOf = (e) => e.attributes.current_position ?? (e.state === "closed" ? 0 : 100);
+export const openOf = (e) => (domainOf(e.entity_id) === "binary_sensor" ? (e.state === "on" ? 100 : 0) : e.attributes.current_position ?? (e.state === "closed" ? 0 : 100));
+const LOCK_OPEN = ["unlocked", "open", "opening"]; // while it turns it stays as it was
+const PARTS = { slats: Shutter, curtain: Drapes, awning: AwningOut, garage: GarageDoor, gate: SlidingGate, window: SwingWindow };
 
 // A card with several shutters: the middle of them, as a cover group of Home Assistant reports it. null: not all of them are shutters with that icon.
 export function bundleMotion(hass, tile) {
@@ -104,13 +119,20 @@ export function bundleIcon(hass, tile, size = 22) {
 
 // The icon that takes the place of the usual one, and the class that makes it move: { icon, className }. Nothing special: {}.
 export function movingIcon(hass, e, tile, { filled, size = 22 } = {}) {
-  switch (motionOf(e, tile)) {
+  const motion = motionOf(e, tile);
+  const Part = PARTS[motion];
+  if (Part) return { icon: <Part open={openOf(e)} size={size} filled={filled} /> };
+  const running = (icon) => ({ icon, className: machineRuns(hass, e, tile) ? "is-running" : "" });
+  switch (motion) {
     case "drum": {
       const Machine = entityIcon(e.entity_id, e, tile.icon, tile.name) === Dryer ? Tumbler : Washer;
-      return { icon: <Machine filled={filled} size={size} />, className: machineRuns(hass, e, tile) ? "is-running" : "" };
+      return running(<Machine filled={filled} size={size} />);
     }
-    case "slats": return { icon: <Shutter open={openOf(e)} size={size} /> };
-    case "door": return e.state === "on" ? { icon: <DoorOpen size={size} weight={filled ? "fill" : "regular"} /> } : {};
+    case "spray": return running(<Sprayer size={size} />);
+    case "air": return running(entityIcon(e.entity_id, e, tile.icon, tile.name) === Hood ? <AirIn size={size} /> : <AirOut size={size} />);
+    case "burn": return { className: thermostatNow(e).heating ? "is-burning" : "" }; // a snowflake that moves looks odd
+    case "lock": return { icon: <Padlock open={LOCK_OPEN.includes(e.state)} filled={filled} size={size} /> };
+    case "door": return openOf(e) > 0 ? { icon: <DoorOpen size={size} weight={filled ? "fill" : "regular"} /> } : {};
     case "roam": return { className: e.state === "cleaning" ? "is-roaming" : "" };
     default: return {};
   }

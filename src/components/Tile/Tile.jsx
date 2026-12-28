@@ -91,6 +91,7 @@ export function TileText({ icon: Icon, name: n, status, filled = false, image, l
   );
 }
 
+const NUMBERS = ["digits", "burn"]; // their text is a number that rolls
 // The structure all tiles share: icon with name and text, controls beside it (one row) or below it (taller).
 // onToggle: what "toggle" does here. message: temporary text that always takes precedence.
 function Card({ e, tile, label, status, message, className = "", style, filled, on, pending, onToggle, image, icon, behind }) {
@@ -103,14 +104,14 @@ function Card({ e, tile, label, status, message, className = "", style, filled, 
   const renderControl = (type, beside) => unavailable && beside && ["light", "fan"].includes(domainOf(e.entity_id)) ? null : <Control key={type} type={type} e={e} tile={tile} label={label} columns={size.columns} beside={beside} />;
   const actions = useTileActions(tile, e, onToggle);
   const motion = useMoves(tile) && !unavailable ? motionOf(e, tile) : null;
-  const changed = useChanged(motion && motion !== "digits" ? e.state : null);
+  const changed = useChanged(motion && !NUMBERS.includes(motion) ? e.state : null);
   const live = motion && !icon ? movingIcon(hass, e, tile, { filled }) : {};
   return (
     <div className={`tile ${className} ${live.className ?? ""} ${changed ? (motion === "glow" ? "is-blooming" : "is-popping") : ""} ${unavailable ? "is-unavailable" : ""} ${below.length ? "" : "is-bare"} ${beside ? "has-beside" : ""} ${sizeClasses(size)}`} style={style ?? colorStyle(tile)}>
       {!beside && behind}
       {changed && motion === "glow" && on && <span className="lamp-bloom" aria-hidden />}
       <button type="button" className={`tile-in tile-head ${pending ? "is-pending" : ""}`} aria-pressed={on} {...actions}>
-        <TileText icon={icon ?? entityIcon(e.entity_id, e, tile.icon, label, tile.coverType)} name={label} status={text} filled={filled} image={image} live={live.icon} rolling={motion === "digits" && !message} />
+        <TileText icon={icon ?? entityIcon(e.entity_id, e, tile.icon, label, tile.coverType)} name={label} status={text} filled={filled} image={image} live={live.icon} rolling={NUMBERS.includes(motion) && !message} />
       </button>
       {beside && renderControl(beside, true)}
       {below.length > 0 && <div className="tile-below">{below.map((type) => renderControl(type, false))}</div>}
