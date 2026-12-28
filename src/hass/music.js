@@ -86,7 +86,7 @@ const entryOf = async (hass, e) => {
   return id;
 };
 const fromMass = (x) => ({
-  id: x.uri, type: x.media_type, kind: x.media_type, title: x.version ? `${x.name} (${x.version})` : x.name, artist: (x.artists ?? []).map((a) => a.name).join(", "),
+  id: x.uri, name: x.name, type: x.media_type, kind: x.media_type, title: x.version ? `${x.name} (${x.version})` : x.name, artist: (x.artists ?? []).map((a) => a.name).join(", "),
   image: x.image ?? x.album?.image ?? null, canPlay: true, canOpen: OPENS.includes(x.media_type),
 });
 

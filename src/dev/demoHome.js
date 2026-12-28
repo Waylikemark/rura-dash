@@ -53,8 +53,11 @@ const LIST = [
   e("cover.demo_woonkamer_3", "open", { friendly_name: "Rolluik 3", current_position: 100, ...COVER }, W),
   e("cover.demo_zonwering", "open", { friendly_name: "Luifel", device_class: "awning", current_position: 60, ...COVER }, W),
   e("input_boolean.demo_rolluik_auto", "on", { friendly_name: "Rolluiken automatisch" }, W),
-  e("media_player.demo_woonkamer", "playing", { friendly_name: "Woonkamer", ...SONG, volume_level: 0.35, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC }, { ...W, platform: "music_assistant" }),
-  e("media_player.demo_keuken", "playing", { friendly_name: "Keuken", ...SONG, volume_level: 0.22, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC }, { ...W, platform: "music_assistant" }),
+  e("media_player.demo_woonkamer", "playing", { friendly_name: "Woonkamer", ...SONG, volume_level: 0.35, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC | 524288, active_queue: "demo" }, { ...W, device_id: "demo_speaker", platform: "music_assistant" }),
+  e("sensor.demo_slaaptimer", "unknown", { friendly_name: "Woonkamer Slaaptimer", device_class: "timestamp" }, { ...W, device_id: "demo_speaker", platform: "music_assistant", translation_key: "sleep_timer" }),
+  e("button.demo_favoriet", "unknown", { friendly_name: "Woonkamer Favoriet maken" }, { ...W, device_id: "demo_speaker", platform: "music_assistant", translation_key: "favorite_now_playing" }),
+  e("media_player.demo_keuken", "playing", { friendly_name: "Keuken", ...SONG, volume_level: 0.22, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC | 524288, active_queue: "demo" }, { ...W, platform: "music_assistant" }),
+  e("media_player.demo_slaapkamer", "idle", { friendly_name: "Slaapkamer", volume_level: 0.15, group_members: [], supported_features: MUSIC | 524288, active_queue: null }, { ...W, platform: "music_assistant" }),
   // Streaming box (Apple TV): media player, remote and keyboard sensor share one device.
   e("media_player.demo_apple_tv", "paused", { friendly_name: "Apple TV", media_title: "Severance", media_artist: "Apple TV+", app_name: "TV", source_list: ["TV", "Netflix", "YouTube", "Disney+", "Videoland", "Muziek"], supported_features: 1 | 16 | 32 | 128 | 256 | 1024 | 2048 | 16384 }, { ...W, device_id: "demo_apple_tv" }),
   e("remote.demo_apple_tv", "on", { friendly_name: "Apple TV" }, { ...W, device_id: "demo_apple_tv" }),

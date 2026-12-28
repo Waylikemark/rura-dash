@@ -2,6 +2,16 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.31.0 (28 december 2026)
+
+### Nieuw
+- Wachtrij in de grote speler: zie wat er hierna komt, spring naar een nummer of haal het weg. Voor Music Assistant en voor Sonos zelf (#74).
+- Luidsprekers: laat ze samen spelen, regel per luidspreker het volume en verplaats de muziek met wachtrij en al naar een andere. Verplaatsen kan met Music Assistant (#74).
+- Slaaptimer van 15 tot 90 minuten, voor Sonos en Music Assistant (#74).
+- Hartje: maakt het nummer dat speelt favoriet in Music Assistant (#74).
+
+Met Music Assistant kun je pas vanaf Home Assistant 2027.1 springen, weghalen en de eigen slaaptimer gebruiken. Een Sonos-speaker gebruikt tot die tijd zijn eigen slaaptimer.
+
 ## 1.30.0 (28 december 2026)
 
 **Herstart Home Assistant na deze update.**

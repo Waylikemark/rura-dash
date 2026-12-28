@@ -30,8 +30,21 @@ const LIBRARY = {
 const PLURAL = { artist: "artists", album: "albums", track: "tracks", playlist: "playlists", radio: "radio", podcast: "podcasts", audiobook: "audiobooks" };
 const has = (x, text) => `${x.name} ${x.artists?.[0]?.name ?? ""}`.toLowerCase().includes((text ?? "").toLowerCase());
 
+// The queue: songs of the library, the first one plays.
+let queue = LIBRARY.track.slice(0, 14).map((media_item, i) => ({ queue_item_id: `demo${i}`, name: media_item.name, duration: 180 + ((i * 37) % 90), media_item }));
+const favorites = new Set();
+export const makeFavorite = () => void favorites.add(queue[0].media_item.uri);
+export function changeQueue(service, itemId) {
+  const at = queue.findIndex((x) => x.queue_item_id === itemId);
+  if (at < 0) return null;
+  if (service === "remove_queue_item") return void (queue = queue.filter((_, i) => i !== at));
+  queue = queue.slice(at);
+  return songOf({ media_id: queue[0].media_item.uri });
+}
+
 export function musicService(service, data) {
-  if (service === "get_library") return { items: LIBRARY[data.media_type].filter((x) => has(x, data.search)).slice(data.offset, data.offset + data.limit) };
+  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: queue[0], next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
+  if (service === "get_library") return { items: LIBRARY[data.media_type].filter((x) => has(x, data.search) && (!data.favorite || !data.search || favorites.has(x.uri))).slice(data.offset, data.offset + data.limit) };
   if (service === "search") return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !data.media_type || data.media_type.includes(kind) ? list.filter((x) => has(x, data.name)).slice(0, data.limit) : []]));
   return null;
 }
