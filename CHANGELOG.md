@@ -15,6 +15,8 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 ### Verbeterd
 - Het detailblad van een mediaspeler is opgeruimd. Bovenaan staat wat er speelt, met de aan/uit-knop ernaast. Een tik daarop opent de grote speler. Bij muziek staan er nu ook knoppen voor vorige, pauze en volgende (#81).
 - De bron of app, Muziek en Luidsprekers staan als kleine knoppen onderaan (#81).
+- De balk onderin opent bij tv-geluid, en bij een speler die geen titel meldt, meteen het blad met de bediening in plaats van een bijna lege grote speler (#82).
+- Het detailblad en de grote speler gaan vloeiend in elkaar over, met de hoes die meegroeit (#82).
 - Afstandsbediening: zachter en harder staan in dezelfde rij als Terug en Beginscherm. Het typveld verschijnt alleen als de Apple TV om tekst vraagt (#81).
 
 Eigenaars instellen, ook voor een gezamenlijke tablet: zie [Ieder een eigen muziekdienst](README.md#ieder-een-eigen-muziekdienst).

@@ -13,14 +13,15 @@ import { musicPath } from "../../pages/MusicPage.jsx";
 import { nextTrack, previousTrack, selectSource, setPower, setVolume } from "../../hass/actions.js";
 import { appOf, isStreamer, remoteOf, sourcesOf } from "../../hass/appletv.js";
 import { musicPlayerOf } from "../../hass/music.js";
-import { isTvSound, isVideo, othersOf, playerCan, stateWord, titleOf } from "../../hass/nowplaying.js";
+import { fillsPlayer, isTvSound, isVideo, othersOf, playerCan, stateWord, titleOf } from "../../hass/nowplaying.js";
 import { hostOf, speakersOf, targetsOf } from "../../hass/playerExtras.js";
 import { isAssumed, isPlayerOn, mediaCan, stepsVolume } from "../../hass/selectors.js";
 import "./MediaControls.css";
 
 const withTitle = (e) => Boolean(e.attributes.media_title) && ["playing", "paused", "buffering", "idle"].includes(e.state);
 
-// The top of the sheet of a media player: what plays is the title, with the player below it. A tap opens the large player.
+// The top of the sheet of a media player: what plays is the title, with the player below it. A tap opens the large player,
+// if that has more to show.
 // Nothing with a name plays: the player is the title, with its state. status: that state, in words.
 export function MediaHead({ e, label, icon: Icon, status, onOpen }) {
   const { hass } = useHass();
@@ -38,7 +39,7 @@ export function MediaHead({ e, label, icon: Icon, status, onOpen }) {
   const on = isPlayerOn(e);
   return (
     <>
-      {titled ? <button type="button" className="media-head" title="Speler openen" onClick={onOpen}>{inside}</button> : <div className="media-head">{inside}</div>}
+      {titled && fillsPlayer(e) ? <button type="button" className="media-head" title="Speler openen" onClick={onOpen}>{inside}</button> : <div className="media-head">{inside}</div>}
       {power && (
         <button
           type="button" role="switch" aria-checked={on} aria-label={on ? "Uitzetten" : "Aanzetten"} title={on ? "Uitzetten" : "Aanzetten"}
@@ -68,7 +69,7 @@ export default function MediaControls({ e, tile }) {
   const what = isStreamer(hass, e) ? "App" : "Bron";
   const music = musicPlayerOf(hass, e, tile);
   const host = hostOf(hass, e, tile);
-  const speakers = !video && (speakersOf(hass, host).length > 0 || targetsOf(hass, host).length > 0);
+  const speakers = (!video || isTvSound(e)) && (speakersOf(hass, host).length > 0 || targetsOf(hass, host).length > 0);
   const ways = [sources.length > 0, music, speakers].filter(Boolean).length;
   return (
     <>
@@ -101,7 +102,7 @@ export default function MediaControls({ e, tile }) {
             />
           )}
           {music && <button type="button" onClick={() => (detail.close(), navigate(musicPath(music.entity_id)))}><MusicNotes size={18} weight="fill" aria-hidden />Muziek</button>}
-          {speakers && <button type="button" onClick={() => detail.openPlayer(tile, "speakers")}><SpeakerHifi size={18} weight="fill" aria-hidden />Luidsprekers</button>}
+          {speakers && <button type="button" onClick={(ev) => detail.openPlayer(tile, { view: "speakers", from: ev.currentTarget.closest(".detail-sheet") })}><SpeakerHifi size={18} weight="fill" aria-hidden />Luidsprekers</button>}
         </div>
       )}
     </>

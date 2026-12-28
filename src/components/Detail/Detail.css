@@ -3,6 +3,12 @@
 .detail { --sheet-bottom: max(14px, var(--safe-bottom)); position: absolute; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .detail-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); animation: detail-backdrop 0.25s ease; transition: opacity 0.3s ease; }
 .detail.is-closing .detail-backdrop { opacity: 0; }
+/* One sheet turns into the other (morph.js): the dark stays, and the new one does not slide in. */
+.detail.is-morphing > .detail-backdrop, .detail.is-morphing > .detail-sheet { animation: none; }
+.morph-cover { z-index: 2; overflow: hidden; }
+.morph-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.morph-cover .no-art { color: inherit; }
+.morph-cover svg { height: auto; }
 /* The room the full sheet may take: from just under the clock to the bottom of the screen. Only measured. */
 .detail-bounds { position: absolute; left: 0; right: 0; top: calc(var(--safe-top) + 12px); bottom: 0; visibility: hidden; pointer-events: none; }
 /* Medium: same bottom edge and side margins as the tab bar (TabBar.css), so the sheet sits exactly above it.

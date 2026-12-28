@@ -6,7 +6,7 @@ import PlayButton from "../Player/PlayButton.jsx";
 import { useDetail } from "../Detail/Detail.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { nextTrack } from "../../hass/actions.js";
-import { nowPlaying, isTvSound, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
+import { fillsPlayer, nowPlaying, isTvSound, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
 import { entityName } from "../../hass/selectors.js";
 import { useNow } from "../../hass/useNow.js";
 import "./PlayingBar.css";
@@ -26,7 +26,7 @@ function Item({ playing: { e, tile } }) {
   const name = `${tile.name || entityName(e)}${others ? ` +${others}` : ""}`;
   return (
     <div className="playing-item">
-      <button type="button" className="playing-open" aria-label={`${title ?? name}, speler openen`} onClick={() => detail.openPlayer(tile)}>
+      <button type="button" className="playing-open" aria-label={`${title ?? name}, speler openen`} onClick={() => (fillsPlayer(e) ? detail.openPlayer(tile) : detail.open(tile))}>
         <span className="playing-art"><Artwork e={e} /></span>
         <span className="playing-text"><b>{title ?? name}</b><small>{[stateWord(e), artist, title && name].filter(Boolean).join(" · ")}</small></span>
       </button>

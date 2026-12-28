@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown, Heart, MoonStars, MusicNotes, Queue, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SlidersHorizontal, SpeakerHifi, SpeakerSimpleHigh, SpeakerSimpleLow } from "@phosphor-icons/react";
 import Glass from "../Glass/Glass.jsx";
 import GlassButton from "../GlassButton/GlassButton.jsx";
 import LevelSlider from "../controls/LevelSlider/LevelSlider.jsx";
 import VolumeButtons from "../Detail/VolumeButtons.jsx";
 import { useDetail } from "../Detail/Detail.jsx";
+import { morph } from "../Detail/morph.js";
 import { usePullDown } from "../Detail/usePullDown.js";
 import Artwork from "./Artwork.jsx";
 import PlayButton from "./PlayButton.jsx";
@@ -98,21 +99,22 @@ const REPEAT_TEXT = { off: "Herhalen: uit", all: "Herhalen: alles", one: "Herhal
 
 // What plays, large, in the colors of its cover. For every media player; what a player does not support is not there.
 // view: what it opens with, see Large.
-export default function Player({ tile, view, close }) {
+export default function Player({ tile, view, from, close }) {
   const { hass } = useHass();
   const detail = useDetail();
   const navigate = useNavigate();
   const { root, sheet, dismiss, handlers } = usePullDown(close, OWN_GESTURE);
   const [movedTo, setMovedTo] = useState(null); // the music went to another speaker: this screen goes along
   const e = hass.states[movedTo ?? tile.entity];
-  return e ? <Large {...{ hass, detail, navigate, root, sheet, dismiss, handlers, e, setMovedTo }} opensWith={view} tile={movedTo ? { entity: movedTo } : tile} /> : null;
+  return e ? <Large {...{ hass, detail, navigate, root, sheet, dismiss, handlers, e, setMovedTo }} opensWith={view} from={from} tile={movedTo ? { entity: movedTo } : tile} /> : null;
 }
 
-function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile, opensWith, setMovedTo }) {
+function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile, opensWith, from: before, setMovedTo }) {
   const [view, setView] = useState(opensWith ?? null); // null (the cover) | "queue" | "speakers" | "timer"
   const [notice, setNotice] = useState(null);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useLayoutEffect(() => morph(root.current, sheet.current, before), []); // eslint-disable-line react-hooks/exhaustive-deps
   const say = (text, isProblem) => {
     clearTimeout(timer.current);
     setNotice({ text, isProblem });
@@ -151,7 +153,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
         <div className="player-top">
           <GlassButton icon={CaretDown} label="Sluiten" onClick={() => dismiss()} />
           <p><b>{name}</b>{from && <span>{from}</span>}</p>
-          <GlassButton icon={SlidersHorizontal} label="Alle bediening" onClick={() => dismiss(() => detail.open(tile))} />
+          <GlassButton icon={SlidersHorizontal} label="Alle bediening" onClick={() => detail.open(tile, sheet.current)} />
         </div>
         {shown ? (
           <div className="player-panel" key={shown}>
@@ -163,7 +165,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
         <div className="player-controls">
           <div className="player-title">
             {shown && title && <span className="playing-art"><Artwork e={e} /></span>}
-            <div><h2>{title ?? "Er speelt niets"}</h2><p>{below}</p></div>
+            <div><h2>{title ?? (e.state === "playing" ? "Speelt" : "Er speelt niets")}</h2><p>{below}</p></div>
             {heart && <Favorite key={queue.data?.now?.uri ?? title} host={host} button={heart} now={queue.data?.now} say={say} />}
           </div>
           {title && !shown && <Progress key={`${title}|${a.media_duration}`} e={e} can={can} />}

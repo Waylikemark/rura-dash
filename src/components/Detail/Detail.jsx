@@ -21,6 +21,7 @@ import { useNow } from "../../hass/useNow.js";
 import DocumentSheet from "./DocumentSheet.jsx";
 import Info from "./Info.jsx";
 import PersonMap from "./PersonMap.jsx";
+import { morph, snapshot } from "./morph.js";
 import { mediumHeight, progress, settle, velocityOf, visual } from "./detents.js";
 import {
   HVAC_TEXT, effectText, domainOf, isOn, isUnavailable, canDim, canColor, canColorTemp, lampStyle, entityName, coverCan, kindOf, statusText, isAssumed, thermostatNow, momentText,
@@ -47,17 +48,19 @@ export function DetailProvider({ children }) {
   const [tile, setTile] = useState(null);
   const [doc, setDoc] = useState(null); // see f1/documents.js
   const [player, setPlayer] = useState(null);
+  const came = useRef(null);
   const [api] = useState(() => ({
     openDocument: setDoc,
     close: () => (setPlayer(null), setTile(null)),
-    open: (x) => (setPlayer(null), setTile(x)),
-    openPlayer: (x, view = null) => (setTile(null), setPlayer({ tile: x, view })), // view: see Player.jsx
+    // from: the sheet that is open now, if this one takes its place (morph.js). view: see Player.jsx.
+    open: (x, from = null) => (setPlayer(null), setTile(x), (came.current = snapshot(from))),
+    openPlayer: (x, { view = null, from = null } = {}) => (setTile(null), setPlayer({ tile: x, view }), (came.current = snapshot(from))),
   }));
   return (
     <DetailContext.Provider value={api}>
       {children}
-      {tile && <Guard name="the detail sheet" watch={[tile]} fallback={<SheetProblem close={() => setTile(null)} />}><Sheet tile={tile} close={() => setTile(null)} /></Guard>}
-      {player && <Guard name="the player" watch={[player]} fallback={<SheetProblem close={() => setPlayer(null)} />}><Player tile={player.tile} view={player.view} close={() => setPlayer(null)} /></Guard>}
+      {tile && <Guard name="the detail sheet" watch={[tile]} fallback={<SheetProblem close={() => setTile(null)} />}><Sheet tile={tile} from={came.current} close={() => setTile(null)} /></Guard>}
+      {player && <Guard name="the player" watch={[player]} fallback={<SheetProblem close={() => setPlayer(null)} />}><Player tile={player.tile} view={player.view} from={came.current} close={() => setPlayer(null)} /></Guard>}
       {doc && <Guard name="the document" watch={[doc]} fallback={<SheetProblem close={() => setDoc(null)} />}><DocumentSheet doc={doc} close={() => setDoc(null)} /></Guard>}
     </DetailContext.Provider>
   );
@@ -77,7 +80,7 @@ const GRAB_PX = 6; // as far as you have to drag before it counts as dragging (a
 const OWN_GESTURE = 'button, a, input, select, textarea, label, [role="slider"], [role="radio"], [role="switch"], [role="application"], .dial, .scrub, .person-map, .vacuum-view, .weather-hours';
 const PAD = 36; // padding above and below the controls in the scrolling part
 
-function Sheet({ tile, close }) {
+function Sheet({ tile, from, close }) {
   const detail = useDetail();
   const { hass, element } = useHass();
   const navigate = useNavigate();
@@ -142,6 +145,7 @@ function Sheet({ tile, close }) {
   useLayoutEffect(() => {
     if (!sheet.current) return;
     measure();
+    if (from) morph(root.current, sheet.current, from);
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     [bounds.current, grab.current, primary.current, scroller.current.querySelector(".detail-info")].forEach((x) => x && watch.observe(x));
@@ -318,7 +322,7 @@ function Sheet({ tile, close }) {
             onClick={() => !justDragged.current && settleTo(mode === "full" ? "medium" : "full")}
           />
           <header className={isMedia ? "is-media" : undefined}>
-            {isMedia ? <MediaHead e={e} label={label} icon={Icon} status={statusText(hass, e, now)} onOpen={() => !justDragged.current && detail.openPlayer(tile)} /> : (
+            {isMedia ? <MediaHead e={e} label={label} icon={Icon} status={statusText(hass, e, now)} onOpen={() => !justDragged.current && detail.openPlayer(tile, { from: sheet.current })} /> : (
               <div>
                 <h2>{label}</h2>
                 <p>{statusText(hass, e, now)}{battery && ` · ${battery}`}{changed && ` · gewijzigd ${changed}`}</p>
