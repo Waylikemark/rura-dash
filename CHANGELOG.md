@@ -16,6 +16,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Nieuwe achtergrond "Met de dag mee", die verkleurt van zonsopkomst tot nacht. Te kiezen bij Uiterlijk (#83).
 
 ### Verbeterd
+- Speelt er meer tegelijk, dan zie je dat meteen in de balk onderin: de hoes van de andere speler staat ernaast. Een tik wisselt ze om. Bij drie of meer opent een tik een lijst, waarin je elke speler los kunt pauzeren (#85).
 - Het detailblad van een mediaspeler is opgeruimd. Bovenaan staat wat er speelt, met de aan/uit-knop ernaast. Een tik daarop opent de grote speler. Bij muziek staan er nu ook knoppen voor vorige, pauze en volgende (#81).
 - De bron of app, Muziek en Luidsprekers staan als kleine knoppen onderaan (#81).
 - De balk onderin opent bij tv-geluid, en bij een speler die geen titel meldt, meteen het blad met de bediening in plaats van een bijna lege grote speler (#82).

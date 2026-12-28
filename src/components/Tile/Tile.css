@@ -44,7 +44,9 @@
 /* Along with the device (motion.jsx). Only transform and opacity, so it costs hardly anything. */
 .tile-icon .drum { transform-box: view-box; transform-origin: 50% 50%; }
 .tile-icon .drum.is-dryer { transform-origin: 50% 59.2%; }
-.tile.is-running .drum { animation: drum 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.tile.is-running .drum { animation: drum 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.tile.is-running .drum.is-dryer { animation: tumble 1.8s linear infinite; }
+@keyframes tumble { to { transform: rotate(360deg); } }
 @keyframes drum { 50% { transform: rotate(330deg); } }
 .tile-icon .slats { transition: transform 0.9s cubic-bezier(0.3, 0, 0.3, 1); }
 .tile.is-roaming .tile-icon svg { animation: roam 3.6s ease-in-out infinite; }
