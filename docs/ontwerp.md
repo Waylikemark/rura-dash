@@ -474,7 +474,10 @@ Teamradio vraagt ongeveer elke 30 dagen opnieuw inloggen via een browserextensie
 
 - **Lamp:** het licht spreidt zich vanuit het icoon als hij aangaat. **Rolluik:** het icoon hangt zo laag als de gemelde positie, ook op een gegroepeerde kaart (het gemiddelde, zoals een groep in Home Assistant). **Deur:** open of dicht. **Stofzuiger:** beweegt tijdens het schoonmaken. **Meting:** alleen de cijfers die veranderen, rollen door.
 - **Wasmachine en droger:** "aan" zegt alleen dat er stroom op staat. De trommel draait pas als de machine zelf "bezig" meldt, of als een tijd in de toekomst staat waarop hij klaar is. Die tijd mag ook van een andere entiteit komen die je in de tekst van de tegel hebt gezet.
-- Een droger draait steeds dezelfde kant op, een wasmachine heen en weer.
+- Een droger draait steeds dezelfde kant op, een wasmachine heen en weer. Een **vaatwasser** sproeit, met dezelfde voorwaarden.
+- **Gordijn, zonwering, garagedeur en poort** staan zo ver open als de gemelde positie. Op een gegroepeerde kaart bewegen alleen rolluiken mee. **Raam en slot:** open of dicht. Een slot is pas open als het dat meldt, dus niet tijdens het draaien of bij een storing.
+- **Thermostaat:** de vlam flakkert als hij echt verwarmt (`hvac_action`). De sneeuwvlok staat bewust stil. **Airco:** lucht stroomt bij koelen, verwarmen, drogen of ventileren. **Afzuigkap:** als de ventilator aan staat. Bij een stekker niet, want die zegt alleen dat er stroom op staat.
+- De tekeningen staan in `Tile/parts.jsx`. Gebruik geen `id` in een svg: hetzelfde icoon staat vaker op een pagina. Afsnijden kan met een svg in een svg.
 - Een verandering telt alleen als je hem ziet gebeuren, niet bij het openen van een tabblad of als een apparaat weer bereikbaar wordt (`useChanged`).
 - Uit te zetten per tegel (`noSpin`, genoemd naar de ventilator) en per weergave (`appearance.motion`). Bij "beperk beweging" staat alles stil.
 - Gebruik voor beweging alleen `transform`, `opacity` en `clip-path`. Dat houdt het licht voor een wandtablet.

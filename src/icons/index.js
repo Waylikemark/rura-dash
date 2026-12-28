@@ -56,7 +56,7 @@ const DOMAIN = {
 const COVER_ICON = { shutter: Rows, awning: Awning, curtain: Curtain, garage: Garage, gate: Gate, door: Door, window: WindowPane };
 const DEVICE_CLASS = {
   temperature: Thermometer, humidity: Drop, moisture: Drop, power: Lightning, energy: Lightning, timestamp: Clock,
-  smoke: Fire, gas: Fire, door: Door, window: Door, garage_door: Garage,
+  smoke: Fire, gas: Fire, door: Door, window: WindowPane, garage_door: Garage,
 };
 
 // A media player that is a streaming box (Apple TV and similar), recognised by its name.

@@ -17,7 +17,10 @@ describe("which way a tile moves", () => {
     expect(kind("fan.a", { icon: "wind" })).toBe("pop");
     expect(kind("switch.a", { icon: "washer" })).toBe("drum");
     expect(kind("cover.a")).toBe("slats");
-    expect(kind("cover.a", {}, { device_class: "garage" })).toBe("pop");
+    for (const k of ["garage", "gate", "curtain", "awning", "window", "door"]) expect(kind("cover.a", {}, { device_class: k })).toBe(k);
+    expect(kind("cover.a", { icon: "plant" }, { device_class: "garage" })).toBe("pop");
+    expect([kind("binary_sensor.a", {}, { device_class: "window" }), kind("lock.a"), kind("climate.a"), kind("climate.a", { icon: "airco" }), kind("climate.a", { icon: "radiator" })]).toEqual(["window", "lock", "burn", "air", "digits"]);
+    expect([kind("switch.a", { icon: "dishwasher" }), kind("fan.a", { icon: "hood" })]).toEqual(["spray", "air"]);
     expect(kind("binary_sensor.a", {}, { device_class: "door" })).toBe("door");
     expect(kind("vacuum.a")).toBe("roam");
     expect(kind("sensor.a")).toBe("digits");
@@ -49,6 +52,28 @@ describe("the icon", () => {
     expect(movingIcon({}, make("vacuum.a", "cleaning"), {}).className).toBe("is-roaming");
     expect(movingIcon({}, make("vacuum.a", "docked"), {}).className).toBe("");
   });
+});
+
+describe("what only moves while the device says it is busy", () => {
+  const moves = (e, tile = {}) => movingIcon({ states: {} }, e, tile).className;
+  it("a thermostat and an air conditioner follow what they do, not how they are set", () => {
+    const climate = (hvac_action, state = "heat") => make("climate.a", state, { hvac_action });
+    expect([moves(climate("heating")), moves(climate("idle")), moves(climate("cooling", "cool")), moves(climate(undefined))]).toEqual(["is-burning", "", "", ""]);
+    expect([moves(climate("cooling", "cool"), { icon: "airco" }), moves(climate("idle", "cool"), { icon: "airco" }), moves(climate(undefined, "cool"), { icon: "airco" })]).toEqual(["is-running", "", ""]);
+  });
+  it("a plug of a dishwasher or cooker hood says nothing, a fan does", () => {
+    expect([moves(make("switch.a", "on"), { icon: "dishwasher" }), moves(make("switch.a", "on"), { icon: "hood" }), moves(make("fan.a", "on"), { icon: "hood" }), moves(make("fan.a", "off"), { icon: "hood" })]).toEqual(["", "", "is-running", ""]);
+  });
+});
+it("a lock is only drawn open when it says so", () => {
+  const drawn = (state) => renderToStaticMarkup(movingIcon({ states: {} }, make("lock.a", state), {}).icon).includes("rotate");
+  expect(["unlocked", "open", "locked", "unlocking", "jammed"].map(drawn)).toEqual([true, true, false, false, false]);
+});
+it("every part follows the position", () => {
+  for (const device_class of ["curtain", "awning", "garage", "gate"]) {
+    const draw = (current_position) => renderToStaticMarkup(movingIcon({ states: {} }, make("cover.a", "open", { device_class, current_position }), {}).icon);
+    expect(new Set([draw(0), draw(50), draw(100)]).size).toBe(3);
+  }
 });
 
 it("digits only roll when the text keeps its shape", () => {
