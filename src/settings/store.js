@@ -44,6 +44,7 @@ export function sanitize(o) {
       background: typeof o?.appearance?.background === "string" ? o.appearance.background : "tab",
       glass: o?.appearance?.glass !== false, // liquid glass on the tab bar
       sidebarButton: o?.appearance?.sidebarButton !== false, // for accounts that are not an administrator
+      motion: o?.appearance?.motion !== false, // tiles that move along with their device
       graphLabels: o?.appearance?.graphLabels !== false, // values and times along the graphs in the detail sheet
     },
   };

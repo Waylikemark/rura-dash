@@ -6,6 +6,9 @@ export const MAX_LAYERS = 4; // when you switch very quickly, the oldest layers 
 // The colors of a background choice, or null when there are none (a plain surface).
 export const keyOf = (colors) => (colors ? `${colors[0]}|${colors[1]}` : "");
 
+// A color is the name of one of ours, or CSS itself.
+export const cssColor = (color) => (color.includes("(") ? color : `var(--${color})`);
+
 // A new layer on top of the existing ones. First layer: no fade, because there is nothing to fade from.
 export function addLayer(layers, colors, id) {
   if (!colors) return []; // plain: the base color underneath is enough

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CaretDown, Power } from "@phosphor-icons/react";
 import { TileText, sizeClasses } from "../Tile/Tile.jsx";
 import { Buttons, coverButtons } from "../Tile/Control.jsx";
+import { bundleIcon, useMoves } from "../Tile/motion.jsx";
 import RunningText from "../RunningText/RunningText.jsx";
 import { FULL_WIDTH } from "../Tile/size.js";
 import { Tiles } from "../Group/Group.jsx";
@@ -54,6 +55,7 @@ export default function Bundle({ tile, size }) {
   const { kind, reachable, active, text } = bundleNow(hass, tile.members);
   const first = tile.members[0];
   const Icon = entityIcon(first?.entity ?? "", hass.states[first?.entity], tile.icon, tile.name);
+  const moves = useMoves(tile);
   const label = tile.name || "Groep";
   const pending = reachable.some((e) => e._requested);
   const lamps = reachable.length > 0 && reachable.every((e) => domainOf(e.entity_id) === "light");
@@ -67,7 +69,7 @@ export default function Bundle({ tile, size }) {
     >
       <div className="bundle-head">
         <button type="button" className="tile-in tile-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <TileText icon={Icon} name={label} status={<RunningText text={text} />} filled={active.length > 0} />
+          <TileText icon={Icon} name={label} status={<RunningText text={text} />} filled={active.length > 0} live={moves ? bundleIcon(hass, tile) : undefined} />
           <CaretDown size={15} weight="bold" className="bundle-caret" />
         </button>
         {fits && kind === "cover" && (

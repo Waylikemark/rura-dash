@@ -450,6 +450,20 @@ Teamradio vraagt ongeveer elke 30 dagen opnieuw inloggen via een browserextensie
 - Licht of donker, de achtergrond, het glas en de labels bij grafieken zijn per weergave in te stellen.
 - Het glas is nagebootst met vervaging en randlicht. Echte lichtbreking met een SVG-filter werkt niet in Safari.
 
+### Tegels die meebewegen
+
+`Tile/motion.jsx`. Het icoon volgt wat het apparaat meldt en staat stil zodra dat stopt. `motionOf` bepaalt de soort beweging uit het apparaat én het icoon.
+
+- **Lamp:** het licht spreidt zich vanuit het icoon als hij aangaat. **Rolluik:** het icoon hangt zo laag als de gemelde positie, ook op een gegroepeerde kaart (het gemiddelde, zoals een groep in Home Assistant). **Deur:** open of dicht. **Stofzuiger:** beweegt tijdens het schoonmaken. **Meting:** alleen de cijfers die veranderen, rollen door.
+- **Wasmachine en droger:** "aan" zegt alleen dat er stroom op staat. De trommel draait pas als de machine zelf "bezig" meldt, of als een tijd in de toekomst staat waarop hij klaar is. Die tijd mag ook van een andere entiteit komen die je in de tekst van de tegel hebt gezet.
+- Een verandering telt alleen als je hem ziet gebeuren, niet bij het openen van een tabblad of als een apparaat weer bereikbaar wordt (`useChanged`).
+- Uit te zetten per tegel (`noSpin`, genoemd naar de ventilator) en per weergave (`appearance.motion`). Bij "beperk beweging" staat alles stil.
+- Gebruik voor beweging alleen `transform`, `opacity` en `clip-path`. Dat houdt het licht voor een wandtablet.
+
+### Achtergrond die met de dag meegaat
+
+`Background/day.js` geeft twee kleuren voor dit moment, op basis van zonsopkomst en zonsondergang uit `sun.sun`. Ze verlopen in kleine stapjes, en elke stap is een nieuwe laag, net als bij het wisselen van tabblad. De kleuren zijn die van het dashboard zelf, dus ze werken in licht en donker.
+
 ### Een tegel die aan is
 
 Een tegel van een schakelaar of ventilator die aan is, is wit, ook in donkere modus. Bediening in zo'n tegel krijgt daarom daar de kleuren van de lichte modus (`.tile.is-on` in `Tile.css`). Bekijk nieuwe bediening altijd in beide modi, met het apparaat aan en uit.

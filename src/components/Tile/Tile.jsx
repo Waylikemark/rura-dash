@@ -9,6 +9,7 @@ import { contentText } from "../../hass/content.js";
 import { isFan } from "../../hass/fans.js";
 import { entityIcon, isFanIcon } from "../../icons/index.js";
 import { sizeOf } from "./size.js";
+import { Rolling, motionOf, movingIcon, useChanged, useMoves } from "./motion.jsx";
 import { controlLayout } from "./controls.js";
 import { useTileActions } from "./tapActions.js";
 import Control from "./Control.jsx";
@@ -77,13 +78,14 @@ function TileOf({ tile }) {
   }
 }
 
-export function TileText({ icon: Icon, name: n, status, filled = false, image }) {
+// live: an icon of which a part moves (motion.jsx). rolling: digits that change roll.
+export function TileText({ icon: Icon, name: n, status, filled = false, image, live, rolling }) {
   return (
     <>
-      {image ?? <span className="tile-icon"><Icon size={22} weight={filled ? "fill" : "regular"} /></span>}
+      {image ?? <span className="tile-icon">{live ?? <Icon size={22} weight={filled ? "fill" : "regular"} />}</span>}
       <span className="tile-text">
         <span className="tile-name">{n}</span>
-        {status && <span className="tile-status">{status}</span>}
+        {status && <span className="tile-status">{rolling && typeof status === "string" ? <Rolling text={status} /> : status}</span>}
       </span>
     </>
   );
@@ -100,11 +102,15 @@ function Card({ e, tile, label, status, message, className = "", style, filled, 
   const text = message ?? contentText(hass, e, tile.content, status !== undefined ? status : statusText(hass, e, now), now);
   const renderControl = (type, beside) => unavailable && beside && ["light", "fan"].includes(domainOf(e.entity_id)) ? null : <Control key={type} type={type} e={e} tile={tile} label={label} columns={size.columns} beside={beside} />;
   const actions = useTileActions(tile, e, onToggle);
+  const motion = useMoves(tile) && !unavailable ? motionOf(e, tile) : null;
+  const changed = useChanged(motion && motion !== "digits" ? e.state : null);
+  const live = motion && !icon ? movingIcon(hass, e, tile, { filled }) : {};
   return (
-    <div className={`tile ${className} ${unavailable ? "is-unavailable" : ""} ${below.length ? "" : "is-bare"} ${beside ? "has-beside" : ""} ${sizeClasses(size)}`} style={style ?? colorStyle(tile)}>
+    <div className={`tile ${className} ${live.className ?? ""} ${changed ? (motion === "glow" ? "is-blooming" : "is-popping") : ""} ${unavailable ? "is-unavailable" : ""} ${below.length ? "" : "is-bare"} ${beside ? "has-beside" : ""} ${sizeClasses(size)}`} style={style ?? colorStyle(tile)}>
       {!beside && behind}
+      {changed && motion === "glow" && on && <span className="lamp-bloom" aria-hidden />}
       <button type="button" className={`tile-in tile-head ${pending ? "is-pending" : ""}`} aria-pressed={on} {...actions}>
-        <TileText icon={icon ?? entityIcon(e.entity_id, e, tile.icon, label, tile.coverType)} name={label} status={text} filled={filled} image={image} />
+        <TileText icon={icon ?? entityIcon(e.entity_id, e, tile.icon, label, tile.coverType)} name={label} status={text} filled={filled} image={image} live={live.icon} rolling={motion === "digits" && !message} />
       </button>
       {beside && renderControl(beside, true)}
       {below.length > 0 && <div className="tile-below">{below.map((type) => renderControl(type, false))}</div>}
@@ -130,7 +136,8 @@ function SwitchTile(props) {
   const { hass } = useHass();
   const { e, tile } = props;
   const on = isOn(e);
-  const spins = on && isFan(e) && !tile.noSpin && isFanIcon(entityIcon(e.entity_id, e, tile.icon));
+  const moves = useMoves(tile);
+  const spins = on && moves && isFan(e) && isFanIcon(entityIcon(e.entity_id, e, tile.icon));
   return <Card {...props} filled={on} on={on} className={`${on ? "is-on" : ""} ${spins ? `is-spinning ${e.attributes.direction === "reverse" ? "is-reversed" : ""}` : ""}`} pending={Boolean(e._requested)} onToggle={() => toggle(hass, e)} />;
 }
 
