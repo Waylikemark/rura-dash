@@ -1,4 +1,4 @@
-"""The dashboard as an integration: puts the page in the sidebar fetches pdfs for it and tells it which rooms a vacuum is cleaning.
+"""The dashboard as an integration: puts the page in the sidebar, fetches pdfs and covers for it and tells it which rooms a vacuum is cleaning.
 
 Everything you see is in the folder "www". The browser asks for the version number there every time it loads the page (see the loader in
 vite.config.js), so an update of only that folder is visible without restarting Home Assistant. A change in this Python code does need a restart.
@@ -9,14 +9,17 @@ from pathlib import Path
 from typing import Any
 import urllib.error
 
+import aiohttp
+
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 
-from . import pdf, vacuum_jobs
+from . import music, pdf, vacuum_jobs
 from .const import DOMAIN, FILES_URL, FOLDER, LOADER, PANEL_PATH
 
 
@@ -38,6 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if DOMAIN not in hass.data:
         await hass.http.async_register_static_paths([StaticPathConfig(FILES_URL, str(folder), True)])
         websocket_api.async_register_command(hass, websocket_pdf)
+        websocket_api.async_register_command(hass, websocket_music_cover)
         vacuum_jobs.async_setup(hass)
         hass.data[DOMAIN] = True
 
@@ -72,3 +76,19 @@ async def websocket_pdf(hass: HomeAssistant, connection: websocket_api.ActiveCon
         connection.send_error(msg["id"], "fetch_failed", f"Ophalen mislukt: {error}")
     else:
         connection.send_result(msg["id"], {"content": base64.b64encode(content).decode()})
+
+
+@websocket_api.websocket_command({"type": f"{DOMAIN}/music_cover", "config_entry_id": str, "url": str})
+@websocket_api.async_response
+async def websocket_music_cover(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Send a cover of Music Assistant as base64."""
+    entry = hass.config_entries.async_get_entry(msg.get("config_entry_id", ""))
+    if entry is None or entry.domain != "music_assistant":
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Music Assistant not found")
+        return
+    try:
+        kind, content = await music.fetch(async_get_clientsession(hass), entry.data.get("url", ""), msg.get("url", ""))
+    except (aiohttp.ClientError, TimeoutError, ValueError) as error:
+        connection.send_error(msg["id"], "fetch_failed", str(error))
+    else:
+        connection.send_result(msg["id"], {"type": kind, "content": base64.b64encode(content).decode()})

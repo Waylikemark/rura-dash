@@ -1,4 +1,5 @@
 // Demo home for `npm run dev` and the tests. Everything in it is made up.
+import { COVER as SONG_COVER } from "./demoMusic.js";
 import { DEMO_TABS } from "./demoLayout.js";
 
 export const layout = { tabs: DEMO_TABS };
@@ -10,11 +11,9 @@ export const problemSensor = "binary_sensor.demo_printer_problem"; // for ?alarm
 // The map of the robot: a made-up floor plan. (The # keeps what is added to the address out of the picture.)
 const MAP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><g stroke="#fff" stroke-width="4"><rect x="20" y="20" width="150" height="100" fill="#9ec9f5"/><rect x="170" y="20" width="130" height="70" fill="#f7cf8f"/><rect x="170" y="90" width="130" height="90" fill="#b5dfb8"/><rect x="20" y="120" width="150" height="60" fill="#d9c2ee"/></g><circle cx="42" cy="42" r="9" fill="#fff" stroke="#555" stroke-width="3"/></svg>')}#map`;
 const MAP_UP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260"><g stroke="#fff" stroke-width="4"><rect x="20" y="20" width="180" height="120" fill="#d9c2ee"/><rect x="20" y="140" width="80" height="100" fill="#9ec9f5"/><rect x="100" y="140" width="100" height="100" fill="#f7cf8f"/></g></svg>')}#map`;
-// Music with a cover of our own
-const COVER_ART = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="600" height="600"><rect width="100" height="100" fill="#18264f"/><circle cx="68" cy="34" r="17" fill="#ffd9a0"/><path d="M0 66 22 44 40 62 62 38 100 72V100H0Z" fill="#3f63b8"/><path d="M0 82 30 62 55 80 78 66 100 80V100H0Z" fill="#e98a6b"/></svg>')}`;
-const MUSIC = 1 | 2 | 4 | 16 | 32 | 4096 | 16384 | 32768 | 262144;
+const MUSIC = 1 | 2 | 4 | 16 | 32 | 512 | 4096 | 16384 | 32768 | 131072 | 262144 | 2097152 | 4194304;
 const SONG = {
-  media_title: "Boven de wolken", media_artist: "Noordkaap", media_album_name: "Kustlijn", media_content_type: "music", entity_picture: COVER_ART,
+  media_title: "Boven de wolken", media_artist: "Noordkaap", media_album_name: "Kustlijn", media_content_type: "music", entity_picture: SONG_COVER,
   media_duration: 221, media_position: 84, media_position_updated_at: inMinutes(0), shuffle: false, repeat: "off",
 };
 const ROBOT = { device_id: "demo_robot" };
@@ -54,8 +53,8 @@ const LIST = [
   e("cover.demo_woonkamer_3", "open", { friendly_name: "Rolluik 3", current_position: 100, ...COVER }, W),
   e("cover.demo_zonwering", "open", { friendly_name: "Luifel", device_class: "awning", current_position: 60, ...COVER }, W),
   e("input_boolean.demo_rolluik_auto", "on", { friendly_name: "Rolluiken automatisch" }, W),
-  e("media_player.demo_woonkamer", "playing", { friendly_name: "Woonkamer", ...SONG, volume_level: 0.35, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC }, W),
-  e("media_player.demo_keuken", "playing", { friendly_name: "Keuken", ...SONG, volume_level: 0.22, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC }, W),
+  e("media_player.demo_woonkamer", "playing", { friendly_name: "Woonkamer", ...SONG, volume_level: 0.35, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC }, { ...W, platform: "music_assistant" }),
+  e("media_player.demo_keuken", "playing", { friendly_name: "Keuken", ...SONG, volume_level: 0.22, group_members: ["media_player.demo_woonkamer", "media_player.demo_keuken"], supported_features: MUSIC }, { ...W, platform: "music_assistant" }),
   // Streaming box (Apple TV): media player, remote and keyboard sensor share one device.
   e("media_player.demo_apple_tv", "paused", { friendly_name: "Apple TV", media_title: "Severance", media_artist: "Apple TV+", app_name: "TV", source_list: ["TV", "Netflix", "YouTube", "Disney+", "Videoland", "Muziek"], supported_features: 1 | 16 | 32 | 128 | 256 | 1024 | 2048 | 16384 }, { ...W, device_id: "demo_apple_tv" }),
   e("remote.demo_apple_tv", "on", { friendly_name: "Apple TV" }, { ...W, device_id: "demo_apple_tv" }),

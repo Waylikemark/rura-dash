@@ -4,6 +4,7 @@ import TopBar from "../components/TopBar/TopBar.jsx";
 import Background, { colorOfTab } from "../components/Background/Background.jsx";
 import AlarmBar, { useAlarms } from "../components/AlarmBar/AlarmBar.jsx";
 import PlayingBar, { usePlaying } from "../components/PlayingBar/PlayingBar.jsx";
+import TabMusic from "../components/Music/TabMusic.jsx";
 import TabBar from "../components/TabBar/TabBar.jsx";
 import { useGlassRefresh } from "../components/Glass/useGlassRefresh.js";
 import Guard from "../components/Guard/Guard.jsx";
@@ -34,8 +35,8 @@ export default function TabsPage() {
   const alarms = useAlarms(tabs);
   const playing = usePlaying(tabs);
 
-  // Below a settings screen the last selected tab stays in place.
-  const inView = segments[0] !== "settings";
+  // Below a settings screen or the music library the last selected tab stays in place.
+  const inView = !["settings", "music"].includes(segments[0]);
   const last = useRef(tabs[0].id);
   if (inView) last.current = segments[0] === "tab" ? segments[1] : tabs[0].id;
   const index = Math.max(0, tabs.findIndex((t) => t.id === last.current));
@@ -125,7 +126,8 @@ export default function TabsPage() {
           >
             <div className="tabs-content">
               {i === 0 ? <Greeting tab={tab} /> : <header className="page-hero"><h1>{tab.name}</h1><Subtitle tab={tab} index={i} /><Badges tab={tab} index={i} /></header>}
-              {tab.groups.length ? (
+              {tab.music != null && <Guard name="the music" watch={[tab.music]} fallback={null}><TabMusic choice={tab.music} active={i === index} /></Guard>}
+              {tab.groups.length || tab.music != null ? (
                 <div className="tabs-groups">{tab.groups.map((g) => <Group key={g.id} group={g} />)}</div>
               ) : (
                 <p className="tabs-empty">Dit tabblad is nog leeg. {isAdmin && "Voeg iets toe via het tandwiel rechtsboven."}</p>

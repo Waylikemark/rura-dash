@@ -42,6 +42,5 @@ Dit bestand bevat de regels voor het werk aan dit project. De uitleg staat in:
 
 - [ ] Testen in Safari en Edge op een computer.
 - [ ] F1-blokken testen met een echte sessie (vanaf 14 maart 2027).
-- [ ] Muziek deel 2: bladeren en zoeken, met een tegel en een tabblad Muziek.
-- [ ] Muziek deel 3: wachtrij, luidsprekers groeperen, slaaptimer en favoriet (Music Assistant).
+- [ ] Muziek deel 3: wachtrij en slaaptimer (Music Assistant én Sonos zelf, `sonos.get_queue` en `sonos.set_sleep_timer`), luidsprekers groeperen, muziek verplaatsen en favoriet.
 - [ ] Later, geen haast: meerdere voorwaarden per tegel (nu één, `showIf`).

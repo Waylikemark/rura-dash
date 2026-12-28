@@ -15,6 +15,7 @@ import SettingsGroupPage from "./pages/SettingsGroupPage.jsx";
 import SettingsTilePage from "./pages/SettingsTilePage.jsx";
 import AddPage, { PickLook } from "./pages/AddPage.jsx";
 import { PickContent, PickMembers, PickCondition, PickHeader } from "./pages/PickPage.jsx";
+import MusicPage from "./pages/MusicPage.jsx";
 import ProblemPage from "./pages/ProblemPage.jsx";
 import Guard from "./components/Guard/Guard.jsx";
 import PageStack from "./components/PageStack/PageStack.jsx";
@@ -29,6 +30,8 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 // Addresses:
 //   /                                       first tab
 //   /tab/<id>                               another tab
+//   /music/<player>                         the music library with this player
+//   /music/<player>/<step>/<step>           deeper: a kind, an album (hass/music.js)
 //   /settings                               the gear
 //   /settings/appearance                    light/dark, background, tab bar
 //   /settings/backup                        keep the layout, and the copies there are
@@ -49,7 +52,8 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 //   /settings/<tab>/<group>/<tile>/condition pick a condition
 //   /settings/<tab>/<group>/<tile>/content  pick other entities for the text below the name
 //   /settings/<tab>/<group>/<tile>/members  pick the cards of a bundle
-function choosePage([first, tab, group, tile, sub, last]) {
+function choosePage([first, tab, group, tile, sub, last], segments) {
+  if (first === "music") return <MusicPage entityId={tab ?? ""} steps={segments.slice(2)} />;
   if (first !== "settings") return <TabsPage />;
   const ids = { tabId: tab, groupId: group, tileId: tile };
   if (tab === "appearance") return <SettingsAppearancePage />;
@@ -77,6 +81,7 @@ export default function App() {
   useSettingsSync(hass);
   const { known, values } = useSettings();
   const inSettings = segments[0] === "settings";
+  const above = inSettings || segments[0] === "music"; // a page over the tabs
   const leaving = useStartPage(hass, panel?.url_path ?? "rura-dash", (path) => navigateTo(`/${path}`, { replace: true }));
 
   // Light or dark, also for the edges of Home Assistant around it (see hass/edges.js).
@@ -95,14 +100,14 @@ export default function App() {
         {/* Show nothing until the settings have arrived, otherwise the layout jumps. Also nothing on the way to another dashboard. */}
         {known && !leaving && (
           <DetailProvider>
-            {/* All tabs together are one page; settings screens slide over it. */}
+            {/* All tabs together are one page; settings screens and the music library slide over it. */}
             <PageStack
-              pageKey={inSettings ? segments.join("/") : "tabs"}
-              depth={inSettings ? segments.length : 0}
+              pageKey={above ? segments.join("/") : "tabs"}
+              depth={above ? segments.length : 0}
               onBack={(previous) => goBack(previous === "tabs" ? "/" : `/${previous}`)}
             >
               <Guard name="the page" watch={[values]} fallback={({ retry }) => <ProblemPage settings={inSettings} retry={retry} />}>
-                {choosePage(segments)}
+                {choosePage(segments, segments)}
               </Guard>
             </PageStack>
           </DetailProvider>

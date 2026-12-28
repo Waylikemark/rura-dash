@@ -31,14 +31,14 @@ import OnOffButtons from "./OnOffButtons.jsx";
 import VacuumControls from "./VacuumControls.jsx";
 import VacuumMap from "./VacuumMap.jsx";
 import { batteryText, isClean } from "../../hass/vacuum.js";
-import Player, { PlayingNow } from "../Player/Player.jsx";
+import Player, { ChooseMusic, PlayingNow } from "../Player/Player.jsx";
 import RoundButton from "./RoundButton.jsx";
 import RemotePad from "./RemotePad.jsx";
 import VolumeButtons from "./VolumeButtons.jsx";
 import { appOf, remoteOf, sourcesOf } from "../../hass/appletv.js";
 import { setPower, selectSource, selectOption, moveCover, toggle, turn, setTargetTemp, setEffect, setMode, setPosition, setVolume } from "../../hass/actions.js";
 
-const DetailContext = createContext({ open: () => {}, openDocument: () => {}, openPlayer: () => {} });
+const DetailContext = createContext({ open: () => {}, openDocument: () => {}, openPlayer: () => {}, close: () => {} });
 export const useDetail = () => useContext(DetailContext);
 
 // Sheet that slides up from the bottom with the full controls of one device (open), with a pdf (openDocument), or with what plays
@@ -49,6 +49,7 @@ export function DetailProvider({ children }) {
   const [player, setPlayer] = useState(null);
   const [api] = useState(() => ({
     openDocument: setDoc,
+    close: () => (setPlayer(null), setTile(null)),
     open: (x) => (setPlayer(null), setTile(x)),
     openPlayer: (x) => (setTile(null), setPlayer(x)),
   }));
@@ -437,7 +438,7 @@ function DetailControls({ e, label, icon, color, coverType, tile }) {
       </>
     );
   }
-  if (kind === "media") return <><PlayingNow e={e} tile={tile} /><MediaControls e={e} tile={tile} /></>;
+  if (kind === "media") return <><PlayingNow e={e} tile={tile} /><MediaControls e={e} tile={tile} /><ChooseMusic e={e} tile={tile} /></>;
   if (kind === "vacuum") return <VacuumControls e={e} tile={tile} />;
   if (domainOf(e.entity_id) === "person") return <PersonMap e={e} label={label} />;
   return null;

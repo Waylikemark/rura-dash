@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CaretDown, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SlidersHorizontal, SpeakerSimpleHigh, SpeakerSimpleLow } from "@phosphor-icons/react";
+import { CaretDown, MusicNotes, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SlidersHorizontal, SpeakerSimpleHigh, SpeakerSimpleLow } from "@phosphor-icons/react";
 import Glass from "../Glass/Glass.jsx";
 import GlassButton from "../GlassButton/GlassButton.jsx";
 import LevelSlider from "../controls/LevelSlider/LevelSlider.jsx";
@@ -10,6 +10,9 @@ import Artwork from "./Artwork.jsx";
 import PlayButton from "./PlayButton.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { nextTrack, previousTrack, seekTo, setRepeat, setShuffle, setVolume } from "../../hass/actions.js";
+import { musicPlayerOf } from "../../hass/music.js";
+import { useNavigate } from "../../hass/navigation.js";
+import { musicPath } from "../../pages/MusicPage.jsx";
 import { NEXT_REPEAT, clockText, isVideo, othersOf, playerCan, positionOf, stateWord } from "../../hass/nowplaying.js";
 import { entityName, mediaCan, stepsVolume } from "../../hass/selectors.js";
 import { useNow } from "../../hass/useNow.js";
@@ -58,11 +61,13 @@ const REPEAT_TEXT = { off: "Herhalen: uit", all: "Herhalen: alles", one: "Herhal
 export default function Player({ tile, close }) {
   const { hass } = useHass();
   const detail = useDetail();
+  const navigate = useNavigate();
   const { root, sheet, dismiss, handlers } = usePullDown(close, OWN_GESTURE);
   const e = hass.states[tile.entity];
   if (!e) return null;
   const a = e.attributes;
   const can = playerCan(e);
+  const source = musicPlayerOf(hass, e, tile);
   const others = othersOf(e);
   const name = `${tile.name || entityName(e)}${others ? ` +${others}` : ""}`;
   const title = a.media_title;
@@ -100,10 +105,21 @@ export default function Player({ tile, close }) {
             )}
           </div>
           <Volume e={e} />
+          {source && <button type="button" className="glass player-music" onClick={() => dismiss(() => navigate(musicPath(source.entity_id)))}><MusicNotes size={20} weight="fill" aria-hidden />Muziek kiezen</button>}
         </div>
       </div>
     </div>
   );
+}
+
+// In the detail sheet: the way to the music library.
+export function ChooseMusic({ e, tile }) {
+  const { hass } = useHass();
+  const navigate = useNavigate();
+  const detail = useDetail();
+  const source = musicPlayerOf(hass, e, tile);
+  if (!source) return null;
+  return <div className="detail-buttons"><button type="button" onClick={() => (detail.close(), navigate(musicPath(source.entity_id)))}><MusicNotes size={20} weight="fill" aria-hidden />Muziek kiezen</button></div>;
 }
 
 // In the detail sheet: what plays, as the way to the large player.

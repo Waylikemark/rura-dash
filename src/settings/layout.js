@@ -61,9 +61,9 @@ export function addF1(hass, tabId, groupId, options) {
 }
 
 // A shortcut to a tab or a page of Home Assistant, still without a destination (links.js).
-export function addLink(hass, tabId, groupId) {
+export function addLink(hass, tabId, groupId, link = "") {
   const id = newId();
-  updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, link: "" }] }));
+  updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, link }] }));
   return id;
 }
 

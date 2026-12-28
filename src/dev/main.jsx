@@ -1,3 +1,4 @@
+import { browseMusic, musicService, songOf } from "./demoMusic.js";
 import "../panel.jsx";
 import { hsColor } from "../hass/selectors.js";
 import * as demo from "./demoHome.js";
@@ -210,6 +211,9 @@ function callService(domain, service, data = {}) {
           change(id, { state: cur.state === "playing" ? "paused" : "playing", ...(at != null && { media_position: at + passed, media_position_updated_at: new Date().toISOString() }) });
         });
         break;
+      case "music_assistant.play_media":
+        if (!["next", "add"].includes(data.enqueue)) later(700, () => (cur.attributes.group_members ?? [id]).forEach((x) => change(x, { state: "playing", ...songOf(data) })));
+        break;
       case "media_player.media_seek":
         later(600, () => change(id, { media_position: data.seek_position, media_position_updated_at: new Date().toISOString() }));
         break;
@@ -344,6 +348,8 @@ function callWS(msg) {
   if (msg.type === "frontend/get_user_data") return Promise.resolve({ value: userStore[msg.key] ?? null });
   if (msg.type === "frontend/get_system_data") return OLD ? tooOld() : Promise.resolve({ value: systemStore[msg.key] ?? null });
   if (msg.type === "logbook/get_events") return logbook(msg);
+  if (msg.type === "call_service" && msg.domain === "music_assistant") return Promise.resolve({ response: musicService(msg.service, msg.service_data) });
+  if (msg.type === "media_player/browse_media") return Promise.resolve(browseMusic(msg.media_content_id));
   if (msg.type === "config/entity_registry/get") return Promise.resolve({ entity_id: msg.entity_id, config_entry_id: "demo_entry", options: registryOptions?.[msg.entity_id] ?? {} });
   if (msg.type !== "history/history_during_period") return Promise.reject(new Error("not simulated"));
   // Fake history, in the compact form of Home Assistant ({ s: state, lu: seconds since 1970 }).
@@ -442,7 +448,7 @@ function update() {
   el.route = { prefix: "", path: location.pathname === "/" ? "" : location.pathname };
   el.panel = { url_path: "rura-dash" };
   el.hass = {
-    states: withAlarms(states), areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
+    states: withAlarms(states), services: { music_assistant: { play_media: { fields: { start_item: {}, shuffle: {} } } } }, areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
     userData: userStore.core ?? {}, systemData: systemStore.core ?? {},
   };
 }

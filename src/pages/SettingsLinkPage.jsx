@@ -6,6 +6,8 @@ import Section from "../components/Section/Section.jsx";
 import SizePicker from "../components/SizePicker/SizePicker.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
 import { useHass } from "../hass/HassContext.jsx";
+import { musicPlayers } from "../hass/music.js";
+import { entityName } from "../hass/selectors.js";
 import { iconById } from "../icons/index.js";
 import { tabsFrom, updateTile, withOption } from "../settings/layout.js";
 import { pagesOf, targetOf } from "../settings/links.js";
@@ -42,6 +44,7 @@ export default function SettingsLinkPage({ tile, ids }) {
   const goTo = (link) => update((x) => ({ ...x, link }));
   // The tab the tile is on itself is no destination.
   const tabItems = tabs.filter((t) => t.id !== ids.tabId || tile.link === `tab:${t.id}`).map((t) => ({ link: `tab:${t.id}`, name: t.name, icon: iconById(t.icon) ?? target.icon }));
+  const musicItems = [{ link: "music:", name: "Automatisch", icon: iconById("music") }, ...musicPlayers(hass).map((e) => ({ link: `music:${e.entity_id}`, name: entityName(e), icon: iconById("speaker") }))];
   return (
     <SettingsScreen title={tile.name || target.name} subtitle={target.problem ?? "Snelkoppeling"} backTo={settingsPath(ids.tabId, ids.groupId)}>
       <SizePicker tile={tile} onChange={(size) => update((x) => ({ ...x, ...size }))} />
@@ -49,6 +52,7 @@ export default function SettingsLinkPage({ tile, ids }) {
       {part === "target" && (
         <>
           {tabItems.length > 0 && <Destinations title="Tabbladen" items={tabItems} link={tile.link} onPick={goTo} />}
+          {(musicItems.length > 1 || tile.link.startsWith("music:")) && <Destinations title="Muziek" note="Automatisch: de speler die speelt, of die je het laatst gebruikte." items={musicItems} link={tile.link} onPick={goTo} />}
           <Destinations title="Home Assistant" note="Terug naar dit dashboard ga je via de zijbalk." items={pagesOf(hass, panel?.url_path ?? "rura-dash")} link={tile.link} onPick={goTo} />
         </>
       )}
