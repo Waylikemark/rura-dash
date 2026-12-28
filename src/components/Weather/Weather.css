@@ -54,6 +54,7 @@ button.weather-head { cursor: pointer; }
 .weather-days { font-variant-numeric: tabular-nums; }
 .weather-hours + .weather-days { margin-top: 12px; }
 .weather-days li { display: grid; align-items: center; gap: 10px; min-height: 48px; border-top: 0.5px solid var(--label-3); }
+.weather-choice + .weather-days { margin-top: 10px; }
 .weather-choice + .weather-days li:first-child { border-top: 0; }
 .weather-days.is-type li { grid-template-columns: 74px 44px 30px 1fr 32px; }
 .weather-days.is-rain li { grid-template-columns: 74px 1fr 66px 44px; }
