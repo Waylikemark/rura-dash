@@ -1,4 +1,4 @@
-import { ArrowLineUp, CaretRight, Plus, Stack, TextAa, TextH, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLineUp, CaretRight, Plus, Pulse, Stack, TextAa, TextH, WarningCircle } from "@phosphor-icons/react";
 import Guard from "../components/Guard/Guard.jsx";
 import Section from "../components/Section/Section.jsx";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
@@ -7,7 +7,7 @@ import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { entityIcon, iconById } from "../icons/index.js";
 import { blockIcon, blockName } from "../f1/blocks.js";
-import { tileName, inOrder, isF1, isHeading, mergeWithPrevious, tabsFrom, removeGroup, updateGroup } from "../settings/layout.js";
+import { tileName, inOrder, isF1, isHeading, isNow, mergeWithPrevious, tabsFrom, removeGroup, updateGroup } from "../settings/layout.js";
 import { isLink, targetOf } from "../settings/links.js";
 import { useSettings } from "../settings/store.js";
 import { SizeFields, DangerButton, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
@@ -23,7 +23,7 @@ export default function SettingsGroupPage({ tabId, groupId }) {
   const tab = tabs.find((t) => t.id === tabId);
   const group = tab?.groups.find((g) => g.id === groupId);
   const previous = tab?.groups[tab.groups.indexOf(group) - 1];
-  const onlyTiles = group?.tiles.filter((x) => !isHeading(x) && !isF1(x)) ?? [];
+  const onlyTiles = group?.tiles.filter((x) => !isHeading(x) && !isF1(x) && !isNow(x)) ?? [];
   return (
     <SettingsScreen title={group?.name || "Groep"} subtitle={tab?.name} backTo={settingsPath(tabId)} exists={Boolean(group)}>
       {group && (
@@ -49,6 +49,12 @@ export default function SettingsGroupPage({ tabId, groupId }) {
                     <span className="list-row-label">{blockName(x)}<small className="settings-sub">{["F1", { live: "tijdens een sessie", idle: "buiten een sessie" }[x.when], x.showIf && "onder voorwaarde"].filter(Boolean).join(" · ")}</small></span>
                     <CaretRight size={14} weight="bold" className="list-row-chevron" />
                   </>
+                ) : isNow(x) ? (
+                  <>
+                    <RowIcon icon={Pulse} tone="orange" />
+                    <span className="list-row-label">Nu<small className="settings-sub">{[`${x.items.length} ${x.items.length === 1 ? "onderdeel" : "onderdelen"}`, x.showIf && "onder voorwaarde"].filter(Boolean).join(" · ")}</small></span>
+                    <CaretRight size={14} weight="bold" className="list-row-chevron" />
+                  </>
                 ) : isLink(x) ? (
                   <>
                     <RowIcon icon={iconById(x.icon) ?? x.target.icon} tone="teal" />
@@ -71,7 +77,7 @@ export default function SettingsGroupPage({ tabId, groupId }) {
           </Section>
           {onlyTiles.length > 1 && (
             <Section title="Formaat van alle tegels" note="Hoger toont meer bediening. Per tegel aanpassen kan ook: tik hierboven op een tegel.">
-              <SizeFields tiles={onlyTiles} onChange={(part) => updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: g.tiles.map((x) => (isHeading(x) || isF1(x) ? x : { ...x, ...part })) }))} />
+              <SizeFields tiles={onlyTiles} onChange={(part) => updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: g.tiles.map((x) => (isHeading(x) || isF1(x) || isNow(x) ? x : { ...x, ...part })) }))} />
             </Section>
           )}
           <Section title="Naam" note="Laat leeg voor een groep zonder kopje.">

@@ -7,3 +7,5 @@
 .tiles-cell { display: flex; min-width: 0; grid-column: span var(--b); grid-row: span var(--h); }
 /* An expanded bundle takes the full width. */
 .tiles-cell:has(> .bundle.is-open) { grid-column: 1 / -1; }
+/* The block "Nu" is not there when there is nothing to say. Then nothing keeps its place: not the block, nor a title that only stood above it. */
+.tiles-cell.is-now:empty, .group-section:has(.is-now:empty):not(:has(.tiles-cell:not(.is-now:empty))), .group:has(.is-now:empty):not(:has(.tiles-cell:not(.is-now:empty))) { display: none; }

@@ -11,6 +11,8 @@ import { cleanIcon, entityIcon, iconById } from "../icons/index.js";
 import { PathIcon, loadIcons } from "../icons/library.jsx";
 import { searchIcons, suggestIcons } from "../icons/search.js";
 import { badgesOf, subtitleOf } from "../settings/header.js";
+import { KINDS, itemName } from "../hass/now.js";
+import { useNowTile } from "./SettingsNowPage.jsx";
 import { isClean } from "../hass/vacuum.js";
 import { isLink, targetOf } from "../settings/links.js";
 import { setBadges, setSubtitle, tabsFrom, tileName, updateTab, updateTile, withOption } from "../settings/layout.js";
@@ -117,6 +119,20 @@ export function TileIconPage({ tabId, groupId, tileId }) {
     <IconScreen
       exists={Boolean(tile)} subtitle={name} name={name} e={e} selected={tile?.icon} automatic={automatic} backTo={settingsPath(tabId, groupId, tileId)}
       onChange={(icon) => updateTile(hass, tabId, groupId, tileId, (x) => withOption(x, "icon", icon))}
+    />
+  );
+}
+
+// Gear › tab › group › the block "Nu" › one part › icon
+export function NowIconPage({ itemId, ...ids }) {
+  const { hass, tile, updateItem } = useNowTile(ids);
+  const item = tile?.items.find((x) => x.id === itemId);
+  const e = item && hass.states[item.entity];
+  const name = item && itemName(hass, item);
+  return (
+    <IconScreen
+      exists={Boolean(item)} subtitle={name} name={name} e={e} selected={item?.icon} automatic={item && (item.kind ? iconById(KINDS[item.kind]?.icon) : entityIcon(item.entity, e))}
+      backTo={settingsPath(ids.tabId, ids.groupId, ids.tileId, "item", itemId)} onChange={(icon) => updateItem(itemId, (x) => withOption(x, "icon", icon))}
     />
   );
 }
