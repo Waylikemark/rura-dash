@@ -7,13 +7,12 @@ import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack } from "../hass/navigation.js";
 import { entityName } from "../hass/selectors.js";
 import { CATALOG, iconName } from "../icons/catalog.js";
-import { cleanIcon, entityIcon, iconById } from "../icons/index.js";
+import { entityIcon, iconById, tileIcon } from "../icons/index.js";
 import { PathIcon, loadIcons } from "../icons/library.jsx";
 import { searchIcons, suggestIcons } from "../icons/search.js";
 import { badgesOf, subtitleOf } from "../settings/header.js";
 import { KINDS, itemName } from "../hass/now.js";
 import { useNowTile } from "./SettingsNowPage.jsx";
-import { isClean } from "../hass/vacuum.js";
 import { isLink, targetOf } from "../settings/links.js";
 import { setBadges, setSubtitle, tabsFrom, tileName, updateTab, updateTile, withOption } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
@@ -60,8 +59,9 @@ function IconScreen({ exists, subtitle, name, e, selected, automatic, backTo, on
     onChange(id);
   };
   const grid = { selected, data, onPick: pick };
-  // What is chosen now is always in sight.
-  const top = selected && !suggested.includes(selected) ? [selected, ...suggested] : suggested;
+  // What is chosen now is always in sight. The same drawing as "Automatisch" would only be there twice.
+  const others = suggested.filter((id) => id === selected || !automatic || iconById(id) !== automatic);
+  const top = selected && !others.includes(selected) ? [selected, ...others] : others;
   return (
     <SettingsScreen title="Icoon" subtitle={subtitle} backTo={backTo} exists={exists}>
       <SearchField value={query} onChange={setQuery} placeholder="Zoek een icoon" />
@@ -114,7 +114,7 @@ export function TileIconPage({ tabId, groupId, tileId }) {
   const tile = tabs.find((t) => t.id === tabId)?.groups.find((g) => g.id === groupId)?.tiles.find((x) => x.id === tileId);
   const e = tile && hass.states[tile.entity];
   const name = tile && tileName(hass, tile);
-  const automatic = tile && (isLink(tile) ? targetOf(hass, tabs, tile.link).icon : isClean(tile) ? cleanIcon(hass, tile, null) : entityIcon(tile.entity ?? tile.members?.[0]?.entity ?? "", e, undefined, name, tile.coverType));
+  const automatic = tile && (isLink(tile) ? targetOf(hass, tabs, tile.link).icon : tileIcon(hass, tile, null));
   return (
     <IconScreen
       exists={Boolean(tile)} subtitle={name} name={name} e={e} selected={tile?.icon} automatic={automatic} backTo={settingsPath(tabId, groupId, tileId)}
@@ -131,7 +131,7 @@ export function NowIconPage({ itemId, ...ids }) {
   const name = item && itemName(hass, item);
   return (
     <IconScreen
-      exists={Boolean(item)} subtitle={name} name={name} e={e} selected={item?.icon} automatic={item && (item.kind ? iconById(KINDS[item.kind]?.icon) : entityIcon(item.entity, e))}
+      exists={Boolean(item)} subtitle={name} name={name} e={e} selected={item?.icon} automatic={item && (item.kind ? iconById(KINDS[item.kind]?.icon) : entityIcon(item.entity, e, undefined, item.name))}
       backTo={settingsPath(ids.tabId, ids.groupId, ids.tileId, "item", itemId)} onChange={(icon) => updateItem(itemId, (x) => withOption(x, "icon", icon))}
     />
   );

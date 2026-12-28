@@ -37,7 +37,7 @@ export function searchIcons(query, data) {
 
 const FOR_DOMAIN = {
   light: ["lamp", "pendant-lamp", "ceiling-lamp", "floor-lamp", "table-lamp", "led-strip"], switch: ["plug", "power", "ph:plugs", "lightning"], fan: ["fan", "wind"],
-  cover: ["shutter", "awning", "curtain", "garage", "door"], climate: ["thermometer", "radiator", "airco", "ph:flame"], media_player: ["speaker", "tv", "music", "streamer"], vacuum: ["robot", "vacuum-cleaner", "broom"],
+  cover: ["shutter", "awning", "curtain", "garage", "door"], climate: ["thermometer", "radiator", "airco"], media_player: ["speaker", "tv", "music", "streamer"], vacuum: ["robot", "vacuum-cleaner", "broom"],
   person: ["person", "ph:smiley"], lock: ["lock", "ph:key", "door"], scene: ["star", "ph:moon-stars", "sun"], script: ["play", "ph:magic-wand"], automation: ["clock", "ph:magic-wand"],
   button: ["power", "ph:cursor-click"], input_button: ["power", "ph:cursor-click"], weather: ["sun", "ph:cloud-sun"], camera: ["ph:security-camera"], alarm_control_panel: ["ph:shield-check", "ph:siren"],
 };

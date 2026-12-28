@@ -23,6 +23,10 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Het detailblad en de grote speler gaan vloeiend in elkaar over, met de hoes die meegroeit (#82).
 - Afstandsbediening: zachter en harder staan in dezelfde rij als Terug en Beginscherm. Het typveld verschijnt alleen als de Apple TV om tekst vraagt (#81).
 
+### Opgelost
+- Een zelfgekozen icoon werkte niet op de tegel van een thermostaat (#86).
+- Bij het kiezen van een icoon is "Automatisch" nu altijd het icoon dat de tegel echt krijgt, en staat hetzelfde icoon er niet meer twee keer (#86).
+
 Eigenaars instellen, ook voor een gezamenlijke tablet: zie [Ieder een eigen muziekdienst](README.md#ieder-een-eigen-muziekdienst).
 
 ## 1.32.1 (28 december 2026)

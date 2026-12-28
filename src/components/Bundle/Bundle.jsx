@@ -9,7 +9,7 @@ import { Tiles } from "../Group/Group.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { domainOf, isOn, isUnavailable, lampStyle, coverCan, kindOf } from "../../hass/selectors.js";
 import { moveCover, toggle } from "../../hass/actions.js";
-import { entityIcon } from "../../icons/index.js";
+import { tileIcon } from "../../icons/index.js";
 
 // The summary in words. "Alles" only when it is true for every member; what is not known is counted, never taken for closed or off.
 // A cover on the move comes first, like in a cover group of Home Assistant.
@@ -53,8 +53,7 @@ export default function Bundle({ tile, size }) {
   const { hass } = useHass();
   const [open, setOpen] = useState(false);
   const { kind, reachable, active, text } = bundleNow(hass, tile.members);
-  const first = tile.members[0];
-  const Icon = entityIcon(first?.entity ?? "", hass.states[first?.entity], tile.icon, tile.name);
+  const Icon = tileIcon(hass, tile);
   const moves = useMoves(tile);
   const label = tile.name || "Groep";
   const pending = reachable.some((e) => e._requested);

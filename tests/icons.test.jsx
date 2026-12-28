@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CATALOG, iconName } from "../src/icons/catalog.js";
-import { ICONS, entityIcon, iconById } from "../src/icons/index.js";
+import { ICONS, entityIcon, iconById, tileIcon } from "../src/icons/index.js";
 import { PathIcon, loadIcons } from "../src/icons/library.jsx";
 import { OWN, searchIcons, suggestIcons } from "../src/icons/search.js";
 
@@ -75,4 +75,20 @@ it("suggests by name first, then by kind of device", () => {
 
 it("has a name for every icon", () => {
   expect([iconName("house"), iconName("ph:oven"), iconName("ph:acorn"), iconName(undefined)]).toEqual(["Huis", "Oven", "Acorn", null]);
+});
+
+describe("the automatic icon", () => {
+  const climate = (hvac_action, state = "heat") => ({ entity_id: "climate.a", state, attributes: { friendly_name: "Living room", hvac_action } });
+  const hassWith = (...all) => ({ states: Object.fromEntries(all.map((e) => [e.entity_id, e])), entities: {}, devices: {}, areas: {} });
+  it("of a thermostat is a flame, or a snowflake while it cools; your own choice wins", () => {
+    const icon = (e, tile = {}) => tileIcon(hassWith(e), { id: "1", entity: "climate.a", ...tile });
+    expect(icon(climate("idle"))).toBe(icon(climate("heating")));
+    expect(icon(climate("cooling", "cool"))).not.toBe(icon(climate("idle")));
+    expect(icon(climate("cooling", "cool"), { icon: "radiator" })).toBe(iconById("radiator"));
+  });
+  it("on the settings page is the one without your choice", () => {
+    const hass = hassWith(climate("idle"));
+    const tile = { id: "1", entity: "climate.a", icon: "radiator" };
+    expect(tileIcon(hass, tile, null)).toBe(tileIcon(hass, { ...tile, icon: undefined }));
+  });
 });
