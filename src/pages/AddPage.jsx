@@ -17,7 +17,8 @@ import { hasF1 } from "../f1/contract.js";
 import { useHass } from "../hass/HassContext.jsx";
 import { musicPlayers } from "../hass/music.js";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
-import { entityName } from "../hass/selectors.js";
+import { entitiesIn, entityName } from "../hass/selectors.js";
+import { forecastsOf } from "../hass/weather.js";
 import { canCleanRooms, isClean } from "../hass/vacuum.js";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
 import { addBundle, addClean, addF1, addHeading, addLink, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
@@ -53,6 +54,12 @@ const F1 = [
   { ...f1({ f1: "standings", both: true }), words: "f1 formule race coureurs teams constructeurs", add: (...to) => addF1(...to, { f1: "standings", both: true }) },
 ];
 
+// The weather of the first source there is; another one can be chosen on its own page.
+const weatherBlock = (e) => {
+  const tile = { entity: e.entity_id, forecast: forecastsOf(e).at(-1) };
+  return { name: "Weer", section: "Weer", words: "weerbericht verwachting regen neerslag wind temperatuur uren dagen buienradar", example: <Tiles tiles={[{ ...tile, id: "example" }]} />, add: (...to) => void addTile(...to, tile.entity, { forecast: tile.forecast }) };
+};
+
 function Blocks({ blocks, onPick }) {
   const sections = [...new Set(blocks.map((b) => b.section))];
   return sections.map((section) => (
@@ -79,7 +86,8 @@ export default function AddPage({ tabId, groupId }) {
   const [query, setQuery] = useState("");
   const [part, setPart] = useState("devices");
   const searching = query.trim() !== "";
-  const blocks = [...LAYOUT, ...(musicPlayers(hass).length ? MUSIC : []), ...(hasF1(hass) ? F1 : [])].filter((b) => matches(query, `${b.name} ${b.section} ${b.words}`));
+  const weather = entitiesIn(hass, "weather")[0];
+  const blocks = [...LAYOUT, ...(weather ? [weatherBlock(weather)] : []), ...(musicPlayers(hass).length ? MUSIC : []), ...(hasF1(hass) ? F1 : [])].filter((b) => matches(query, `${b.name} ${b.section} ${b.words}`));
   const pick = (block) => {
     const id = block.add(hass, tabId, groupId);
     if (id) navigate(settingsPath(tabId, groupId, id), { replace: true }); // its own page, to fill in or choose

@@ -20,7 +20,7 @@ describe("looks to choose from", () => {
       const looks = looksOf(e);
       expect(looks[0].options, e.entity_id).toEqual({});
       expect(looks.every((l) => l.label), e.entity_id).toBe(true);
-      const seen = looks.map((l) => { const t = { entity: e.entity_id, ...l.options }; return JSON.stringify([sizeOf(t), visibleControls(t, e)]); });
+      const seen = looks.map((l) => { const t = { entity: e.entity_id, ...l.options }; return JSON.stringify([sizeOf(t), visibleControls(t, e), t.forecast]); });
       expect(new Set(seen).size, `${e.entity_id} ${seen}`).toBe(seen.length);
       for (const l of looks) if (/eronder|kleuren|wit|grafiek|ernaast/i.test(l.label)) expect(visibleControls({ entity: e.entity_id, ...l.options }, e).length, `${e.entity_id}: ${l.label}`).toBeGreaterThan(0);
     }

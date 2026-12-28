@@ -2,9 +2,10 @@
 // Everything can still be changed afterwards, these are just good starting points.
 import { canColor, canColorTemp, canDim, kindOf } from "../../hass/selectors.js";
 import { possibleControls, setInline } from "./controls.js";
+import { FORECASTS, forecastsOf, isWeather } from "../../hass/weather.js";
 import { FULL_WIDTH, hasButtons } from "./size.js";
 
-const SHAPE = ["columns", "rows", "controls", "inline"]; // the options that make up a look
+const SHAPE = ["columns", "rows", "controls", "inline", "forecast"]; // the options that make up a look
 const shapeOf = (tile) => Object.fromEntries(SHAPE.filter((k) => tile?.[k] !== undefined).map((k) => [k, tile[k]]));
 
 // [{ label, options }], the first one is the standard tile. options: goes into the tile as it is.
@@ -13,6 +14,7 @@ export function looksOf(e) {
   const can = possibleControls(e);
   const kind = kindOf(e.entity_id);
   const full = { columns: FULL_WIDTH };
+  if (isWeather(e.entity_id)) return [{ label: "Compact", options: {} }, { label: "Breed", options: full }, ...forecastsOf(e).map((f) => ({ label: { now: "Nu, groot", all: "Uren en dagen" }[f] ?? `Nu en ${FORECASTS[f].toLowerCase()}`, options: { forecast: f } }))];
   if (hasButtons(tile)) {
     const beside = { cover: "Knoppen ernaast", thermostat: "Temperatuur ernaast", media: "Knoppen ernaast", vacuum: "Knoppen ernaast", choice: "Keuzelijst ernaast" }[kind];
     const plain = ["buttons", "targetTemp", "choice"].includes(can[0]); // without buttons there is nothing beside it

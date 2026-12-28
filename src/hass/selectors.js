@@ -167,6 +167,7 @@ export function statusText(hass, e, now = new Date()) {
   }
   if (domain === "binary_sensor" && SENSOR_TEXT[a.device_class]) return SENSOR_TEXT[a.device_class][isOn(e) ? 0 : 1];
   if (kindOf(e.entity_id) === "toggle" || domain === "vacuum" || domain === "binary_sensor") return STATE_TEXT[e.state] ?? e.state;
+  if (domain === "weather" && WEATHER_TEXT[e.state]) return WEATHER_TEXT[e.state];
   // Home Assistant translates the rest itself (units, decimals, custom translations).
   try {
     if (hass.formatEntityState) return hass.formatEntityState(e);

@@ -14,11 +14,13 @@ import { useTileActions } from "./tapActions.js";
 import Control from "./Control.jsx";
 import LinkTile from "./LinkTile.jsx";
 import { isLink } from "../../settings/links.js";
-import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan } from "../../hass/selectors.js";
+import { alarmColor, domainOf, formatNumber, brightnessPct, isOn, isAlarm, isPlayerOn, isUnavailable, lampStyle, entityName, kindOf, statusText, thermostatNow, mediaCan, WEATHER_TEXT } from "../../hass/selectors.js";
 import Artwork from "../Player/Artwork.jsx";
 import { TV_SOUND, isTvSound } from "../../hass/nowplaying.js";
 import { cleanName, cleanProblem, isBusy, isClean, useVacuumJob } from "../../hass/vacuum.js";
 import { cleanIcon } from "../../icons/index.js";
+import WeatherBlock, { WeatherBadge, knows } from "../Weather/Weather.jsx";
+import { isForecast, isWeather } from "../../hass/weather.js";
 import { isStreamer } from "../../hass/appletv.js";
 import { setPower, playPause, moveCover, cleanRooms, sendVacuum, toggle, execute } from "../../hass/actions.js";
 
@@ -57,10 +59,12 @@ function TileOf({ tile }) {
   const size = sizeOf(tile);
   if (tile.members) return <Bundle tile={tile} size={size} />;
   if (isLink(tile)) return <LinkTile tile={tile} />;
+  if (isForecast(tile)) return <WeatherBlock tile={tile} />;
   const e = hass.states[tile.entity];
   if (!e) return <EmptyTile tile={tile} status="Niet gevonden" />;
   const props = { e, tile, label: tile.name || entityName(e) };
   if (isClean(tile)) return <CleanTile {...props} label={tile.name || cleanName(hass, tile)} />;
+  if (isWeather(tile.entity)) return <WeatherTile {...props} />;
   if (domainOf(tile.entity) === "light") return <LampTile {...props} />;
   switch (kindOf(tile.entity)) {
     case "thermostat": return <ThermostatTile {...props} />;
@@ -210,6 +214,14 @@ function ThermostatTile(props) {
       status={[a.current_temperature != null && `${formatNumber(a.current_temperature)}°`, now.text].filter(Boolean).join(" · ")}
     />
   );
+}
+
+// Weather: the temperature and what it is like. An icon you chose yourself stays.
+function WeatherTile(props) {
+  const { e, tile } = props;
+  const t = e.attributes.temperature;
+  if (!knows(e)) return <Card {...props} />;
+  return <Card {...props} status={[t != null && `${formatNumber(t, 0)}°`, WEATHER_TEXT[e.state] ?? e.state].filter(Boolean).join(" · ")} image={tile.icon ? undefined : <span className="tile-art"><WeatherBadge e={e} size={30} /></span>} />;
 }
 
 // Media player: cover art, title and artist while something plays. If it does not play the state is in front ("Gepauzeerd · …"), so a title

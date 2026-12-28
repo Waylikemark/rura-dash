@@ -7,6 +7,7 @@ export const DEMO_TABS = [
   {
     id: "home", name: "Thuis", icon: "house",
     groups: [
+      { id: "forecast", name: "Weer", tiles: [t("weather.demo_thuis", "Thuis", { forecast: "all" })] },
       { id: "climate", name: "Klimaat", tiles: [t("climate.demo_woonkamer", "Woonkamer")] },
       {
         id: "safety", name: "Veiligheid",
