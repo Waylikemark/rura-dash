@@ -12,6 +12,11 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - De grote speler toont via welke dienst de muziek echt speelt. Is dat een andere dan je koos, dan krijg je een melding (#80).
 - Iedereen ziet de bibliotheek van het eigen account. Een muziekdienst die in Music Assistant privé is, ziet alleen de eigenaar (#80).
 
+### Verbeterd
+- Het detailblad van een mediaspeler is opgeruimd. Bovenaan staat wat er speelt, met de aan/uit-knop ernaast. Een tik daarop opent de grote speler. Bij muziek staan er nu ook knoppen voor vorige, pauze en volgende (#81).
+- De bron of app, Muziek en Luidsprekers staan als kleine knoppen onderaan (#81).
+- Afstandsbediening: zachter en harder staan in dezelfde rij als Terug en Beginscherm. Het typveld verschijnt alleen als de Apple TV om tekst vraagt (#81).
+
 Eigenaars instellen, ook voor een gezamenlijke tablet: zie [Ieder een eigen muziekdienst](README.md#ieder-een-eigen-muziekdienst).
 
 ## 1.32.1 (28 december 2026)

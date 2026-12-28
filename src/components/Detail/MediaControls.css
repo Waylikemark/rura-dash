@@ -1,0 +1,36 @@
+/* The top: cover, what plays, power. The cover is as high as the two lines next to it. */
+.detail-sheet header.is-media { align-items: center; gap: 10px; }
+.media-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--label); font: inherit; text-align: left; }
+button.media-head { cursor: pointer; border-radius: 14px; transition: opacity 0.2s ease; }
+button.media-head:active { opacity: 0.6; }
+button.media-head:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.media-art { flex: none; width: 56px; height: 56px; border-radius: 14px; overflow: hidden; background: var(--pressed); }
+.media-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.media-text { flex: 1; min-width: 0; }
+.detail-sheet .media-text h2 { font-size: 20px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.detail-sheet .media-text p { margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.media-power { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--pressed); color: var(--label); cursor: pointer; transition: background-color 0.25s ease, transform 0.2s ease; }
+.media-power.is-on { background: var(--blue); color: #fff; }
+.media-power:active { transform: scale(0.92); }
+.media-power:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+.media-buttons { display: flex; align-items: center; justify-content: center; gap: 28px; }
+.media-buttons button { width: 56px; height: 56px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--label); cursor: pointer; transition: transform 0.2s ease; }
+.media-buttons .is-play { width: 64px; height: 64px; background: var(--tall-track); }
+.media-buttons button:active { transform: scale(0.92); }
+.media-buttons button:focus-visible, .media-ways > button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Where to go from here: the source, the library, the speakers. Three on a phone: then without the icons. */
+.media-ways { display: flex; gap: 8px; }
+.media-ways > button { flex: 1 1 0; min-width: 0; max-width: none; height: 46px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 23px; background: var(--pressed); color: var(--label); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.media-ways > button:active { opacity: 0.6; }
+.media-ways > .select:focus-visible { border-radius: 23px; }
+.media-ways.is-many > button { flex: 1 1 auto; font-size: 14px; }
+.media-ways.is-many > button:not(.select) > svg { display: none; }
+
+/* A small phone: more room for the words. */
+@media (max-width: 350px) {
+  .media-art { width: 44px; height: 44px; }
+  .detail-sheet .media-text h2 { font-size: 18px; }
+  .media-ways > button:not(.select) > svg { display: none; }
+}

@@ -318,7 +318,7 @@ Een speler telt als streamingkastje door zijn naam of omdat er een `remote.*` bi
 - **Aanraken:** op het icoon tikken zet hem standaard aan of uit. Andere mediaspelers hebben dit als keuze. "Afspelen of pauzeren" zet een speler die uit staat aan.
 - **Afstandsbediening:** richtingknoppen, Terug, Beginscherm en Afspelen via `remote.send_command`. De knoppen werken alleen als de speler en de remote aan staan. Een geweigerd commando kleurt de knop kort rood.
 - **Remote zoeken:** eerst `tile.remote`, anders de remote van hetzelfde apparaat. Nooit op naam. `tile.remote = "none"` betekent bewust geen.
-- **Typen** (`apple_tv.set_keyboard_text`) kan alleen als het apparaat een toetsenbordsensor heeft en de `config_entry_id` op te halen is. Dat laatste kunnen alleen beheerders. Het tekstveld heeft `user-select: text`, anders werkt typen op iOS niet.
+- **Typen** (`apple_tv.set_keyboard_text`): het veld staat er alleen zolang het toetsenbord op de tv in beeld is. Het kan alleen als het apparaat een toetsenbordsensor heeft en de `config_entry_id` op te halen is. Dat laatste kunnen alleen beheerders. Het tekstveld heeft `user-select: text`, anders werkt typen op iOS niet.
 
 ### Weer
 
@@ -347,6 +347,16 @@ Het detailblad toont een kaart (`Detail/PersonMap.jsx`, `hass/location.js`).
 ## Detailblad
 
 `components/Detail/`. De stijl volgt de Woning-app van Apple: één groot staand vlak (`.tall`). Dimmen, zonwering en volume gebruiken `LevelSlider`, aan en uit `TallSwitch`. De kleine schakelaar is alleen voor instelschermen.
+
+Elk blad heeft dezelfde volgorde: titel, het grote staande vlak, ronde knoppen, en onderaan wat je verder kunt kiezen. Het grote vlak staat altijd rechtop, dus ook het volume. Alleen de grote speler heeft dunne liggende lijnen.
+
+**Mediaspeler** (`Detail/MediaControls.jsx`):
+
+- De kop is wat er speelt, met de naam van de speler eronder. Tikken opent de grote speler, slepen verplaatst het blad. Speelt er niets met een titel, dan is de speler zelf de titel.
+- Aan/uit staat in de kop. Is de stand een aanname, dan blijven het twee knoppen in het blad.
+- Is er een afstandsbediening, dan komt die op de plek van het grote vlak. Zachter en harder staan in zijn onderste rij, en er komen geen extra afspeelknoppen.
+- Onderaan staan hoogstens drie knoppen: bron of app, Muziek en Luidsprekers. Luidsprekers niet bij film of tv-geluid; dat kan in de grote speler.
+- Wanneer de stand veranderde, staat bij de geschiedenis.
 
 ### Standen en slepen
 
