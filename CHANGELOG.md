@@ -2,6 +2,15 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.30.0 (28 december 2026)
+
+**Herstart Home Assistant na deze update.**
+
+### Nieuw
+- Muziekbibliotheek: zoeken, bladeren en afspelen met alles wat je in Music Assistant hebt gekoppeld. Je opent hem vanuit het detailblad of de grote speler (#73).
+- Een tegel Muziek (Toevoegen › Blokken) en een tabblad met je muziek (instellingen van het tabblad) (#73).
+- Staat een luidspreker ook in Music Assistant, dan vindt Rura Dash die zelf. Je kunt het per tegel anders kiezen bij Meer. Spelers zonder Music Assistant tonen wat ze zelf aanbieden, zoals Sonos-favorieten (#73).
+
 ## 1.29.0 (28 december 2026)
 
 ### Nieuw

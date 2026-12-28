@@ -55,3 +55,5 @@
 .playing-now { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 16px 9px 9px; border: 0; border-radius: 20px; background: var(--pressed); color: var(--label); font: inherit; text-align: left; cursor: pointer; }
 .playing-now:active { opacity: 0.6; }
 .playing-now:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.player-music { height: 48px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 24px; color: #fff; font-size: 16px; font-weight: 600; }
+.player-music:active { opacity: 0.7; }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Broom, CheckCircle, House, Rows, Stack } from "@phosphor-icons/react";
+import { Broom, CheckCircle, House, MusicNotes, Rows, Stack } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import SearchField from "../components/SearchField/SearchField.jsx";
 import Segmented from "../components/controls/Segmented/Segmented.jsx";
@@ -15,6 +15,7 @@ import { blockName } from "../f1/blocks.js";
 import * as sample from "../f1/examples.js";
 import { hasF1 } from "../f1/contract.js";
 import { useHass } from "../hass/HassContext.jsx";
+import { musicPlayers } from "../hass/music.js";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { entityName } from "../hass/selectors.js";
 import { canCleanRooms, isClean } from "../hass/vacuum.js";
@@ -38,6 +39,9 @@ const LAYOUT = [
     add: (...to) => addBundle(...to),
   },
   { name: "Snelkoppeling", section: "Indeling", words: "link tabblad pagina navigeren home assistant energie", example: <LinkCard tile={{ link: "", columns: 12 }} icon={House} name="Naar een tabblad" />, add: (...to) => addLink(...to) },
+];
+const MUSIC = [
+  { name: "Muziek", section: "Muziek", words: "music assistant bibliotheek bladeren zoeken spotify sonos afspelen", example: <LinkCard tile={{ link: "music:", columns: 12 }} icon={MusicNotes} name="Muziek" />, add: (...to) => void addLink(...to, "music:") },
 ];
 const F1 = [
   f1({ f1: "race_control", when: "live" }, <RaceControlView block={{ f1: "race_control" }} items={sample.messages} track="YELLOW" session={{ phase: "live", name: "Race" }} />),
@@ -75,7 +79,7 @@ export default function AddPage({ tabId, groupId }) {
   const [query, setQuery] = useState("");
   const [part, setPart] = useState("devices");
   const searching = query.trim() !== "";
-  const blocks = [...LAYOUT, ...(hasF1(hass) ? F1 : [])].filter((b) => matches(query, `${b.name} ${b.section} ${b.words}`));
+  const blocks = [...LAYOUT, ...(musicPlayers(hass).length ? MUSIC : []), ...(hasF1(hass) ? F1 : [])].filter((b) => matches(query, `${b.name} ${b.section} ${b.words}`));
   const pick = (block) => {
     const id = block.add(hass, tabId, groupId);
     if (id) navigate(settingsPath(tabId, groupId, id), { replace: true }); // its own page, to fill in or choose

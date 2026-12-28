@@ -272,6 +272,17 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - De achtergrond is de hoes zelf, klein getekend, vervaagd en vergroot. Dat is veel lichter dan een groot vlak vervagen.
 - De tekst is altijd wit op een donkere versie van de hoes, ook in de lichte weergave.
 
+### Muziekbibliotheek
+
+Zoeken, bladeren en afspelen (`hass/music.js`, `components/Music/`, `pages/MusicPage.jsx`). Te openen vanuit het detailblad, de grote speler, een tegel (`link: "music:"` of `"music:<speler>"`) en een tabblad (`tab.music`, `""` is automatisch).
+
+- **Welke speler:** heeft een speler een tweeling in Music Assistant, dan gebruiken we die, want daar zitten alle muziekdiensten in. We herkennen hem aan de kenmerken van het apparaat (serienummer, MAC-adres) en anders aan de naam (`twinOf`). Passen er meer, dan gokken we niet. Per tegel te kiezen bij **Meer** (`tile.music`). Een streamingkastje of tv telt niet mee, want bladeren toont daar apps.
+- **Music Assistant:** lijsten via `music_assistant.get_library` (per 50, tijdens het scrollen), zoeken via `music_assistant.search`, en de inhoud van een album via het gewone bladeren van Home Assistant. Velden die een oudere versie niet kent, sturen we niet mee.
+- **Andere spelers:** alleen wat ze zelf tonen, map voor map (`media_player/browse_media`). Zoeken alleen als de speler het kan.
+- De rijen op het beginscherm staan op volgorde van laatst gespeeld. Home Assistant meldt niet wanneer dat was, dus dat zeggen we er niet bij.
+- **Hoezen** van eigen bestanden staan op een adres in huis. Die haalt de integratie op (`rura_dash/music_cover`, `music.py`), zodat ze ook buitenshuis werken. De server komt altijd uit de instellingen van Music Assistant, nooit uit het verzoek.
+- **Adressen:** `/music/<speler>/<stap>/<stap>`. Elke stap is een pagina dieper, dus terug werkt vanzelf.
+
 ### Apple TV en andere streamingkastjes
 
 Een speler telt als streamingkastje door zijn naam of omdat er een `remote.*` bij hoort (`hass/appletv.js`, `Detail/RemotePad.jsx`).
@@ -412,7 +423,7 @@ Een icoon kies je op een eigen pagina (`pages/IconPage.jsx`): suggesties, groepe
 
 ## Integratie
 
-`custom_components/rura_dash/` registreert de pagina `/rura-dash` met de component `rura-dash`, en de opdrachten `rura_dash/pdf` en `rura_dash/vacuum_jobs`. Wijzig die namen niet, want startpagina's en links verwijzen ernaar.
+`custom_components/rura_dash/` registreert de pagina `/rura-dash` met de component `rura-dash`, en de opdrachten `rura_dash/pdf`, `rura_dash/music_cover` en `rura_dash/vacuum_jobs`. Wijzig die namen niet, want startpagina's en links verwijzen ernaar.
 
 - Het dashboard zelf zit in de map `www`. Die bestaat alleen in de zip van een release.
 - Ontbreekt die map, of is het adres al in gebruik, dan meldt de integratie dat.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowsIn, BellRinging, Check, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, Stack, Television, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsIn, BellRinging, Check, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, SpeakerHifi, Stack, Television, TextAa, X } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
@@ -25,6 +25,7 @@ import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
 import SettingsCleanPage from "./SettingsCleanPage.jsx";
 import { NO_MAP, allSelects, inSheet, isClean, mapsOf, withSheet } from "../hass/vacuum.js";
+import { NO_MUSIC, isMusicAssistant, musicPlayerOf, musicPlayers } from "../hass/music.js";
 import { LINGER_MS } from "../hass/nowplaying.js";
 import { shortName } from "../hass/rooms.js";
 import SettingsLinkPage from "./SettingsLinkPage.jsx";
@@ -321,6 +322,33 @@ function SheetChoice({ hass, tile, e, update }) {
   );
 }
 
+// Media player: with which player you choose music. Automatic finds the same speaker in Music Assistant.
+function MusicChoice({ hass, tile, set }) {
+  const all = musicPlayers(hass);
+  const found = musicPlayerOf(hass, hass.states[tile.entity], { ...tile, music: undefined });
+  if (!all.length && !found) return null;
+  return (
+    <Section title="Muziek kiezen" note={`Met deze speler blader en zoek je vanuit het detailblad en de grote speler. Automatisch: ${found ? `${entityName(found)}${isMusicAssistant(hass, found) ? " (Music Assistant)" : ""}` : "niets gevonden"}.`}>
+      <ListGroup
+        rows={[{
+          icon: SpeakerHifi, tone: "pink", label: "Via",
+          value: (
+            <Select
+              label="Muziek kiezen via" value={tile.music ?? null}
+              options={[
+                { value: null, label: "Automatisch" },
+                { value: NO_MUSIC, label: "Niet" },
+                ...all.map((e) => ({ value: e.entity_id, label: `${entityName(e)}${isMusicAssistant(hass, e) ? " (Music Assistant)" : ""}` })),
+              ]}
+              onChange={(v) => set("music", v ?? undefined)}
+            />
+          ),
+        }]}
+      />
+    </Section>
+  );
+}
+
 // Where the tile is, when you see it, and removing it.
 export function MorePanel({ hass, tile, tabs, ids: { tabId, groupId, tileId }, set }) {
   const navigate = useNavigate();
@@ -346,6 +374,7 @@ export function MorePanel({ hass, tile, tabs, ids: { tabId, groupId, tileId }, s
           />
         </Section>
       )}
+      {!tile.members && players.length > 0 && hass.states[tile.entity] && <MusicChoice hass={hass} tile={tile} set={set} />}
       <Section title="Plek">
         <ListGroup
           rows={[{

@@ -1,11 +1,14 @@
-import { CaretRight, HandWaving, Plus, SquaresFour, TextAa, TextAlignLeft } from "@phosphor-icons/react";
+import { CaretRight, HandWaving, MusicNotes, Plus, SpeakerHifi, SquaresFour, TextAa, TextAlignLeft } from "@phosphor-icons/react";
 import { COLOR_NAMES, TAB_COLORS, colorOfTab } from "../components/Background/Background.jsx";
 import Section from "../components/Section/Section.jsx";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
+import Select from "../components/controls/Select/Select.jsx";
 import Switch from "../components/controls/Switch/Switch.jsx";
 import { useHass } from "../hass/HassContext.jsx";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
+import { musicPlayers } from "../hass/music.js";
+import { entityName } from "../hass/selectors.js";
 import { badgesOf, greets, subtitleOf } from "../settings/header.js";
 import { NEW_TAB, addGroup, inOrder, isHeading, tabsFrom, removeTab, updateTab } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
@@ -20,6 +23,9 @@ export default function SettingsTabPage({ tabId }) {
   const tabs = tabsFrom(values);
   const tab = tabs.find((t) => t.id === tabId);
   const update = (part) => updateTab(hass, tabId, (t) => ({ ...t, ...part }));
+  const players = musicPlayers(hass);
+  // A new tab for music gets a name and an icon that fit.
+  const showMusic = (on) => update({ music: on ? "" : undefined, ...(on && tab.name === NEW_TAB && { name: "Muziek" }), ...(on && tab.icon === "squares" && { icon: "music" }) });
   return (
     <SettingsScreen title={tab?.name} subtitle="Tabblad" backTo="/settings" exists={Boolean(tab)}>
       {tab && (
@@ -42,6 +48,19 @@ export default function SettingsTabPage({ tabId }) {
             )}
             <ListGroup rows={[{ icon: Plus, tone: "green", label: "Groep toevoegen", onClick: () => navigate(settingsPath(tabId, addGroup(hass, tabId))) }]} />
           </Section>
+          {(players.length > 0 || tab.music != null) && (
+            <Section title="Muziek" note="Je muziekbibliotheek boven de groepen: zoeken, bladeren en afspelen. Automatisch is de speler die speelt, of die je het laatst gebruikte.">
+              <ListGroup
+                rows={[
+                  { icon: MusicNotes, tone: "pink", label: "Muziek tonen", value: <Switch checked={tab.music != null} label="Muziek tonen" onChange={showMusic} /> },
+                  tab.music != null && {
+                    icon: SpeakerHifi, tone: "indigo", label: "Speelt op",
+                    value: <Select label="Speelt op" value={tab.music} options={[{ value: "", label: "Automatisch" }, ...players.map((e) => ({ value: e.entity_id, label: entityName(e) }))]} onChange={(music) => update({ music })} />,
+                  },
+                ].filter(Boolean)}
+              />
+            </Section>
+          )}
           {tabs[0].id === tabId && (
             <Section title="Begroeting" note={`Goedemorgen, goedemiddag, goedenavond of goedenacht als titel. Uit: dan staat er ${tab.name || "de naam van het tabblad"}.`}>
               <ListGroup

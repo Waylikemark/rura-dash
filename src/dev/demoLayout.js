@@ -50,7 +50,7 @@ export const DEMO_TABS = [
           t("input_boolean.demo_rolluik_auto", "Automatisch", { columns: 12, icon: "clock" }),
         ],
       },
-      { id: "music", name: "Muziek", tiles: [t("media_player.demo_woonkamer"), t("media_player.demo_apple_tv")] },
+      { id: "music", name: "Muziek", tiles: [t("media_player.demo_woonkamer"), t("media_player.demo_apple_tv"), { id: "library", link: "music:" }] },
       {
         id: "aquarium", name: "Aquarium",
         tiles: [
