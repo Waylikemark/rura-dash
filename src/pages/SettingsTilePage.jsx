@@ -20,7 +20,7 @@ import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { domainOf, entitiesIn, entityName, isAlarmSensor, mediaCan } from "../hass/selectors.js";
 import ContentChoice from "../components/ContentChoice/ContentChoice.jsx";
 import { MOTIONS, bundleMotion, motionOf } from "../components/Tile/motion.jsx";
-import { entityIcon } from "../icons/index.js";
+import { entityIcon, tileIcon } from "../icons/index.js";
 import SettingsF1Page from "./SettingsF1Page.jsx";
 import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
@@ -247,7 +247,7 @@ function LookPanel({ hass, tile, e, ids, update, set }) {
         {motion && (
           <ListGroup rows={[{ icon: motion === "spin" ? Fan : Waves, tone: "teal", label: MOTIONS[motion], value: <Switch checked={!tile.noSpin} label={MOTIONS[motion]} onChange={(on) => set("noSpin", !on)} /> }]} />
         )}
-        <IconRow selected={tile.icon} automatic={entityIcon(tile.entity ?? tile.members[0]?.entity ?? "", e, undefined, tileName(hass, tile), tile.coverType)} to={settingsPath(ids.tabId, ids.groupId, ids.tileId, "icon")} />
+        <IconRow selected={tile.icon} automatic={tileIcon(hass, tile, null)} to={settingsPath(ids.tabId, ids.groupId, ids.tileId, "icon")} />
       </Section>}
     </>
   );

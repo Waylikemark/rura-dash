@@ -12,7 +12,7 @@ import { isLink, targetOf } from "../settings/links.js";
 import { useSettings } from "../settings/store.js";
 import { SizeFields, DangerButton, SettingsScreen, RowIcon, FieldRow, settingsPath } from "./parts.jsx";
 
-const TileIcon = ({ tile: x }) => <RowIcon icon={x.members ? Stack : entityIcon(x.entity, x.e, x.icon, undefined, x.coverType)} tone={x.members ? "indigo" : x.e ? "blue" : "gray"} />;
+const TileIcon = ({ tile: x }) => <RowIcon icon={x.members ? Stack : entityIcon(x.entity, x.e, x.icon, x.name, x.coverType)} tone={x.members ? "indigo" : x.e ? "blue" : "gray"} />;
 
 // Gear › tab › a group: name and tiles.
 export default function SettingsGroupPage({ tabId, groupId }) {

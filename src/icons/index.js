@@ -2,9 +2,9 @@
 // "regular" for off/inactive, "fill" for on/active (like iOS).
 import {
   Armchair, Article, Baby, Barbell, Bathtub, Bed, Bell, BookOpen, Broom, CalendarDots, Car, ChartLine, Clock, Cloud, CloudFog, CloudLightning, CloudRain,
-  CloudSnow, CloudSun, CookingPot, Couch, Desk, Door, Drop, Fan, Fire, Fish, FlagCheckered, ForkKnife, GameController, Garage, Gauge, GearSix,
+  CloudSnow, CloudSun, CookingPot, Couch, Desk, Door, Drop, Fan, Fire, Fish, FlagCheckered, Flame, ForkKnife, GameController, Garage, Gauge, GearSix,
   HardDrives, House, Lightning, ListBullets, ListChecks, Lock, MapTrifold, MoonStars, MusicNotes, Pause, Plant, Play, Plug, Power,
-  Robot, Rows, SpeakerHifi, Sparkle, ShieldCheck, SquaresFour, Stairs, Storefront, Stop, Sun, Television, Thermometer, Toilet, Trash, TreeEvergreen,
+  Robot, Rows, SpeakerHifi, Sparkle, ShieldCheck, Snowflake, SquaresFour, Stairs, Storefront, Stop, Sun, Television, Thermometer, Toilet, Trash, TreeEvergreen,
   User, WashingMachine, Wind, Wrench,
 } from "@phosphor-icons/react";
 import { Airco, Barbecue, Dishwasher, Dryer, Fridge, Hood, Microwave, Radiator, VacuumCleaner } from "./appliances.jsx";
@@ -15,7 +15,8 @@ import { Cathedral, Cuypershuis, Munsterkerk, Skyline, TownHall } from "./roermo
 import { libraryIcon } from "./library.jsx";
 import { coverKindOf } from "../hass/covers.js";
 import { roomIcon } from "../hass/rooms.js";
-import { roomNames } from "../hass/vacuum.js";
+import { isClean, roomNames } from "../hass/vacuum.js";
+import { thermostatNow } from "../hass/selectors.js";
 import { STREAMER_NAME } from "../hass/appletv.js";
 import { PendantLamp, LedStrip, Bulb, CeilingLamp, RingLamp, Spot, TableLamp, FloorLamp, lampIcon } from "./lamps.jsx";
 
@@ -63,7 +64,7 @@ const DEVICE_CLASS = {
 // Icon for an entity: your own choice, otherwise based on the type of device.
 // Lamps get an icon that matches their name (floor lamp, table lamp, LED strip…).
 export const entityIcon = (entityId, e, selected, name, coverType) =>
-  iconById(selected) ?? (entityId.startsWith("cover.") ? COVER_ICON[coverKindOf(e, coverType)] : null) ?? (entityId.startsWith("light.") ? lampIcon(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) : null) ?? (entityId.startsWith("media_player.") && STREAMER_NAME.test(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) ? Streamer : null) ?? DEVICE_CLASS[e?.attributes.device_class] ?? DOMAIN[entityId.split(".")[0]] ?? Gauge;
+  iconById(selected) ?? (entityId.startsWith("cover.") ? COVER_ICON[coverKindOf(e, coverType)] : null) ?? (entityId.startsWith("light.") ? lampIcon(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) : null) ?? (entityId.startsWith("media_player.") && STREAMER_NAME.test(`${name ?? ""} ${e?.attributes.friendly_name ?? ""} ${entityId}`) ? Streamer : null) ?? (e && entityId.startsWith("climate.") ? (thermostatNow(e).color === "blue" ? Snowflake : Flame) : null) ?? DEVICE_CLASS[e?.attributes.device_class] ?? DOMAIN[entityId.split(".")[0]] ?? Gauge;
 
 // Icon for a page of Home Assistant, by its address. Its own icons are not from Phosphor, so these are the closest ones.
 const PAGE = {
@@ -77,6 +78,12 @@ export const pageIcon = (path) => (Object.hasOwn(PAGE, path ?? "") ? PAGE[path] 
 export function cleanIcon(hass, tile, selected = tile.icon) {
   const names = roomNames(hass, tile.clean);
   return entityIcon(tile.entity, hass.states[tile.entity], selected || (names.length === 1 ? roomIcon(names[0]) : undefined));
+}
+// The icon of a tile, exactly as it is on the dashboard. The settings pages use this too; selected null: what it is without a choice of your own.
+export function tileIcon(hass, tile, selected = tile.icon) {
+  if (isClean(tile)) return cleanIcon(hass, tile, selected);
+  const id = tile.entity ?? tile.members?.[0]?.entity ?? "";
+  return entityIcon(id, hass.states[id], selected, tile.name, tile.coverType);
 }
 export const isFanIcon = (icon) => icon === Fan;
 

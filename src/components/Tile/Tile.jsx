@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Flame, Snowflake, X } from "@phosphor-icons/react";
+import { Check, X } from "@phosphor-icons/react";
 import Bundle from "../Bundle/Bundle.jsx";
 import Guard, { PROBLEM } from "../Guard/Guard.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
@@ -217,7 +217,6 @@ function ThermostatTile(props) {
   return (
     <Card
       {...props} filled className={`thermostat ${now.color !== "gray" ? "is-active" : ""}`} style={{ "--color": `var(--${now.color})` }}
-      icon={now.color === "blue" ? Snowflake : Flame}
       status={[a.current_temperature != null && `${formatNumber(a.current_temperature)}°`, now.text].filter(Boolean).join(" · ")}
     />
   );
