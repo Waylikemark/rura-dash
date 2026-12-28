@@ -271,6 +271,17 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - De voortgang rekenen we uit met de laatst gemelde plek en tijd. Zonder lengte (radio) is er geen balkje.
 - De achtergrond is de hoes zelf, klein getekend, vervaagd en vergroot. Dat is veel lichter dan een groot vlak vervagen.
 - De tekst is altijd wit op een donkere versie van de hoes, ook in de lichte weergave.
+- Onderaan staan **Muziek**, **Wachtrij**, **Luidsprekers** en **Slaaptimer**, elk alleen als de speler het kan. De laatste drie komen op de plek van de hoes.
+
+**Wachtrij, luidsprekers, slaaptimer en favoriet** (`hass/playerExtras.js`, `Player/Panels.jsx`):
+
+- **Welke speler** (`hostOf`): een Sonos-speaker staat vaak twee keer in Home Assistant, elk met een eigen wachtrij. We gebruiken Music Assistant als de muziek daarvandaan komt (`active_queue`), en anders Sonos zelf. Van een groep telt de eerste.
+- **Wachtrij van Sonos:** `queue_position` telt vanaf 1, de opdrachten tellen vanaf 0. Bij radio en Spotify Connect meldt Sonos ook een plek, terwijl er oude nummers in de wachtrij staan. Is het nummer op die plek niet wat er speelt, dan staat er "In de wachtrij" in plaats van "Hierna". Vóór springen of weghalen kijken we of het nummer er nog staat.
+- **Wachtrij van Music Assistant:** springen en weghalen kan vanaf Home Assistant 2027.1. Daarvoor is het alleen een lijst.
+- Home Assistant meldt een gewijzigde wachtrij niet. We halen hem opnieuw op bij elk nummer en elke 15 seconden.
+- **Luidsprekers:** we tonen de spelers van dezelfde integratie. Home Assistant zegt niet wie bij wie past; lukt het niet, dan melden we dat. Verplaatsen kan alleen met Music Assistant.
+- **Slaaptimer:** van Music Assistant (vanaf 2027.1), en anders van Sonos zelf. Of er een timer loopt, meldt alleen Music Assistant, met twee sensoren die standaard uit staan. Zonder die melding zeggen we dat we het niet weten.
+- **Favoriet:** de knop van Music Assistant kan alleen toevoegen. Of een nummer favoriet is, vragen we aan de bibliotheek, want de wachtrij bewaart de stand van toen hij begon.
 
 ### Muziekbibliotheek
 

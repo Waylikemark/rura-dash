@@ -1,4 +1,4 @@
-import { browseMusic, musicService, songOf } from "./demoMusic.js";
+import { changeQueue, makeFavorite, browseMusic, musicService, songOf } from "./demoMusic.js";
 import "../panel.jsx";
 import { hsColor } from "../hass/selectors.js";
 import * as demo from "./demoHome.js";
@@ -179,6 +179,7 @@ function callService(domain, service, data = {}) {
         break;
       case "button.press":
       case "input_button.press":
+        if (id === "button.demo_favoriet") makeFavorite();
         later(500, () => change(id, { state: new Date().toISOString() }));
         break;
       case "script.turn_on":
@@ -213,6 +214,38 @@ function callService(domain, service, data = {}) {
         break;
       case "music_assistant.play_media":
         if (!["next", "add"].includes(data.enqueue)) later(700, () => (cur.attributes.group_members ?? [id]).forEach((x) => change(x, { state: "playing", ...songOf(data) })));
+        break;
+      case "music_assistant.play_queue_item":
+      case "music_assistant.remove_queue_item":
+        later(300, () => {
+          const song = changeQueue(service, data.queue_item_id);
+          if (song) (cur.attributes.group_members ?? [id]).forEach((x) => change(x, song));
+        });
+        break;
+      case "music_assistant.set_sleep_timer":
+      case "music_assistant.clear_sleep_timer":
+        later(500, () => change("sensor.demo_slaaptimer", { state: data.duration ? new Date(Date.now() + data.duration.minutes * 60000).toISOString() : "unknown" }));
+        break;
+      case "music_assistant.transfer_queue":
+        later(700, () => {
+          const from = states[data.source_player];
+          const { media_title, media_artist, media_album_name, entity_picture, media_duration } = from.attributes;
+          change(id, { state: "playing", active_queue: "demo", media_title, media_artist, media_album_name, entity_picture, media_duration });
+          for (const x of from.attributes.group_members ?? [data.source_player]) change(x, { state: "idle", active_queue: null, media_title: undefined, group_members: [] });
+        });
+        break;
+      case "media_player.join": {
+        const all = [id, ...data.group_members];
+        const { media_title, media_artist, media_album_name, entity_picture, media_duration } = cur.attributes;
+        later(1200, () => all.forEach((x) => change(x, { state: cur.state, group_members: all, active_queue: "demo", media_title, media_artist, media_album_name, entity_picture, media_duration })));
+        break;
+      }
+      case "media_player.unjoin":
+        later(1000, () => {
+          const rest = (cur.attributes.group_members ?? []).filter((x) => x !== id);
+          rest.forEach((x) => change(x, { group_members: rest.length > 1 ? rest : [] }));
+          change(id, { state: "idle", group_members: [], active_queue: null, media_title: undefined });
+        });
         break;
       case "media_player.media_seek":
         later(600, () => change(id, { media_position: data.seek_position, media_position_updated_at: new Date().toISOString() }));
@@ -448,7 +481,7 @@ function update() {
   el.route = { prefix: "", path: location.pathname === "/" ? "" : location.pathname };
   el.panel = { url_path: "rura-dash" };
   el.hass = {
-    states: withAlarms(states), services: { music_assistant: { play_media: { fields: { start_item: {}, shuffle: {} } } } }, areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
+    states: withAlarms(states), services: { music_assistant: { play_media: { fields: { start_item: {}, shuffle: {} } }, get_queue: { fields: { limit: {}, offset: {} } }, play_queue_item: {}, remove_queue_item: {}, transfer_queue: {}, clear_sleep_timer: {}, set_sleep_timer: { fields: { mode: {} } } } }, areas, devices, entities, user: USER, callService, callWS, connection, panels, hassUrl, config: { components: f1Installed ? ["f1_sensor"] : [] },
     userData: userStore.core ?? {}, systemData: systemStore.core ?? {},
   };
 }

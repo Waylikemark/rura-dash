@@ -1,0 +1,168 @@
+// What the large player can do besides playing: the queue, speakers that play along, moving the music, a sleep timer and favorites.
+// A speaker can be in Home Assistant twice (Sonos itself and through Music Assistant), each with a queue and a timer of its own. What you see
+// and do here is always of the one the music comes from now (hostOf).
+import { isUnavailable, domainOf, entityName } from "./selectors.js";
+import { isMusicAssistant, libraryOf, twinOf } from "./music.js";
+
+const platformOf = (hass, id) => hass.entities?.[id]?.platform;
+const can = (e, bit) => ((e?.attributes.supported_features ?? 0) & bit) !== 0;
+const GROUPING = 524288, VOLUME = 4;
+const plays = (e) => ["playing", "buffering"].includes(e?.state);
+const isSonos = (hass, e) => platformOf(hass, e?.entity_id) === "sonos";
+const players = (hass) => Object.values(hass.states).filter((x) => domainOf(x.entity_id) === "media_player");
+
+const sonosTwinOf = (hass, mass) => players(hass).find((x) => isSonos(hass, x) && !isUnavailable(x) && twinOf(hass, x)?.entity_id === mass.entity_id);
+
+export function hostOf(hass, e, tile) {
+  const chosen = hass.states[tile?.music];
+  const mass = isMusicAssistant(hass, e) ? e : isMusicAssistant(hass, chosen) ? chosen : twinOf(hass, e);
+  const sonos = isSonos(hass, e) ? e : mass && sonosTwinOf(hass, mass);
+  // active_queue: Music Assistant itself is the source. Without it something else plays on this speaker (the Sonos app, for example).
+  if (mass && !isUnavailable(mass) && (mass.attributes.active_queue || !plays(sonos)) && (plays(mass) || !plays(sonos))) return mass;
+  return sonos && !isUnavailable(sonos) ? sonos : e;
+}
+
+const membersOf = (e) => (Array.isArray(e.attributes.group_members) ? e.attributes.group_members : []);
+// Of speakers that play together the first one leads: it has the queue.
+export const leaderOf = (hass, host) => (membersOf(host).length > 1 && hass.states[membersOf(host)[0]]) || host;
+
+const serviceOf = (hass, domain, service) => hass.services?.[domain]?.[service];
+const respond = async (hass, domain, service, data) => (await hass.callWS({ type: "call_service", domain, service, service_data: data, return_response: true })).response;
+
+// ---- The queue ----
+export const QUEUE_PAGE = 50;
+export function hasQueue(hass, host) {
+  if (isMusicAssistant(hass, host)) return Boolean(host.attributes.active_queue) && Boolean(serviceOf(hass, "music_assistant", "get_queue"));
+  return isSonos(hass, host) && host.attributes.queue_size > 0 && Boolean(serviceOf(hass, "sonos", "get_queue"));
+}
+const fromMass = (x) => {
+  const media = x.media_item;
+  return { key: x.queue_item_id, title: media?.name ?? x.name, artist: (media?.artists ?? []).map((a) => a.name).join(", "), image: media?.image ?? media?.album?.image ?? null, seconds: x.duration, kind: media?.media_type ?? "track" };
+};
+// { items: what comes after this song, total: how many that are, now: what plays (only Music Assistant), loose: nothing of this queue plays
+// now, so it is the whole queue }.
+export async function queueOf(hass, host, count = QUEUE_PAGE) {
+  const leader = leaderOf(hass, host);
+  const id = leader.entity_id;
+  if (isMusicAssistant(hass, leader)) {
+    const ask = async (more) => {
+      const r = await respond(hass, "music_assistant", "get_queue", { entity_id: id, ...more });
+      return r?.[id] ?? {};
+    };
+    const now = await ask({});
+    const start = now.current_index == null ? 0 : now.current_index + 1;
+    const total = Math.max(0, (now.items ?? 0) - start);
+    // Older versions of Home Assistant only give the next one.
+    const pages = serviceOf(hass, "music_assistant", "get_queue").fields?.limit;
+    const list = !total ? [] : pages ? (await ask({ limit: count, offset: start })).queue_items ?? [] : [now.next_item].filter(Boolean);
+    return { items: list.map(fromMass), total, now: now.current_item?.media_item ?? null, loose: now.current_index == null };
+  }
+  const r = await respond(hass, "sonos", "get_queue", { entity_id: id });
+  const all = r?.[id] ?? [];
+  // queue_position counts from 1, so it is also the index of the one after it. The actions of Sonos count from 0.
+  // With radio or Spotify Connect there is a position too, while the queue still holds older songs: then the song at that place is another one.
+  const { queue_position: position, media_content_id: uri, media_title: title } = leader.attributes;
+  const now = position ? all[position - 1] : null;
+  const loose = !now || (now.media_content_id !== uri && now.media_title !== title);
+  const start = loose ? 0 : position;
+  return {
+    items: all.slice(start, start + count).map((x, i) => ({ key: `${start + i}|${x.media_content_id}`, index: start + i, id: x.media_content_id, title: x.media_title ?? "Onbekend", artist: x.media_artist ?? "", image: null, kind: "track" })),
+    total: Math.max(0, all.length - start), now: null, loose,
+  };
+}
+
+export const canChangeQueue = (hass, host) => {
+  const mass = isMusicAssistant(hass, host);
+  return { play: Boolean(mass ? serviceOf(hass, "music_assistant", "play_queue_item") : serviceOf(hass, "sonos", "play_queue")), remove: Boolean(mass ? serviceOf(hass, "music_assistant", "remove_queue_item") : serviceOf(hass, "sonos", "remove_from_queue")) };
+};
+// how: "play" or "remove". Sonos only knows a place in the queue. If the queue changed in the meantime there is something else at that place,
+// so we look first. Rejects if it is no longer there.
+export async function changeQueue(hass, host, item, how) {
+  const entity_id = leaderOf(hass, host).entity_id;
+  if (isMusicAssistant(hass, host)) return hass.callService("music_assistant", how === "play" ? "play_queue_item" : "remove_queue_item", { entity_id, queue_item_id: item.key });
+  const all = (await respond(hass, "sonos", "get_queue", { entity_id }))?.[entity_id] ?? [];
+  if (all[item.index]?.media_content_id !== item.id) throw new Error("the queue changed");
+  return hass.callService("sonos", how === "play" ? "play_queue" : "remove_from_queue", { entity_id, queue_position: item.index });
+}
+
+// ---- Speakers ----
+// Which speakers can play along? Home Assistant only says that a speaker can be in a group, not with which others. So we show the ones of the
+// same integration; if two do not fit, joining fails and we say so. [{ e, leads, plays }], the ones that play first.
+export function speakersOf(hass, host) {
+  if (!can(host, GROUPING) && membersOf(host).length < 2) return [];
+  const leader = leaderOf(hass, host);
+  const members = membersOf(leader).length ? membersOf(leader) : [leader.entity_id];
+  const others = players(hass).filter((x) => x.entity_id !== leader.entity_id && platformOf(hass, x.entity_id) === platformOf(hass, leader.entity_id) && !hass.entities?.[x.entity_id]?.hidden && (members.includes(x.entity_id) || (can(x, GROUPING) && !isUnavailable(x))));
+  if (!others.length) return [];
+  const rows = others.map((x) => ({ e: x, leads: false, joined: members.includes(x.entity_id) })).sort((a, b) => b.joined - a.joined || entityName(a.e).localeCompare(entityName(b.e), "nl"));
+  return [{ e: leader, leads: true, joined: true }, ...rows];
+}
+// Some integrations replace the whole group, others add to it. With everyone in it both come out right.
+export function joinSpeaker(hass, host, speaker) {
+  const leader = leaderOf(hass, host);
+  const members = [...new Set([...membersOf(leader), speaker.entity_id])].filter((x) => x !== leader.entity_id);
+  return hass.callService("media_player", "join", { entity_id: leader.entity_id, group_members: members });
+}
+export const leaveGroup = (hass, speaker) => hass.callService("media_player", "unjoin", { entity_id: speaker.entity_id });
+// The one that leads can only leave with Sonos: there the music goes on on the others.
+export const leaderCanLeave = (hass, host) => isSonos(hass, host) && membersOf(leaderOf(hass, host)).length > 1;
+export const hasVolume = (e) => can(e, VOLUME) && e.attributes.volume_level != null;
+
+// Moving what plays with its queue to another speaker: only Music Assistant can. Not to one that plays along already.
+export function targetsOf(hass, host) {
+  if (!isMusicAssistant(hass, host) || !host.attributes.active_queue || !serviceOf(hass, "music_assistant", "transfer_queue")) return [];
+  const members = membersOf(leaderOf(hass, host));
+  return players(hass).filter((x) => isMusicAssistant(hass, x) && x.entity_id !== host.entity_id && !members.includes(x.entity_id) && x.attributes.device_class !== "tv" && !isUnavailable(x) && !hass.entities[x.entity_id].hidden)
+    .sort((a, b) => entityName(a).localeCompare(entityName(b), "nl"));
+}
+export const moveMusic = (hass, host, target) => hass.callService("music_assistant", "transfer_queue", { entity_id: target.entity_id, source_player: leaderOf(hass, host).entity_id });
+
+// ---- Sleep timer ----
+export const TIMER_MINUTES = [15, 30, 45, 60, 90];
+// Music Assistant has a timer from Home Assistant 2027.1 on. Before that a Sonos speaker does it itself: its own timer stops what plays,
+// wherever it comes from.
+export function timerPlayerOf(hass, host) {
+  const mass = isMusicAssistant(hass, host);
+  if (mass && serviceOf(hass, "music_assistant", "set_sleep_timer")) return host;
+  const sonos = mass ? sonosTwinOf(hass, leaderOf(hass, host)) : isSonos(hass, host) ? host : null;
+  return sonos && serviceOf(hass, "sonos", "set_sleep_timer") ? sonos : null;
+}
+export const canStopAfterSong = (hass, host) => isMusicAssistant(hass, host) && Boolean(serviceOf(hass, "music_assistant", "set_sleep_timer")?.fields?.mode);
+// minutes, or "song": after this one. null: off.
+export function setTimer(hass, host, minutes) {
+  const domain = isMusicAssistant(hass, host) ? "music_assistant" : "sonos";
+  const entity_id = leaderOf(hass, host).entity_id;
+  if (minutes == null) return hass.callService(domain, "clear_sleep_timer", { entity_id });
+  if (minutes === "song") return hass.callService(domain, "set_sleep_timer", { entity_id, mode: "end_of_item" });
+  if (domain === "sonos") return hass.callService(domain, "set_sleep_timer", { entity_id, sleep_time: minutes * 60 });
+  return hass.callService(domain, "set_sleep_timer", { entity_id, duration: { minutes } });
+}
+// Is a timer running? Only Music Assistant says so, with sensors that are off in Home Assistant until you turn them on.
+// { on, until: Date | null, mode } or null: not said.
+const sibling = (hass, e, domain, key) => {
+  const device = hass.entities?.[e.entity_id]?.device_id;
+  const r = device && Object.values(hass.entities).find((x) => x.device_id === device && x.translation_key === key && domainOf(x.entity_id) === domain);
+  return r ? hass.states[r.entity_id] : undefined;
+};
+export function timerOf(hass, host) {
+  if (!isMusicAssistant(hass, host)) return null;
+  const until = sibling(hass, host, "sensor", "sleep_timer"), mode = sibling(hass, host, "sensor", "sleep_timer_mode");
+  const date = until && !Number.isNaN(Date.parse(until.state)) ? new Date(until.state) : null;
+  const known = mode && !["unknown", "unavailable"].includes(mode.state);
+  if (!date && !known) return until && until.state === "unknown" && !mode ? { on: false, until: null, mode: null } : null;
+  return { on: Boolean(date) || (known && mode.state !== "off"), until: date, mode: known ? mode.state : null };
+}
+
+// ---- Favorite ----
+// Music Assistant has a button that makes what plays now a favorite. There is none to undo it.
+export function favoriteButtonOf(hass, host) {
+  const button = isMusicAssistant(hass, host) ? sibling(hass, host, "button", "favorite_now_playing") : null;
+  return button && button.state !== "unavailable" ? button : null;
+}
+// Is this one of the favorites? The queue keeps what it was when it started, so we ask the library. now: the media_item of queueOf.
+export async function isFavorite(hass, host, now) {
+  const artist = now.artists?.[0]?.name;
+  const found = await libraryOf(hass, host, now.media_type, { search: now.name, favorite: true });
+  return found.some((x) => x.id === now.uri || (x.name === now.name && (x.artist ?? "").split(", ")[0] === (artist ?? "")));
+}
+export const makeFavorite = (hass, button) => hass.callService("button", "press", { entity_id: button.entity_id });

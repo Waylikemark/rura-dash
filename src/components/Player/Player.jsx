@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { CaretDown, MusicNotes, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SlidersHorizontal, SpeakerSimpleHigh, SpeakerSimpleLow } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { CaretDown, Heart, MoonStars, MusicNotes, Queue, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, SlidersHorizontal, SpeakerHifi, SpeakerSimpleHigh, SpeakerSimpleLow } from "@phosphor-icons/react";
 import Glass from "../Glass/Glass.jsx";
 import GlassButton from "../GlassButton/GlassButton.jsx";
 import LevelSlider from "../controls/LevelSlider/LevelSlider.jsx";
@@ -15,10 +15,13 @@ import { useNavigate } from "../../hass/navigation.js";
 import { musicPath } from "../../pages/MusicPage.jsx";
 import { NEXT_REPEAT, clockText, isVideo, othersOf, playerCan, positionOf, stateWord } from "../../hass/nowplaying.js";
 import { entityName, mediaCan, stepsVolume } from "../../hass/selectors.js";
+import { favoriteButtonOf, hostOf, isFavorite, makeFavorite, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../../hass/playerExtras.js";
+import { QueuePanel, SpeakersPanel, TimerPanel } from "./Panels.jsx";
+import { useQueue } from "./useQueue.js";
 import { useNow } from "../../hass/useNow.js";
 import "./Player.css";
 
-const OWN_GESTURE = 'button, a, [role="slider"]';
+const OWN_GESTURE = 'button, a, [role="slider"], .player-panel';
 
 // Where it is in the song. Dragging shows the time under your finger; only when you let go it jumps there. A player that cannot jump, or
 // something without an end (radio), gets a line or nothing.
@@ -55,6 +58,41 @@ function Volume({ e }) {
   return stepsVolume(e) ? <VolumeButtons e={e} /> : null;
 }
 
+// What plays now becomes a favorite. Filled only if Home Assistant says it is one; it cannot be undone from here.
+function Favorite({ host, button, now, say }) {
+  const { hass } = useHass();
+  const [busy, setBusy] = useState(false);
+  const [is, setIs] = useState(false);
+  const alive = useRef(true);
+  const ask = async () => {
+    try {
+      const yes = Boolean(now) && (await isFavorite(hass, host, now));
+      if (alive.current) setIs(yes);
+    } catch (error) {
+      console.error("Asking for the favorites failed", error);
+    }
+  };
+  useEffect(() => {
+    alive.current = true;
+    ask();
+    return () => void (alive.current = false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const press = async () => {
+    setBusy(true);
+    try {
+      await makeFavorite(hass, button);
+      say("Toegevoegd aan je favorieten");
+      await ask();
+    } catch (error) {
+      console.error("Making a favorite failed", error);
+      say("Favoriet maken is niet gelukt", true);
+    }
+    setBusy(false);
+  };
+  const label = is ? "Staat in je favorieten" : "Favoriet maken";
+  return <button type="button" className={`player-heart ${is ? "is-on" : ""} ${busy ? "is-pending" : ""}`} aria-label={label} title={label} disabled={is || busy} onClick={press}><Heart size={24} weight={is ? "fill" : "bold"} /></button>;
+}
+
 const REPEAT_TEXT = { off: "Herhalen: uit", all: "Herhalen: alles", one: "Herhalen: dit nummer" };
 
 // What plays, large, in the colors of its cover. For every media player; what a player does not support is not there.
@@ -63,10 +101,33 @@ export default function Player({ tile, close }) {
   const detail = useDetail();
   const navigate = useNavigate();
   const { root, sheet, dismiss, handlers } = usePullDown(close, OWN_GESTURE);
-  const e = hass.states[tile.entity];
-  if (!e) return null;
+  const [movedTo, setMovedTo] = useState(null); // the music went to another speaker: this screen goes along
+  const e = hass.states[movedTo ?? tile.entity];
+  return e ? <Large {...{ hass, detail, navigate, root, sheet, dismiss, handlers, e, setMovedTo }} tile={movedTo ? { entity: movedTo } : tile} /> : null;
+}
+
+function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile, setMovedTo }) {
+  const [view, setView] = useState(null); // null (the cover) | "queue" | "speakers" | "timer"
+  const [notice, setNotice] = useState(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const say = (text, isProblem) => {
+    clearTimeout(timer.current);
+    setNotice({ text, isProblem });
+    timer.current = setTimeout(() => setNotice(null), isProblem ? 5000 : 2500);
+  };
   const a = e.attributes;
   const can = playerCan(e);
+  const host = hostOf(hass, e, tile);
+  const queue = useQueue(host);
+  const timerPlayer = timerPlayerOf(hass, host);
+  const heart = a.media_title ? favoriteButtonOf(hass, host) : null;
+  const tabs = [
+    queue.has && ["queue", "Wachtrij", Queue],
+    (speakersOf(hass, host).length > 0 || targetsOf(hass, host).length > 0) && ["speakers", "Luidsprekers", SpeakerHifi],
+    timerPlayer && ["timer", timerOf(hass, timerPlayer)?.on ? "Timer aan" : "Slaaptimer", MoonStars],
+  ].filter(Boolean);
+  const shown = tabs.some(([key]) => key === view) ? view : null;
   const source = musicPlayerOf(hass, e, tile);
   const others = othersOf(e);
   const name = `${tile.name || entityName(e)}${others ? ` +${others}` : ""}`;
@@ -77,7 +138,7 @@ export default function Player({ tile, close }) {
   return (
     <div className="detail" ref={root}>
       <div className="detail-backdrop" onClick={() => dismiss()} />
-      <div ref={sheet} className="detail-sheet player" style={{ "--sheet-t": 1 }} role="dialog" aria-modal="true" aria-label={`Speler ${name}`} {...handlers}>
+      <div ref={sheet} className={`detail-sheet player ${shown ? "has-panel" : ""}`} style={{ "--sheet-t": 1 }} role="dialog" aria-modal="true" aria-label={`Speler ${name}`} {...handlers}>
         <div className="player-back" aria-hidden>{a.entity_picture && title && <img key={a.entity_picture} src={a.entity_picture} alt="" />}</div>
         <span className="detail-grabber" aria-hidden />
         <div className="player-top">
@@ -85,10 +146,20 @@ export default function Player({ tile, close }) {
           <p><b>{name}</b>{from && from !== title && <span>{from}</span>}</p>
           <GlassButton icon={SlidersHorizontal} label="Alle bediening" onClick={() => dismiss(() => detail.open(tile))} />
         </div>
-        <div className={`player-art ${isVideo(hass, e) ? "is-video" : ""}`}><div>{title ? <Artwork e={e} size={84} /> : <Artwork e={{ attributes: {} }} size={84} />}</div></div>
+        {shown ? (
+          <div className="player-panel" key={shown}>
+            {shown === "queue" && <QueuePanel host={host} queue={queue} say={say} />}
+            {shown === "speakers" && <SpeakersPanel host={host} say={say} follow={(target) => (setView(null), setMovedTo(target.entity_id))} />}
+            {shown === "timer" && <TimerPanel host={timerPlayer} say={say} close={() => setView(null)} />}
+          </div>
+        ) : <div className={`player-art ${isVideo(hass, e) ? "is-video" : ""}`}><div>{title ? <Artwork e={e} size={84} /> : <Artwork e={{ attributes: {} }} size={84} />}</div></div>}
         <div className="player-controls">
-          <div className="player-title"><h2>{title ?? "Er speelt niets"}</h2><p>{below}</p></div>
-          {title && <Progress key={`${title}|${a.media_duration}`} e={e} can={can} />}
+          <div className="player-title">
+            {shown && title && <span className="playing-art"><Artwork e={e} /></span>}
+            <div><h2>{title ?? "Er speelt niets"}</h2><p>{below}</p></div>
+            {heart && <Favorite key={queue.data?.now?.uri ?? title} host={host} button={heart} now={queue.data?.now} say={say} />}
+          </div>
+          {title && !shown && <Progress key={`${title}|${a.media_duration}`} e={e} can={can} />}
           <div className="player-buttons">
             {can.shuffle && (
               <button type="button" className={`player-mode ${a.shuffle ? "is-on" : ""} ${e._requested?.shuffle != null ? "is-pending" : ""}`} aria-pressed={a.shuffle} aria-label="Willekeurig" title="Willekeurig" onClick={() => setShuffle(hass, e, !a.shuffle)}>
@@ -104,9 +175,15 @@ export default function Player({ tile, close }) {
               </button>
             )}
           </div>
-          <Volume e={e} />
-          {source && <button type="button" className="glass player-music" onClick={() => dismiss(() => navigate(musicPath(source.entity_id)))}><MusicNotes size={20} weight="fill" aria-hidden />Muziek kiezen</button>}
+          {!shown && <Volume e={e} />}
+          {(source || tabs.length > 0) && (
+            <div className="player-foot">
+              {source && <button type="button" onClick={() => dismiss(() => navigate(musicPath(source.entity_id)))}><MusicNotes size={22} weight="fill" aria-hidden />Muziek</button>}
+              {tabs.map(([key, label, Icon]) => <button key={key} type="button" aria-pressed={shown === key} onClick={() => setView(shown === key ? null : key)}><Icon size={22} weight="fill" aria-hidden />{label}</button>)}
+            </div>
+          )}
         </div>
+        <div className="player-notice" role="status">{notice && <span className={notice.isProblem ? "is-problem" : ""}>{notice.text}</span>}</div>
       </div>
     </div>
   );
