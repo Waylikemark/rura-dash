@@ -2,7 +2,7 @@ import { useLayoutEffect } from "react";
 import { IconContext } from "@phosphor-icons/react";
 import { navigateTo, useGoBack, useRoute } from "./hass/navigation.js";
 import TabsPage from "./pages/TabsPage.jsx";
-import { HeaderIconPage, TabIconPage, TileIconPage } from "./pages/IconPage.jsx";
+import { HeaderIconPage, NowIconPage, TabIconPage, TileIconPage } from "./pages/IconPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import SettingsAppearancePage from "./pages/SettingsAppearancePage.jsx";
 import SettingsBackupPage, { BackupPage, PasteBackupPage } from "./pages/SettingsBackupPage.jsx";
@@ -13,6 +13,7 @@ import SettingsHeaderPage from "./pages/SettingsHeaderPage.jsx";
 import SettingsHeaderItemPage from "./pages/SettingsHeaderItemPage.jsx";
 import SettingsGroupPage from "./pages/SettingsGroupPage.jsx";
 import SettingsTilePage from "./pages/SettingsTilePage.jsx";
+import { NowAddPage, NowItemPage } from "./pages/SettingsNowPage.jsx";
 import AddPage, { PickLook } from "./pages/AddPage.jsx";
 import { PickContent, PickMembers, PickCondition, PickHeader } from "./pages/PickPage.jsx";
 import MusicPage from "./pages/MusicPage.jsx";
@@ -51,6 +52,8 @@ import { resetEdges, setEdges } from "./hass/edges.js";
 //   /settings/<tab>/<group>/<tile>/icon     its icon (also under .../header/subtitle/<item>/icon)
 //   /settings/<tab>/<group>/<tile>/condition pick a condition
 //   /settings/<tab>/<group>/<tile>/content  pick other entities for the text below the name
+//   /settings/<tab>/<group>/<tile>/add      add something to the block "Nu"
+//   /settings/<tab>/<group>/<tile>/item/<id> one part of that block (and its icon under .../icon)
 //   /settings/<tab>/<group>/<tile>/members  pick the cards of a bundle
 function choosePage([first, tab, group, tile, sub, last], segments) {
   if (first === "music") return <MusicPage entityId={tab ?? ""} steps={segments.slice(2)} />;
@@ -64,6 +67,8 @@ function choosePage([first, tab, group, tile, sub, last], segments) {
   if (group === "header" && sub) return <SettingsHeaderItemPage tabId={tab} kind={tile} itemId={sub} />;
   if (group === "header") return tile ? <PickHeader tabId={tab} kind={tile} /> : <SettingsHeaderPage tabId={tab} />;
   if (tile === "new") return sub ? <PickLook {...ids} entityId={sub} /> : <AddPage {...ids} />;
+  if (sub === "add") return <NowAddPage {...ids} />;
+  if (sub === "item") return segments[6] === "icon" ? <NowIconPage {...ids} itemId={last} /> : <NowItemPage {...ids} itemId={last} />;
   if (sub === "icon") return <TileIconPage {...ids} />;
   if (sub === "content") return <PickContent {...ids} />;
   if (sub === "members") return <PickMembers {...ids} />;

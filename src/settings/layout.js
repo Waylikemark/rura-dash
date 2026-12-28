@@ -60,6 +60,14 @@ export function addF1(hass, tabId, groupId, options) {
   return id;
 }
 
+// The block with what matters now (hass/now.js), with the parts that are not one device to begin with.
+export const isNow = (x) => typeof x?.now === "string";
+export function addNow(hass, tabId, groupId, kinds) {
+  const id = newId();
+  updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id, now: "card", items: kinds.map((kind) => ({ id: newId(), kind })) }] }));
+  return id;
+}
+
 // A shortcut to a tab or a page of Home Assistant, still without a destination (links.js).
 export function addLink(hass, tabId, groupId, link = "") {
   const id = newId();
@@ -132,11 +140,12 @@ export const removeTile = (hass, tabId, groupId, tileId) =>
 export const addTile = (hass, tabId, groupId, entity, options = {}) =>
   updateGroup(hass, tabId, groupId, (g) => ({ ...g, tiles: [...g.tiles, { id: newId(), entity, ...options }] }));
 // Bundle: several devices in one card.
-export const tileEntities = (tile) => (isHeading(tile) || isF1(tile) || isLink(tile) ? [] : (tile.members ?? [tile]).map((x) => x.entity));
+export const tileEntities = (tile) => (isHeading(tile) || isF1(tile) || isLink(tile) || isNow(tile) ? [] : (tile.members ?? [tile]).map((x) => x.entity));
 // Never fails, whatever the entity contains: the settings have to open to be able to remove a broken tile.
 export function tileName(hass, tile) {
   if (tile.name) return tile.name;
   if (tile.members) return "Gegroepeerde kaart";
+  if (isNow(tile)) return "Nu";
   if (isLink(tile)) return targetOf(hass, currentTabs(), tile.link).name;
   try {
     if (isClean(tile)) return cleanName(hass, tile);

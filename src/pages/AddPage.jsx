@@ -7,6 +7,7 @@ import F1Block from "../components/F1/F1Block.jsx";
 import { DocumentsView } from "../components/F1/Documents.jsx";
 import { InvestigationsView } from "../components/F1/Investigations.jsx";
 import { RaceControlView } from "../components/F1/RaceControl.jsx";
+import { NowView } from "../components/Now/NowBlock.jsx";
 import { Tiles } from "../components/Group/Group.jsx";
 import { TileText } from "../components/Tile/Tile.jsx";
 import { LinkCard } from "../components/Tile/LinkTile.jsx";
@@ -18,10 +19,12 @@ import { useHass } from "../hass/HassContext.jsx";
 import { musicPlayers } from "../hass/music.js";
 import { useGoBack, useNavigate } from "../hass/navigation.js";
 import { entitiesIn, entityName } from "../hass/selectors.js";
+import { suggestionsOf } from "../hass/now.js";
+import { iconById } from "../icons/index.js";
 import { forecastsOf } from "../hass/weather.js";
 import { canCleanRooms, isClean } from "../hass/vacuum.js";
 import ListGroup from "../components/ListGroup/ListGroup.jsx";
-import { addBundle, addClean, addF1, addHeading, addLink, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
+import { addBundle, addClean, addF1, addHeading, addLink, addNow, addTile, removeTile, tabsFrom, updateTile } from "../settings/layout.js";
 import { useSettings } from "../settings/store.js";
 import { EntityRooms, matches } from "./PickPage.jsx";
 import { DangerButton, SettingsScreen, settingsPath } from "./parts.jsx";
@@ -41,6 +44,15 @@ const LAYOUT = [
   },
   { name: "Snelkoppeling", section: "Indeling", words: "link tabblad pagina navigeren home assistant energie", example: <LinkCard tile={{ link: "", columns: 12 }} icon={House} name="Naar een tabblad" />, add: (...to) => addLink(...to) },
 ];
+// The parts this house can use are in it from the start; the rest you choose on its own page.
+const SAMPLE = [
+  { id: "a", title: "3 lampen aan", sub: "Woonkamer en Keuken", icon: iconById("lamp"), color: "orange" },
+  { id: "b", title: "Wasmachine", sub: "Nog 20 min", icon: iconById("washer"), color: "blue" },
+];
+const nowBlock = (hass, tabs) => ({
+  name: "Nu", section: "Overzicht", words: "actueel bezig lampen aan wasmachine deur open regen melding status samenvatting", example: <NowView form="card" rows={SAMPLE} />,
+  add: (...to) => addNow(...to, suggestionsOf(hass, [], tabs).map((s) => s.kind).filter(Boolean)),
+});
 const MUSIC = [
   { name: "Muziek", section: "Muziek", words: "music assistant bibliotheek bladeren zoeken spotify sonos afspelen", example: <LinkCard tile={{ link: "music:", columns: 12 }} icon={MusicNotes} name="Muziek" />, add: (...to) => void addLink(...to, "music:") },
 ];
@@ -87,7 +99,8 @@ export default function AddPage({ tabId, groupId }) {
   const [part, setPart] = useState("devices");
   const searching = query.trim() !== "";
   const weather = entitiesIn(hass, "weather")[0];
-  const blocks = [...LAYOUT, ...(weather ? [weatherBlock(weather)] : []), ...(musicPlayers(hass).length ? MUSIC : []), ...(hasF1(hass) ? F1 : [])].filter((b) => matches(query, `${b.name} ${b.section} ${b.words}`));
+  const tabs = tabsFrom(useSettings().values);
+  const blocks = [nowBlock(hass, tabs), ...LAYOUT, ...(weather ? [weatherBlock(weather)] : []), ...(musicPlayers(hass).length ? MUSIC : []), ...(hasF1(hass) ? F1 : [])].filter((b) => matches(query, `${b.name} ${b.section} ${b.words}`));
   const pick = (block) => {
     const id = block.add(hass, tabId, groupId);
     if (id) navigate(settingsPath(tabId, groupId, id), { replace: true }); // its own page, to fill in or choose

@@ -8,6 +8,7 @@ Per onderdeel: hoe het werkt, waar de code staat en welke keuzes bewust zijn gem
 - [Tabbladen](#tabbladen)
 - [Tegels](#tegels)
 - [Apparaten](#apparaten)
+- [Blok Nu](#blok-nu)
 - [Detailblad](#detailblad)
 - [Geschiedenis en grafieken](#geschiedenis-en-grafieken)
 - [Formule 1](#formule-1)
@@ -343,6 +344,21 @@ Het detailblad toont een kaart (`Detail/PersonMap.jsx`, `hass/location.js`).
 - De kaart volgt de persoon tot je hem versleept. De knop linksonder brengt je terug.
 - De kaartstijl wordt per apparaat bewaard. Home Assistant levert één lichte kaart; de andere stijlen zijn CSS-filters.
 - De vermelding "© OpenStreetMap" is verplicht.
+
+## Blok Nu
+
+Eén blok met alleen wat er op dit moment speelt (`hass/now.js`, `components/Now/NowBlock.jsx`, `pages/SettingsNowPage.jsx`). Opgeslagen als tegel `{ id, now, items }`, met `now` als vorm: `card`, `strip` of `big`.
+
+- Een onderdeel is een apparaat met een voorwaarde (`when`: stand, hoger, lager, tot dat moment, altijd) of een van de drie vaste soorten in `KINDS`: lampen aan, deuren en ramen open, neerslag op komst.
+- Lampen zijn die op de tabbladen van de gebruiker. Een lampgroep telt niet mee als de lampen zelf er ook staan.
+- Neerslag komt uit de verwachting per uur: het eerste uur in de komende 12 uur met 50% kans of meer. Regent het al, dan staat het er niet; dat is het weer van nu.
+- Meldt een apparaat niets (`unavailable`, `unknown`), dan staat het er niet, ook niet bij "Altijd".
+- De standen om uit te kiezen komen van het soort apparaat of uit `options`. Kennen we ze niet, dan staan alleen de huidige en eerder gekozen standen er en kun je er zelf een typen. We gokken dan ook geen beginkeuze.
+- Resterende tijd en voortgang verschijnen alleen als de entiteit die geeft: via "Tekst onder de naam", of "Balkje tonen" bij een sensor in procenten.
+- Is er niets te melden, dan is het blok weg, met de titel van de groep als er verder niets in staat (`:has` in `Group.css`).
+- De volgorde is die van de lijst. Bij `big` is het bovenste dat iets te melden heeft groot.
+- Op een telefoon loopt de strook tot de rand van het scherm. Vanaf 768 px breekt hij af over meer regels, want met een muis kun je niet vegen.
+- Alarmen en muziek horen hier niet in: die hebben een eigen balk.
 
 ## Detailblad
 

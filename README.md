@@ -27,6 +27,7 @@ De schermafbeeldingen komen uit het meegeleverde demohuis.
 - **Snelkoppelingen** naar een tabblad, of naar een pagina van Home Assistant zoals Energie of een ander dashboard.
 - **Meerdere weergaven**, bijvoorbeeld een voor je telefoon en een voor een wandtablet. Je kiest per account welke weergave opent.
 - **Lichte en donkere modus**, met een achtergrondkleur per tabblad of een achtergrond die met de dag meekleurt.
+- **Nu**: een blok met alleen wat er op dit moment speelt, zoals lampen aan, een open deur of regen op komst. Is er niets, dan is het blok weg.
 - **Formule 1**: volgende race, WK-stand, FIA-documenten en race control. Hiervoor is de integratie [F1 Sensor](https://github.com/Nicxe/f1_sensor) 6.1 of nieuwer nodig.
 
 ## Vereisten

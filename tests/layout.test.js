@@ -25,7 +25,7 @@ describe("demo layout", () => {
   });
   it("only uses known icons and entities from the demo home", () => {
     for (const x of [...DEMO_TABS, ...tiles]) if (x.icon) expect(iconById(x.icon), x.icon).toBeTruthy();
-    for (const x of tiles) if (!I.isHeading(x) && !I.isF1(x) && !x.link) expect(initialStates[x.entity], x.entity).toBeTruthy();
+    for (const x of tiles.flatMap((y) => (I.isNow(y) ? y.items.filter((z) => z.entity) : [y]))) if (!I.isHeading(x) && !I.isF1(x) && !x.link) expect(initialStates[x.entity], x.entity).toBeTruthy();
   });
 });
 

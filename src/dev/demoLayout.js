@@ -7,6 +7,16 @@ export const DEMO_TABS = [
   {
     id: "home", name: "Thuis", icon: "house",
     groups: [
+      {
+        id: "now", name: "Nu",
+        tiles: [{
+          id: "now-block", now: "card",
+          items: [
+            { id: "now-lights", kind: "lights" }, { id: "now-openings", kind: "openings" }, { id: "now-rain", kind: "rain" },
+            { id: "now-oven", entity: "sensor.demo_oven_operation_state", when: "states", states: ["run"], name: "Oven", icon: "ph:oven", color: "red", content: ["entity:sensor.demo_oven_program_finish_time"] },
+          ],
+        }],
+      },
       { id: "forecast", name: "Weer", tiles: [t("weather.demo_thuis", "Thuis", { forecast: "all" })] },
       { id: "climate", name: "Klimaat", tiles: [t("climate.demo_woonkamer", "Woonkamer")] },
       {
