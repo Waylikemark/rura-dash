@@ -258,6 +258,20 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Het volume is een schuif als de speler een stand meldt. Anders zijn het de knoppen − en + (`VolumeButtons.jsx`).
 - De aan/uit-knop volgt `isPlayerOn`: idle, playing, paused, buffering en on tellen als aan.
 
+**Balk "speelt nu"** (`hass/nowplaying.js`, `components/PlayingBar/`): speelt er iets, dan zweeft er op elk tabblad een balk boven de tabbalk. Een alarm staat eronder en blijft altijd in beeld.
+
+- Alleen spelers die ergens op een tabblad staan tellen mee, net als bij de alarmbalk. Per tegel uit te zetten bij **Meer** (`noBar`).
+- Na een pauze blijft de balk 5 minuten staan (`LINGER_MS`), gerekend vanaf het moment dat Home Assistant de stand meldde. Een grens is nodig: Sonos meldt eindeloos "gepauzeerd". Music Assistant meldt na een pauze vaak "niet actief", dus dat telt hetzelfde. Na een herstart van Home Assistant is dat moment nieuw en kan de balk even terugkomen.
+- Film, serie en tv-geluid tellen alleen mee als dat bij de tegel aan staat (`barVideo`). Een soundbar van Sonos noemt tv-geluid "muziek", maar heeft dan de bron "TV". Meldt een speler niet wat hij speelt, dan telt een streamingkastje of tv als video en een luidspreker als muziek.
+- Dezelfde muziek staat er één keer (`same`): luidsprekers in een groep, dezelfde luidspreker via Sonos én Music Assistant, of een kastje dat de muziek van Music Assistant afspeelt. We houden de speler die speelt, dan die van Music Assistant, dan de eerste van de groep.
+- Speelt er meer, dan veeg je opzij. Wat speelt staat vooraan, daarna het nieuwste.
+
+**Grote speler** (`components/Player/`): opent vanuit de balk en vanuit het detailblad. Hij werkt met elke mediaspeler; wat een speler niet ondersteunt, staat er niet.
+
+- De voortgang rekenen we uit met de laatst gemelde plek en tijd. Zonder lengte (radio) is er geen balkje.
+- De achtergrond is de hoes zelf, klein getekend, vervaagd en vergroot. Dat is veel lichter dan een groot vlak vervagen.
+- De tekst is altijd wit op een donkere versie van de hoes, ook in de lichte weergave.
+
 ### Apple TV en andere streamingkastjes
 
 Een speler telt als streamingkastje door zijn naam of omdat er een `remote.*` bij hoort (`hass/appletv.js`, `Detail/RemotePad.jsx`).

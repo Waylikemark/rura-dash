@@ -42,5 +42,6 @@ Dit bestand bevat de regels voor het werk aan dit project. De uitleg staat in:
 
 - [ ] Testen in Safari en Edge op een computer.
 - [ ] F1-blokken testen met een echte sessie (vanaf 14 maart 2027).
-- [ ] Later: knoppen voor vorige en volgende in het detailblad van een mediaspeler.
+- [ ] Muziek deel 2: bladeren en zoeken, met een tegel en een tabblad Muziek.
+- [ ] Muziek deel 3: wachtrij, luidsprekers groeperen, slaaptimer en favoriet (Music Assistant).
 - [ ] Later, geen haast: meerdere voorwaarden per tegel (nu één, `showIf`).

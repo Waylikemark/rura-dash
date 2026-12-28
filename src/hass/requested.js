@@ -43,6 +43,9 @@ const REACHED = {
   oscillating: (e, w) => e.attributes.oscillating === w,
   direction: (e, w) => e.attributes.direction === w,
   playing: (e, w) => (e.state === "playing") === w,
+  seek: (e, w) => Math.abs((e.attributes.media_position ?? NaN) - w) <= 5,
+  shuffle: (e, w) => e.attributes.shuffle === w,
+  repeat: (e, w) => e.attributes.repeat === w,
 };
 
 // States that exclude each other: a new brightness replaces a pending "on/off", and vice versa.

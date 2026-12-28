@@ -2,6 +2,15 @@
 
 De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pull request.
 
+## 1.29.0 (28 december 2026)
+
+### Nieuw
+- Speelt er muziek, dan zie je dat op elk tabblad in een balk boven de tabbalk, met hoes, pauze en volgende. Na een pauze blijft hij 5 minuten staan. Per tegel in te stellen bij Meer, ook voor film en tv (#72).
+- Grote speler in de kleuren van de hoes: tik op de balk. Met vorige, volgende, spoelen, willekeurig, herhalen en volume, voor zover je speler dat ondersteunt (#72).
+
+### Opgelost
+- Laadt een hoes niet, dan toont de tegel van een mediaspeler nu een icoon in plaats van een kapot plaatje (#72).
+
 ## 1.28.0 (27 december 2026)
 
 ### Nieuw

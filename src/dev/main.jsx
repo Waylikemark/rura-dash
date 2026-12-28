@@ -204,7 +204,20 @@ function callService(domain, service, data = {}) {
         console.info("[test mode] remote command:", data.command);
         break;
       case "media_player.media_play_pause":
-        later(600, () => change(id, { state: cur.state === "playing" ? "paused" : "playing" }));
+        later(600, () => {
+          const { media_position: at, media_position_updated_at: since } = cur.attributes;
+          const passed = cur.state === "playing" && since ? (Date.now() - Date.parse(since)) / 1000 : 0;
+          change(id, { state: cur.state === "playing" ? "paused" : "playing", ...(at != null && { media_position: at + passed, media_position_updated_at: new Date().toISOString() }) });
+        });
+        break;
+      case "media_player.media_seek":
+        later(600, () => change(id, { media_position: data.seek_position, media_position_updated_at: new Date().toISOString() }));
+        break;
+      case "media_player.shuffle_set":
+        later(400, () => change(id, { shuffle: data.shuffle }));
+        break;
+      case "media_player.repeat_set":
+        later(400, () => change(id, { repeat: data.repeat }));
         break;
       case "scene.turn_on":
         later(500, () => {

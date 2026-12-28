@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowsIn, BellRinging, Check, Eye, Fan, FolderSimple, HandTap, Plus, Stack, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsIn, BellRinging, Check, Eye, Fan, FolderSimple, HandTap, MusicNotes, Plus, Stack, Television, TextAa, X } from "@phosphor-icons/react";
 import Section from "../components/Section/Section.jsx";
 import Glass from "../components/Glass/Glass.jsx";
 import SortableList from "../components/SortableList/SortableList.jsx";
@@ -25,6 +25,7 @@ import Guard from "../components/Guard/Guard.jsx";
 import SettingsHeadingPage from "./SettingsHeadingPage.jsx";
 import SettingsCleanPage from "./SettingsCleanPage.jsx";
 import { NO_MAP, allSelects, inSheet, isClean, mapsOf, withSheet } from "../hass/vacuum.js";
+import { LINGER_MS } from "../hass/nowplaying.js";
 import { shortName } from "../hass/rooms.js";
 import SettingsLinkPage from "./SettingsLinkPage.jsx";
 import { isF1, isHeading, splitBundle, withOption, tileName, inOrder, tabsFrom, moveTile, removeTile, updateTile } from "../settings/layout.js";
@@ -326,12 +327,23 @@ export function MorePanel({ hass, tile, tabs, ids: { tabId, groupId, tileId }, s
   const back = useGoBack(settingsPath(tabId, groupId));
   const condition = tile.showIf;
   const conditionEntity = condition && hass.states[condition.entity];
+  const players = (tile.members ?? [tile]).filter((x) => x.entity && domainOf(x.entity) === "media_player");
   const alarms = (tile.members ?? [tile]).some((x) => x.entity && hass.states[x.entity] && isAlarmSensor(hass.states[x.entity]));
   return (
     <>
       {alarms && (
         <Section title="Meldingen" note="Meldt deze sensor een alarm of probleem, dan staat dat op elk tabblad boven de tabbalk. Zet je dit uit, dan zie je het alleen nog aan de tegel.">
           <ListGroup rows={[{ icon: BellRinging, tone: "red", label: "Tonen boven de tabbalk", value: <Switch checked={!tile.noAlarm} label="Tonen boven de tabbalk" onChange={(on) => set("noAlarm", !on)} /> }]} />
+        </Section>
+      )}
+      {players.length > 0 && (
+        <Section title="Speelt nu" note={`Speelt er muziek, dan staat dat op elk tabblad boven de tabbalk, tot ${LINGER_MS / 60_000} minuten na een pauze.`}>
+          <ListGroup
+            rows={[
+              { icon: MusicNotes, tone: "pink", label: "Tonen boven de tabbalk", value: <Switch checked={!tile.noBar} label="Tonen boven de tabbalk" onChange={(on) => set("noBar", !on)} /> },
+              !tile.noBar && { icon: Television, tone: "indigo", label: "Ook bij film en tv", value: <Switch checked={Boolean(tile.barVideo)} label="Ook bij film en tv" onChange={(on) => set("barVideo", on)} /> },
+            ].filter(Boolean)}
+          />
         </Section>
       )}
       <Section title="Plek">
