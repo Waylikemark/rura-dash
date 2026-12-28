@@ -1,6 +1,6 @@
 # On every push to main: test, build and publish the version of package.json as a release on GitHub, for the Marketplace of Home Assistant.
-# A new version is a pre-release: only installations that ask for pre-releases get it. Good? Then clear "Set as a pre-release" on GitHub,
-# and everyone gets exactly the same files. If a test fails, or the version already exists, nothing is published.
+# A test version (1.33.0-beta.1) is a pre-release: only installations that ask for pre-releases get it. A version without "beta" goes to
+# everyone right away. If a test fails, or the version already exists, nothing is published.
 name: Test and release
 on:
   push:
@@ -32,8 +32,6 @@ jobs:
             echo "::notice::$version already exists, nothing published"
             exit 0
           fi
-          # The very first one is a normal release: without any, the Marketplace has nothing to install.
-          kind=--prerelease
-          if [ -z "$(gh release list --limit 1)" ]; then kind=--latest; fi
+          case "$version" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
           node scripts/release-notes.mjs > notes.md
           gh release create "$version" rura_dash.zip --target "$GITHUB_SHA" --title "$version" --notes-file notes.md "$kind"

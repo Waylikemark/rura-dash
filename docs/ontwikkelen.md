@@ -69,12 +69,25 @@ Browsers bewaren bestanden van Home Assistant tot 31 dagen. Daarom vraagt de lad
 
 ## Een versie uitbrengen
 
-1. Verhoog het nummer met `npm version <nummer> --no-git-tag-version`. Iets nieuws verhoogt het middelste nummer, een reparatie het laatste. Een aanvulling op een versie die nog pre-release is, verhoogt ook het laatste nummer.
-2. Beschrijf de wijziging bovenaan `CHANGELOG.md`, met het nummer van de PR. Dit stuk wordt ook de tekst van de release.
-3. Zet er **Herstart nodig** bij als er Python in `custom_components/` is gewijzigd.
+Waar we aan werken is eerst een testversie, zoals `1.33.0-beta.1`. Alleen wie pre-releases aan heeft staan, krijgt die. Is alles getest, dan komt `1.33.0` uit, voor iedereen.
+
+**Testversie**
+
+1. Kies het nummer met `npm version <nummer> --no-git-tag-version`:
+   - Loopt er nog geen test, begin dan met `-beta.1`. Iets nieuws verhoogt het middelste nummer (`1.33.0-beta.1`), alleen reparaties het laatste (`1.32.2-beta.1`).
+   - Loopt er al een, verhoog dan alleen het bètanummer. Ook een reparatie aan die testversie is gewoon de volgende bèta.
+   - Komt er iets nieuws bij een test van alleen reparaties, ga dan van `1.32.2-beta.2` naar `1.33.0-beta.1` en pas de kop in de changelog aan.
+2. Beschrijf de wijziging bovenaan `CHANGELOG.md`, met het nummer van de PR. Alle bèta's delen één stuk, met als kop `## 1.33.0 (nog niet uitgebracht)`. Een fout die alleen in een bèta zat, hoeft er niet in. Dit stuk wordt ook de tekst van de release.
+3. Zet er **Herstart Home Assistant na deze update.** bij als er Python in `custom_components/` is gewijzigd sinds de vorige versie voor iedereen.
 4. Wacht tot de test bij de PR groen is (`.github/workflows/test.yml`).
-5. Merge de PR naar `main`. GitHub test en bouwt het project en publiceert de versie als pre-release (`.github/workflows/build.yml`).
-6. Test de versie. Is alles goed, open hem dan bij Releases, kies **Edit** en zet **Set as a pre-release** uit. Daarna krijgt iedereen hem.
+5. Merge de PR naar `main`. GitHub test en bouwt het project en publiceert de testversie als pre-release (`.github/workflows/build.yml`).
+
+Bundel kleine wijzigingen in één PR.
+
+**Versie voor iedereen**
+
+1. Maak een PR die alleen `-beta.<n>` van het nummer haalt en in de changelog de datum invult.
+2. Merge die PR. **Daarna krijgt iedereen de versie meteen.** Merge hem dus pas als alles is getest.
 
 Bestaat het versienummer al, dan publiceert GitHub niets. De versie in `manifest.json` is in de repo altijd `0.0.0`; `scripts/package.sh` vult het nummer uit `package.json` in.
 
