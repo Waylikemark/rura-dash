@@ -273,7 +273,9 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Film, serie en tv-geluid tellen alleen mee als dat bij de tegel aan staat (`barVideo`). Een soundbar van Sonos noemt tv-geluid "muziek", maar heeft dan de bron "TV". Meldt een speler niet wat hij speelt, dan telt een streamingkastje of tv als video en een luidspreker als muziek.
 - Dezelfde muziek staat er één keer (`same`): luidsprekers in een groep, dezelfde luidspreker via Sonos én Music Assistant, of een kastje dat de muziek van Music Assistant afspeelt. We houden de speler die speelt, dan die van Music Assistant, dan de eerste van de groep.
 - Tv-geluid van een soundbar (`isTvSound`) heeft geen titel en geen knoppen: pauze en volgende horen bij het kastje. Er staat "Geluid van de tv". Dat geldt ook op de tegel en in de grote speler.
-- Speelt er meer, dan veeg je opzij. Wat speelt staat vooraan, daarna het nieuwste.
+- Wat speelt staat vooraan, daarna het nieuwste. Speelt er nog één, dan staat zijn hoes in een rondje ernaast en wisselt een tik de twee om. Bij drie of meer is het een stapeltje dat openklapt tot een lijst: daar is elke speler los te pauzeren, en een tik op een naam zet hem vooraan. Vegen over de balk gaat alle spelers langs.
+- Wat je vooraan zet (`withFront`) blijft vooraan zolang het in de balk staat. We bewaren die keuze niet.
+- Bij drie of meer staat er geen knop voor het volgende nummer in de balk, zodat er ruimte is voor de titel.
 
 **Grote speler** (`components/Player/`): opent vanuit de balk en vanuit het detailblad. Hij werkt met elke mediaspeler; wat een speler niet ondersteunt, staat er niet. Zonder titel of bij tv-geluid zou hij bijna leeg zijn (`fillsPlayer`). Dan opent de balk het detailblad, met alle bediening.
 
@@ -472,6 +474,7 @@ Teamradio vraagt ongeveer elke 30 dagen opnieuw inloggen via een browserextensie
 
 - **Lamp:** het licht spreidt zich vanuit het icoon als hij aangaat. **Rolluik:** het icoon hangt zo laag als de gemelde positie, ook op een gegroepeerde kaart (het gemiddelde, zoals een groep in Home Assistant). **Deur:** open of dicht. **Stofzuiger:** beweegt tijdens het schoonmaken. **Meting:** alleen de cijfers die veranderen, rollen door.
 - **Wasmachine en droger:** "aan" zegt alleen dat er stroom op staat. De trommel draait pas als de machine zelf "bezig" meldt, of als een tijd in de toekomst staat waarop hij klaar is. Die tijd mag ook van een andere entiteit komen die je in de tekst van de tegel hebt gezet.
+- Een droger draait steeds dezelfde kant op, een wasmachine heen en weer.
 - Een verandering telt alleen als je hem ziet gebeuren, niet bij het openen van een tabblad of als een apparaat weer bereikbaar wordt (`useChanged`).
 - Uit te zetten per tegel (`noSpin`, genoemd naar de ventilator) en per weergave (`appearance.motion`). Bij "beperk beweging" staat alles stil.
 - Gebruik voor beweging alleen `transform`, `opacity` en `clip-path`. Dat houdt het licht voor een wandtablet.

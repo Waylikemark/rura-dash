@@ -1,6 +1,6 @@
 // What is in the bar above the tab bar, and how far a song is.
 import { describe, expect, it } from "vitest";
-import { LINGER_MS, clockText, isTvSound, isVideo, nowPlaying, othersOf, playerCan, positionOf, titleOf } from "../src/hass/nowplaying.js";
+import { LINGER_MS, clockText, isTvSound, isVideo, nowPlaying, othersOf, playerCan, positionOf, titleOf, turnTo, withFront } from "../src/hass/nowplaying.js";
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -87,5 +87,16 @@ describe("how far it is", () => {
   it("offers only what the player can do", () => {
     expect(playerCan({ attributes: { supported_features: 32768 } }).shuffle).toBe(false); // can, but does not say if it is on
     expect(playerCan({ attributes: { supported_features: 32768 | 2, shuffle: false } })).toMatchObject({ shuffle: true, seek: true, next: false });
+  });
+});
+
+describe("more than one in the bar", () => {
+  const all = ["a", "b", "c"].map((id) => ({ e: { entity_id: id } }));
+  const ids = (list) => list.map((x) => x.e.entity_id).join("");
+  it("puts the chosen one in front and keeps the order of the rest", () => {
+    expect([ids(withFront(all, "b")), ids(withFront(all, null)), ids(withFront(all, "gone")), ids(withFront([], "a"))]).toEqual(["bac", "abc", "abc", ""]);
+  });
+  it("goes round when you swipe", () => {
+    expect([turnTo(all, "a", 1), turnTo(all, "c", 1), turnTo(all, "a", -1), turnTo(all, "gone", 1), turnTo([], "a", 1)]).toEqual(["b", "a", "c", "b", undefined]);
   });
 });

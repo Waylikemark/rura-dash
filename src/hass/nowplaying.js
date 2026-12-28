@@ -66,6 +66,14 @@ export function nowPlaying(hass, tabs, now = Date.now()) {
   return kept.sort((a, b) => plays(b.e) - plays(a.e) || String(b.e.last_changed).localeCompare(String(a.e.last_changed)));
 }
 
+// The bar shows one of them, with the others beside it. What you put in front stays there as long as it is in the bar.
+export const withFront = (playing, id) => [...playing.filter((x) => x.e.entity_id === id), ...playing.filter((x) => x.e.entity_id !== id)];
+// Swiping goes round in the usual order, so that you pass all of them.
+export function turnTo(playing, id, step) {
+  const at = Math.max(0, playing.findIndex((x) => x.e.entity_id === id));
+  return playing[(at + step + playing.length) % playing.length]?.e.entity_id;
+}
+
 // Where it is now, in seconds. A player only says where it was at a certain moment; while it plays the clock runs on from there.
 // null: it does not say, or there is no end to it (radio).
 export function positionOf(e, now = Date.now()) {
