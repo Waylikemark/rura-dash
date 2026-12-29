@@ -361,7 +361,10 @@ Eén blok met alleen wat er op dit moment speelt (`hass/now.js`, `components/Now
 - Is er niets te melden, dan is het blok weg, met de titel van de groep als er verder niets in staat (`:has` in `Group.css`).
 - De volgorde is die van de lijst. Bij `big` is het bovenste dat iets te melden heeft groot.
 - Op een telefoon loopt de strook tot de rand van het scherm. Vanaf 768 px breekt hij af over meer regels, want met een muis kun je niet vegen.
-- Alarmen en muziek horen hier niet in: die hebben een eigen balk.
+- **Tikken:** een regel over één apparaat opent het blad van dat apparaat, en muziek de grote speler. Gaat een regel over meer apparaten ("7 lampen aan"), dan opent een blad met die apparaten als gewone tegels, per kamer (`MembersSheet.jsx`, `row.members`). Wat je uitzet blijft staan tot het blad sluit, zodat je een vergissing kunt herstellen.
+- "Alles uit" staat bewust alleen in dat blad en niet op de regel: daar zie je eerst wat je uitzet.
+- **Een mediaspeler** noemt wat er speelt, met een pauzeknop. Een eigen naam of tekst gaat voor.
+- Alarmen en muziek hebben een eigen balk. We stellen ze daarom niet voor, maar je kunt een speler wel zelf toevoegen.
 
 ## Detailblad
 

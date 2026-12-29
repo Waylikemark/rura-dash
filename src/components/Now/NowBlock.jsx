@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { CaretRight } from "@phosphor-icons/react";
 import { useDetail } from "../Detail/Detail.jsx";
+import PlayButton from "../Player/PlayButton.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
+import { fillsPlayer, isVideo } from "../../hass/nowplaying.js";
 import { formOf, rainSource, rowsOf } from "../../hass/now.js";
 import { scoped } from "../../hass/scope.jsx";
 import { useNow } from "../../hass/useNow.js";
@@ -44,8 +47,18 @@ function useLeaving(rows) {
   return shown.map((x) => ({ ...x, row: rows.find((r) => r.id === x.row.id) ?? x.row }));
 }
 
+// onOpen: what a tap does; without it (an example) there is nothing to tap. A row about more than one device shows that there is more behind it,
+// a player has a button to pause.
+const canOpen = (row, onOpen) => Boolean(onOpen && (row.entity || row.members));
+const More = ({ row, onOpen, size }) => (onOpen && row.members ? <CaretRight className="now-caret" size={size} weight="bold" aria-hidden /> : null);
+const Pause = ({ row, onOpen, size }) => (onOpen && row.player ? <PauseButton id={row.entity} size={size} /> : null);
+function PauseButton({ id, size }) {
+  const { hass } = useHass();
+  return <PlayButton e={hass.states[id]} size={size} className="now-pause" />;
+}
+
 function Row({ row, leaving, isNew, size = 20, onOpen }) {
-  const Tag = onOpen && row.entity ? "button" : "div";
+  const Tag = canOpen(row, onOpen) ? "button" : "div";
   const Icon = row.icon;
   return (
     <Tag {...(Tag === "button" && { type: "button", onClick: () => onOpen(row) })} className={`now-row ${leaving ? "is-leaving" : ""} ${isNew ? "is-new" : ""}`} style={{ "--color": `var(--${row.color})` }}>
@@ -56,6 +69,7 @@ function Row({ row, leaving, isNew, size = 20, onOpen }) {
           {row.sub && <small>{row.sub}</small>}
           {row.share != null && <span className="now-bar" aria-hidden><i style={{ transform: `scaleX(${row.share / 100})` }} /></span>}
         </span>
+        <More row={row} onOpen={onOpen} size={15} />
       </span>
     </Tag>
   );
@@ -76,19 +90,26 @@ export function NowView({ form, rows, onOpen }) {
     const [main, ...rest] = all.filter((x) => !x.leaving).length ? all.filter((x) => !x.leaving) : all;
     return (
       <div className="now is-big" style={{ "--color": `var(--${main.row.color})`, ...(WARM[main.row.color] && { "--now-deep": WARM[main.row.color] }) }}>
-        <Row key={main.row.id} {...main} isNew={isNew(main.row)} size={28} onOpen={onOpen} />
+        <div key={main.row.id} className="now-line"><Row {...main} isNew={isNew(main.row)} size={28} onOpen={onOpen} /><Pause row={main.row} onOpen={onOpen} size={20} /></div>
         {rest.length > 0 && (
           <div className="now-rest">
             {rest.map(({ row }) => {
-              const Tag = onOpen && row.entity ? "button" : "span";
-              return <Tag key={row.id} {...(Tag === "button" && { type: "button", onClick: () => onOpen(row) })}><row.icon size={15} weight="fill" aria-hidden /><span>{row.title}{row.sub && <small> · {row.sub}</small>}</span></Tag>;
+              const Tag = canOpen(row, onOpen) ? "button" : "span";
+              return (
+                <div key={row.id} className="now-line">
+                  <Tag className="now-small" {...(Tag === "button" && { type: "button", onClick: () => onOpen(row) })}>
+                    <row.icon size={15} weight="fill" aria-hidden /><span>{row.title}{row.sub && <small> · {row.sub}</small>}</span><More row={row} onOpen={onOpen} size={13} />
+                  </Tag>
+                  <Pause row={row} onOpen={onOpen} size={16} />
+                </div>
+              );
             })}
           </div>
         )}
       </div>
     );
   }
-  return <div className={`now is-${form}`}>{all.map((x) => <Row key={x.row.id} {...x} isNew={isNew(x.row)} onOpen={onOpen} />)}</div>;
+  return <div className={`now is-${form}`}>{all.map((x) => <div key={x.row.id} className={`now-line ${x.leaving ? "is-leaving" : ""}`}><Row {...x} isNew={isNew(x.row)} onOpen={onOpen} />{!x.leaving && <Pause row={x.row} onOpen={onOpen} size={18} />}</div>)}</div>;
 }
 
 // Nothing to say: then there is no block, and no title above it either (Group.css).
@@ -96,5 +117,12 @@ export default scoped(NowBlock);
 function NowBlock({ tile }) {
   const detail = useDetail();
   const rows = useNowRows(tile);
-  return <NowView form={formOf(tile)} rows={rows} onOpen={(row) => detail.open({ id: row.id, entity: row.entity })} />;
+  const { hass } = useHass();
+  // As from the bar at the bottom: music opens the large player, a tv its controls.
+  const open = (row) => {
+    if (row.members) return detail.openMembers(row.members);
+    const e = hass.states[row.entity], tile = { id: row.id, entity: row.entity };
+    return row.player && fillsPlayer(e) && !isVideo(hass, e) ? detail.openPlayer(tile) : detail.open(tile);
+  };
+  return <NowView form={formOf(tile)} rows={rows} onOpen={open} />;
 }
