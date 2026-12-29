@@ -18,6 +18,7 @@ TIMEOUT = 30
 MAX_ITEMS = 100
 MAX_QUEUE = 500
 MAX_USERS = 20
+MAX_ICON = 100_000  # characters
 
 
 def _text(value, limit=200):
@@ -175,6 +176,26 @@ async def _add_play_as(call, sources):
     return [{**x, **({"play_as": found[x["id"]]} if x["id"] in found else {})} for x in sources]
 
 
+def icon(value):
+    """Return the icon of a service, if it is a picture we know and not too large."""
+    fits = isinstance(value, str) and len(value) <= MAX_ICON and value.startswith(("data:image/svg+xml;base64,", "data:image/png;base64,"))
+    return value if fits else None
+
+
+async def _add_icons(call, sources):
+    """Add the icon Music Assistant has for a service. Without one, or with a server that does not have them, the name is enough."""
+
+    async def one(domain):
+        try:
+            return icon(await call("providers/icon", {"provider": domain}))
+        except (ValueError, TimeoutError):
+            return None
+
+    domains = sorted({x["id"].partition("--")[0] for x in sources})
+    found = dict(zip(domains, await asyncio.gather(*(one(x) for x in domains)), strict=True))
+    return [{**x, **({"icon": found[x["id"].partition("--")[0]]} if found[x["id"].partition("--")[0]] else {})} for x in sources]
+
+
 async def ask(session, server, token, get, args, user_id):
     """Ask the server and return the answer for the dashboard."""
     parts = urllib.parse.urlsplit(server)
@@ -187,4 +208,6 @@ async def ask(session, server, token, get, args, user_id):
         return await _call(session, base, token, name, data)
 
     result = answer(get, await call(name, data), base)
-    return await _add_play_as(call, result) if get == "sources" and len(result) > 1 else result
+    if get == "sources" and len(result) > 1:
+        return await _add_icons(call, await _add_play_as(call, result))
+    return result

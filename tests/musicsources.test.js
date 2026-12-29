@@ -1,7 +1,7 @@
 // Which music service something comes from, and only seeing one of them.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { libraryOf, openMusic, searchMusic, stepOf, itemOf, playMusic } from "../src/hass/music.js";
-import { playsAs, sourceName, sourceNames, sourcesOf, validSource, wantedSource } from "../src/hass/musicSources.js";
+import { playsAs, sourceName, sourcesAt, sourcesOf, validSource, wantedSource } from "../src/hass/musicSources.js";
 import { queueOf, startedFrom } from "../src/hass/playerExtras.js";
 
 const APPLE = "apple_music--a", SPOTIFY = "spotify--b";
@@ -16,6 +16,7 @@ const home = (answers) => ({
 const album = { uri: "library://album/1", media_type: "album", name: "Eb", version: "", image: null, artists: [], sources: [APPLE] };
 const asked = (hass) => hass.callWS.mock.calls.map(([m]) => m).filter((m) => m.type === "rura_dash/music_library" && m.get !== "sources");
 
+const sourceNames = (item, list) => sourcesAt(item, list).map((s) => s.name).join(" + ");
 describe("the services", () => {
   it("are asked once, in order of name", async () => {
     const hass = home(() => LIST);

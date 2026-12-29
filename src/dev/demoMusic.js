@@ -20,7 +20,9 @@ const ALBUMS = [
 ];
 const item = (media_type, name, image, extra) => ({ media_type, name, version: "", image: image && ART[image], uri: `library://${media_type}/${encodeURIComponent(name)}`, ...extra });
 // Two services: the first albums are at Apple Music, the last at Spotify, one is at both.
-export const SOURCES = [{ id: "apple_music--demo", name: "Apple Music", play_as: "one" }, { id: "spotify--demo", name: "Spotify", play_as: "two" }];
+// In a real home the icons come from Music Assistant. These are only a dot in a color: no logos in this repository.
+const dot = (color) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="${color}"/></svg>`)}`;
+export const SOURCES = [{ id: "apple_music--demo", name: "Apple Music", play_as: "one", icon: dot("#e5484d") }, { id: "spotify--demo", name: "Spotify", play_as: "two", icon: dot("#30a46c") }];
 const AT = { Kustlijn: [0], "Zout water": [0], "Na middernacht": [0, 1], Boomgaard: [1], Maanstof: [1], Koken: [0], Zondagochtend: [1], "Slaap zacht": [1] };
 const sourcesIn = (x) => {
   const album = ALBUMS.find(([name, artist, , songs]) => x.name === name || x.name === artist || songs.includes(x.name));
