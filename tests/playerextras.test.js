@@ -90,6 +90,30 @@ describe("the queue", () => {
   });
 });
 
+describe("the covers of the queue", () => {
+  const mass = player("m", "music_assistant", "playing", { active_queue: "q" });
+  const item = (n, image) => ({ queue_item_id: n, name: n, duration: 100, media_item: { name: n, image } });
+  const setup = (names, covers) => {
+    const list = names.map((n, i) => item(n, i < 2 ? `ha/${n}` : null));
+    const hass = home([mass], { answers: ({ service_data: d }) => ({ "media_player.m": { queue_id: "q1", items: list.length, current_index: 0, current_item: list[0], next_item: list[1], ...(d.limit && { queue_items: list.slice(d.offset) }) } }) });
+    const old = hass.callWS;
+    hass.callWS = vi.fn((msg) => (msg.type === "rura_dash/music_library" ? covers(msg) : msg.type === "config/entity_registry/get" ? Promise.resolve({ config_entry_id: "ma" }) : old(msg)));
+    return hass;
+  };
+  const asked = (hass) => hass.callWS.mock.calls.filter(([m]) => m.type === "rura_dash/music_library");
+  it("come from our own integration when Home Assistant leaves them out, and are asked for once", async () => {
+    const hass = setup(["c0", "c1", "c2", "c3"], () => Promise.resolve({ c1: "own/c1", c2: "own/c2", c3: null }));
+    for (let i = 0; i < 2; i++) expect((await queueOf(hass, mass)).items.map((x) => x.image)).toEqual(["ha/c1", "own/c2", null]);
+    expect(asked(hass)).toHaveLength(1);
+    expect(asked(hass)[0][0]).toMatchObject({ get: "covers", args: { queue: "q1", limit: 3, offset: 1 } });
+  });
+  it("can fail without taking the queue along", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const hass = setup(["d0", "d1", "d2"], () => Promise.reject(new Error("no")));
+    expect((await queueOf(hass, mass)).items.map((x) => [x.title, x.image])).toEqual([["d1", "ha/d1"], ["d2", null]]);
+  });
+});
+
 describe("speakers", () => {
   const group = { group_members: ["media_player.a", "media_player.b"] };
   const list = [player("a", "sonos", "playing", group), player("b", "sonos", "playing", group), player("c", "sonos"), player("d", "music_assistant"), player("e", "sonos", "unavailable")];

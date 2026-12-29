@@ -3,6 +3,7 @@
 // and do here is always of the one the music comes from now (hostOf).
 import { isUnavailable, domainOf, entityName } from "./selectors.js";
 import { isMusicAssistant, libraryOf, twinOf } from "./music.js";
+import { askMusic } from "./musicSources.js";
 
 const platformOf = (hass, id) => hass.entities?.[id]?.platform;
 const can = (e, bit) => ((e?.attributes.supported_features ?? 0) & bit) !== 0;
@@ -40,6 +41,23 @@ const fromMass = (x) => {
   const media = x.media_item;
   return { key: x.queue_item_id, title: media?.name ?? x.name, artist: (media?.artists ?? []).map((a) => a.name).join(", "), image: media?.image ?? media?.album?.image ?? null, seconds: x.duration, kind: media?.media_type ?? "track" };
 };
+// Home Assistant gives the covers of the song that plays and the next one, not of the others: our own integration asks for those. It only asks
+// for what it does not know yet, and the list never waits long for it.
+const COVER_MS = 3000;
+const covers = new Map(); // key of the item -> address | null (it has none)
+async function withCovers(hass, id, queue, items, offset) {
+  if (queue && items.some((x) => !x.image && !covers.has(x.key))) {
+    try {
+      const late = new Promise((_, reject) => setTimeout(() => reject(new Error("it takes too long")), COVER_MS));
+      const found = await Promise.race([askMusic(hass, id, "covers", { queue, limit: items.length, offset }), late]);
+      if (covers.size > 5000) covers.clear();
+      for (const x of items) if (!x.image) covers.set(x.key, found?.[x.key] ?? null);
+    } catch (error) {
+      console.warn("The covers of the queue are not known", error);
+    }
+  }
+  return items.map((x) => (x.image ? x : { ...x, image: covers.get(x.key) ?? null }));
+}
 // { items: what comes after this song, total: how many that are, now: what plays and via: the music service it comes from (only Music Assistant), loose: nothing of this queue plays
 // now, so it is the whole queue }.
 export async function queueOf(hass, host, count = QUEUE_PAGE) {
@@ -56,7 +74,7 @@ export async function queueOf(hass, host, count = QUEUE_PAGE) {
     // Older versions of Home Assistant only give the next one.
     const pages = serviceOf(hass, "music_assistant", "get_queue").fields?.limit;
     const list = !total ? [] : pages ? (await ask({ limit: count, offset: start })).queue_items ?? [] : [now.next_item].filter(Boolean);
-    return { items: list.map(fromMass), total, now: now.current_item?.media_item ?? null, via: now.current_item?.stream_details?.provider ?? null, loose: now.current_index == null };
+    return { items: await withCovers(hass, id, pages && now.queue_id, list.map(fromMass), start), total, now: now.current_item?.media_item ?? null, via: now.current_item?.stream_details?.provider ?? null, loose: now.current_index == null };
   }
   const r = await respond(hass, "sonos", "get_queue", { entity_id: id });
   const all = r?.[id] ?? [];

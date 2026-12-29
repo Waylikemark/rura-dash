@@ -28,6 +28,14 @@ class CommandTest(unittest.TestCase):
         name, args = command("tracks", {"uri": "spotify--a://playlist/x%2F1"}, "me")
         self.assertEqual((name, args["item_id"], args["provider_instance_id_or_domain"]), ("music/playlists/playlist_tracks", "x/1", "spotify--a"))
 
+    def test_covers_of_the_queue(self):
+        self.assertEqual(command("covers", {"queue": "q1", "limit": 9999, "offset": 3}, "me"), ("player_queues/items", {"queue_id": "q1", "limit": 500, "offset": 3, "user": {"provider": "homeassistant", "user_id": "me", "required": False}}))
+        with self.assertRaises(ValueError):
+            command("covers", {}, "me")
+        image = {"type": "thumb", "path": "https://img.example/1", "remotely_accessible": True}
+        queue = [{"queue_item_id": "a", "image": image, "media_item": {"name": "secret"}}, {"queue_item_id": "b", "image": None, "media_item": {"metadata": {"images": [image]}}}, {"queue_item_id": "c", "media_item": None}]
+        self.assertEqual(answer("covers", queue, BASE), {"a": "https://img.example/1", "b": "https://img.example/1", "c": None})
+
     def test_nothing_else(self):
         for get, args in (("config/providers", {}), ("library", {"kind": "../config"}), ("library", {}), ("library", {"kind": "album", "limit": -1}), ("search", {"text": ""}), ("search", {"text": 3}), ("artist", {"uri": "library://album/1"}), ("tracks", {"uri": "library://artist/1"}), ("tracks", {"uri": "library://album/"}), ("tracks", {}), ("library", {"kind": "album", "source": ["a"]})):
             with self.assertRaises(ValueError, msg=(get, args)):

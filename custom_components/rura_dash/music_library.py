@@ -16,6 +16,7 @@ FOUND = {"artist": "artists", "album": "albums", "track": "tracks", "playlist": 
 NO_SERVICE = (None, "library", "builtin", "ambient_sounds")  # part of Music Assistant itself, everyone has them
 TIMEOUT = 30
 MAX_ITEMS = 100
+MAX_QUEUE = 500
 MAX_USERS = 20
 
 
@@ -71,6 +72,9 @@ def command(get, args, user_id):
         if not kind or not where or not item:
             raise ValueError("not an album or playlist")
         return f"music/{kind}s/{kind}_tracks", {"item_id": urllib.parse.unquote(item), "provider_instance_id_or_domain": where, "user": user}
+    if get == "covers":
+        asked = {"queue_id": _text(args.get("queue")), "limit": _number(args.get("limit", 50), MAX_QUEUE), "offset": _number(args.get("offset", 0), 10**6)}
+        return "player_queues/items", {**asked, "user": user}
     raise ValueError("unknown question")
 
 
@@ -113,6 +117,10 @@ def answer(get, result, base):
         folders = [x for x in result if x.get("media_type") == "folder" and x.get("provider") not in NO_SERVICE and x.get("name")]
         paths = {str(x.get("path") or "").partition("://")[0]: x["name"] for x in folders}
         return [{"id": source, "name": name} for source, name in paths.items() if source]
+    if get == "covers":
+        # The queue keeps the cover next to the song, and only the song that plays and the next one have it themselves. Home Assistant only gives
+        # what the song itself has.
+        return {x["queue_item_id"]: _image({"image": x.get("image")}, base) or _image(x.get("media_item") or {}, base) for x in result if x.get("queue_item_id")}
     if get == "search":
         return {plural: [slim(x, base) for x in result.get(plural) or [] if x.get("uri")] for plural in FOUND.values()}
     return [slim(x, base) for x in result if x.get("uri")]
