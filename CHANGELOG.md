@@ -7,7 +7,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 **Herstart Home Assistant na deze update.**
 
 ### Nieuw
-- Muziek uit Music Assistant: bij elk album, nummer en elke afspeellijst staat van welke muziekdienst het komt. Met de keuze bovenaan zie je één dienst. Alleen zichtbaar als je er meer dan één hebt (#80).
+- Muziek uit Music Assistant: bij elk album, nummer en elke afspeellijst staat van welke muziekdienst het komt, met het icoon van die dienst. Met de keuze bovenaan zie je één dienst. Alleen zichtbaar als je er meer dan één hebt (#80, #90).
 - Muziek speelt via de dienst die je kiest. Staat iets op meer diensten, dan staat er in het menu ook "Afspelen via …". Hiervoor moet elke dienst in Music Assistant een eigenaar hebben (#80).
 - De grote speler toont via welke dienst de muziek echt speelt. Is dat een andere dan je koos, dan krijg je een melding (#80).
 - Iedereen ziet de bibliotheek van het eigen account. Een muziekdienst die in Music Assistant privé is, ziet alleen de eigenaar (#80).

@@ -1,11 +1,12 @@
 """What we ask the server of Music Assistant, and what the dashboard gets. Run with: python3 -m unittest discover tests"""
 
+import asyncio
 from pathlib import Path
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components/rura_dash"))
-from music_library import answer, command, owners, play_as, slim  # noqa: E402
+from music_library import _add_icons, answer, command, icon, owners, play_as, slim  # noqa: E402
 
 BASE = "http://music.example:8095"
 
@@ -83,6 +84,29 @@ class PlayAsTest(unittest.TestCase):
         sees = {"tablet": {self.A, self.S, self.F}, "u1": {self.A, self.F}, "u2": {self.S}}
         self.assertEqual(play_as([self.A, self.S, self.F], {}, sees), {self.A: "u1", self.S: "u2"})
         self.assertEqual(play_as([self.A, self.S], {}, {"u1": {self.A, self.S}}), {})  # we do not guess
+
+
+class IconTest(unittest.TestCase):
+    def test_only_a_picture(self):
+        good = "data:image/svg+xml;base64,AAAA"
+        self.assertEqual(icon(good), good)
+        for bad in (None, 5, "https://img.example/1", "data:text/html;base64,AAAA", good + "A" * 100_000):
+            self.assertIsNone(icon(bad))
+
+    def test_one_question_for_each_service_and_never_in_the_way(self):
+        asked = []
+
+        async def call(name, data):
+            asked.append((name, data["provider"]))
+            if data["provider"] == "spotify":
+                raise ValueError("no")
+            return "data:image/png;base64,AAAA"
+
+        sources = [{"id": "apple_music--a", "name": "A"}, {"id": "apple_music--b", "name": "B"}, {"id": "spotify--c", "name": "C"}]
+        got = asyncio.run(_add_icons(call, sources))
+        self.assertEqual([x.get("icon") for x in got], ["data:image/png;base64,AAAA"] * 2 + [None])
+        self.assertEqual(asked, [("providers/icon", "apple_music"), ("providers/icon", "spotify")])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ export async function askMusic(hass, entityId, get, args = {}) {
 }
 
 const KEEP_MS = 5 * 60_000;
-const known = new WeakMap(); // connection -> Map(entry -> { at, list: promise of [{ id, name }] | null })
+const known = new WeakMap(); // connection -> Map(entry -> { at, list: promise of [{ id, name, play_as?, icon? }] | null })
 // The services this account may see, by name. null: we cannot know.
 export async function sourcesOf(hass, entityId) {
   const entry = await configEntryOf(hass, entityId);
@@ -47,12 +47,12 @@ export function sourceName(id, list) {
   return id.split("--")[0].split("_").map((w) => w && w[0].toUpperCase() + w.slice(1)).join(" ");
 }
 // Only the ones of this account: that something is also at a service of someone else is of no use to you.
-export const sourceNames = (item, list) => (list?.length > 1 ? list.filter((s) => item.sources?.includes(s.id)).map((s) => s.name).join(" + ") : "");
+export const sourcesAt = (item, list) => (list?.length > 1 ? list.filter((s) => item.sources?.includes(s.id)) : []);
 
 // Through which service this has to play: the one you chose, else the only one it says it comes from. null: Music Assistant decides.
 export function wantedSource(item, list, chosenSource) {
   if (chosenSource || !(list?.length > 1)) return chosenSource ?? null;
-  const at = list.filter((s) => item.sources?.includes(s.id));
+  const at = sourcesAt(item, list);
   return at.length === 1 ? at[0].id : null;
 }
 // On behalf of whom, so that Music Assistant takes that service (music_library.py: play_as). undefined: it cannot be steered.

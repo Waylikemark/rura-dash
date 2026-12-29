@@ -7,10 +7,11 @@ import Section from "../Section/Section.jsx";
 import Segmented from "../controls/Segmented/Segmented.jsx";
 import Select from "../controls/Select/Select.jsx";
 import Cover from "./Cover.jsx";
+import { ServiceIcon, Services } from "./ServiceIcon.jsx";
 import { useLoad } from "./useLoad.js";
 import { useHass } from "../../hass/HassContext.jsx";
 import { startedFrom } from "../../hass/playerExtras.js";
-import { chooseSource, playsAs, sourceName, sourceNames, useChosenSource, useSources, validSource, wantedSource } from "../../hass/musicSources.js";
+import { chooseSource, playsAs, sourceName, sourcesAt, useChosenSource, useSources, validSource, wantedSource } from "../../hass/musicSources.js";
 import { KINDS, PAGE, canSearch, isMusicAssistant, libraryOf, musicPlayers, openMusic, playMusic, rememberPlayer, searchMusic, stepOf, waysToPlay } from "../../hass/music.js";
 import { entityName, isUnavailable } from "../../hass/selectors.js";
 import "./Music.css";
@@ -89,13 +90,13 @@ function ItemMenu({ item, player, sources, close, play }) {
     <div className="detail" role="dialog" aria-modal="true" aria-label={item.title}>
       <div className="detail-backdrop" onClick={close} />
       <Glass strong className="detail-sheet music-menu">
-        <div className="music-row is-static"><Cover player={player} item={item} /><Texts item={item} from={sourceNames(item, sources)} /></div>
+        <div className="music-row is-static"><Cover player={player} item={item} /><Texts item={item} from={sourcesAt(item, sources)} /></div>
         <div className="detail-options">
           {ways.map(([how, label], i) => {
             const Icon = WAY_ICONS[how];
             return <button key={how} ref={i ? undefined : first} type="button" onClick={() => (close(), play(item, { how }))}><span>{label}</span><Icon size={20} weight="fill" aria-hidden /></button>;
           })}
-          {via.map((s) => <button key={s.id} type="button" onClick={() => (close(), play(item, { source: s.id }))}><span>Afspelen via {s.name}</span><Play size={20} weight="fill" aria-hidden /></button>)}
+          {via.map((s) => <button key={s.id} type="button" onClick={() => (close(), play(item, { source: s.id }))}><span className="service"><ServiceIcon service={s} size={18} />Afspelen via {s.name}</span><Play size={20} weight="fill" aria-hidden /></button>)}
         </div>
         <button type="button" className="detail-more" onClick={close}>Annuleer</button>
       </Glass>
@@ -103,10 +104,10 @@ function ItemMenu({ item, player, sources, close, play }) {
   );
 }
 
-// from: the service it comes from, on a line of its own so it is never cut off by a long name.
-const Texts = ({ item, second, from }) => {
+// from: the services it comes from, on a line of its own so they are never cut off by a long name.
+const Texts = ({ item, second, from = [] }) => {
   const text = second ?? (item.artist || KIND_TEXT[item.kind]);
-  return <span className="music-text"><b>{item.title}</b>{text && <small>{text}</small>}{from && <small className="music-from">{from}</small>}</span>;
+  return <span className="music-text"><b>{item.title}</b>{text && <small>{text}</small>}{from.length > 0 && <small className="music-from"><Services list={from} /></small>}</span>;
 };
 // Opens what has something in it, plays the rest. inside: the album or playlist this song is in, so the rest follows after it.
 function useTap(item, inside) {
@@ -122,7 +123,7 @@ function Card({ item }) {
   return (
     <button type="button" className={`music-card ${busy === item.id ? "is-pending" : ""}`} disabled={!tap} onClick={tap}>
       <Cover player={player} item={item} size={44} />
-      <Texts item={item} second={item.artist || undefined} from={sourceNames(item, sources)} />
+      <Texts item={item} second={item.artist || undefined} from={sourcesAt(item, sources)} />
     </button>
   );
 }
@@ -135,7 +136,7 @@ function Row({ item, inside, number, second }) {
     <div className={`music-row ${busy === item.id ? "is-pending" : ""}`}>
       <button type="button" className="music-row-main" disabled={!tap} onClick={tap}>
         {number ? <span className="music-number">{number}</span> : <Cover player={player} item={item} />}
-        <Texts item={item} second={second} from={inside ? "" : sourceNames(item, sources)} />
+        <Texts item={item} second={second} from={inside ? [] : sourcesAt(item, sources)} />
         {item.canOpen && !item.canPlay && <CaretRight size={14} weight="bold" aria-hidden />}
       </button>
       {item.canPlay && <button type="button" className="music-more" aria-label={`Meer voor ${item.title}`} title="Meer" onClick={() => showMenu(item)}><DotsThree size={24} weight="bold" /></button>}
@@ -171,7 +172,7 @@ export function PlayerChoice({ player, onChange }) {
 export function SourceChoice() {
   const { sources, source } = useMusic();
   if (!(sources?.length > 1)) return null;
-  const all = (label) => [{ value: null, label }, ...sources.map((s) => ({ value: s.id, label: s.name }))];
+  const all = (label) => [{ value: null, label }, ...sources.map((s) => ({ value: s.id, label: s.name, ...(s.icon && { icon: () => <ServiceIcon service={s} size={16} /> }) }))];
   const options = all("Alles");
   const short = options.length <= 3 && options.every((o) => o.label.length <= 14);
   return short ? <Segmented label="Muziekdienst" value={source} options={options} onChange={chooseSource} /> : (
@@ -329,7 +330,7 @@ export function Folder({ item, active = true }) {
           <Cover player={player} item={{ ...item, image: item.kind === "artist" ? item.image : image }} size={72} />
           <h1>{item.title}</h1>
           <p>{artist || KIND_TEXT[item.kind]}</p>
-          {sourceNames(item, sources) && <p className="music-from">{sourceNames(item, sources)}</p>}
+          {sourcesAt(item, sources).length > 0 && <p className="music-from"><Services list={sourcesAt(item, sources)} /></p>}
         </header>
       )}
       {canPlay && (
