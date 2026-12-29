@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CaretDown, Power } from "@phosphor-icons/react";
 import { TileText, sizeClasses } from "../Tile/Tile.jsx";
 import { Buttons, coverButtons } from "../Tile/Control.jsx";
-import { bundleIcon, useMoves } from "../Tile/motion.jsx";
+import { bundleIcon, bundleMotion, useChanged, useMoves } from "../Tile/motion.jsx";
 import RunningText from "../RunningText/RunningText.jsx";
 import { FULL_WIDTH } from "../Tile/size.js";
 import { Tiles } from "../Group/Group.jsx";
@@ -61,14 +61,19 @@ export default function Bundle({ tile, size }) {
   const can = (command) => reachable.some((e) => coverCan(e)[command]);
   const fits = open || size.rows > 1 || size.columns === FULL_WIDTH; // otherwise only the summary
   const lit = lamps && active.length > 0;
+  const litNow = useChanged(lamps && moves && bundleMotion(hass, tile) ? lit : null);
+  const glow = useRef(null); // the light that goes out keeps its color, as in LampTile
+  if (lit) glow.current = lampStyle(active[0])["--light"];
   return (
     <div
-      className={`tile bundle ${open ? "is-open" : ""} ${lit ? "lamp is-lit" : active.length ? "is-active" : ""} ${open ? "" : sizeClasses(size)}`}
-      style={{ "--color": `var(--${kind === "cover" ? "blue" : "green"})`, ...(lit && lampStyle(active[0])) }}
+      className={`tile bundle ${open ? "is-open" : ""} ${lamps ? `lamp ${lit ? "is-lit" : ""}` : active.length ? "is-active" : ""} ${open ? "" : sizeClasses(size)}`}
+      style={{ "--color": `var(--${kind === "cover" ? "blue" : "green"})`, ...(lit && lampStyle(active[0])), ...(glow.current && { "--glow": glow.current }) }}
     >
+      {lamps && <span className="lamp-light" aria-hidden />}
+      {lit && litNow && <span className="lamp-bloom" aria-hidden />}
       <div className="bundle-head">
         <button type="button" className="tile-in tile-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <TileText icon={Icon} name={label} status={<RunningText text={text} />} filled={active.length > 0} live={moves ? bundleIcon(hass, tile) : undefined} />
+          <TileText icon={Icon} name={label} status={<RunningText text={text} />} filled={active.length > 0} live={moves ? bundleIcon(hass, tile, { filled: active.length > 0 }) : undefined} />
           <CaretDown size={15} weight="bold" className="bundle-caret" />
         </button>
         {fits && kind === "cover" && (
