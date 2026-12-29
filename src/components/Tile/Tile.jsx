@@ -108,7 +108,7 @@ function Card({ e, tile, label, status, message, className = "", style, filled, 
   const live = motion && !icon ? movingIcon(hass, e, tile, { filled }) : {};
   return (
     <div className={`tile ${className} ${live.className ?? ""} ${changed ? (motion === "glow" ? "is-blooming" : "is-popping") : ""} ${unavailable ? "is-unavailable" : ""} ${below.length ? "" : "is-bare"} ${beside ? "has-beside" : ""} ${sizeClasses(size)}`} style={style ?? colorStyle(tile)}>
-      {!beside && behind}
+      {behind?.(Boolean(beside))}
       {changed && motion === "glow" && on && <span className="lamp-bloom" aria-hidden />}
       <button type="button" className={`tile-in tile-head ${pending ? "is-pending" : ""}`} aria-pressed={on} {...actions}>
         <TileText icon={icon ?? entityIcon(e.entity_id, e, tile.icon, label, tile.coverType)} name={label} status={text} filled={filled} image={image} live={live.icon} rolling={NUMBERS.includes(motion) && !message} />
@@ -124,11 +124,15 @@ function LampTile(props) {
   const { hass } = useHass();
   const { e, tile } = props;
   const on = isOn(e);
+  const moves = useMoves(tile);
+  // A lamp that is off has no color and no brightness. The light that goes out keeps the last one, or it would be gone at once.
+  const light = useRef(null);
+  if (on || !light.current) light.current = { "--glow": lampStyle(e)["--light"], "--level": brightnessPct(e) / 100 };
   return (
     <Card
-      {...props} filled on={on} className={`lamp ${on ? "is-lit" : ""}`} pending={e._requested?.on != null} onToggle={() => toggle(hass, e)}
-      style={{ ...lampStyle(e), "--level": brightnessPct(e) / 100 }}
-      behind={sizeOf(tile).rows === 1 && <span className="lamp-fill" aria-hidden />}
+      {...props} filled on={on} className={`lamp ${on ? "is-lit" : ""} ${moves ? "" : "is-calm"}`} pending={e._requested?.on != null} onToggle={() => toggle(hass, e)}
+      style={{ ...lampStyle(e), ...light.current }}
+      behind={(beside) => <span className="lamp-light" aria-hidden>{sizeOf(tile).rows === 1 && !beside && <span className="lamp-fill" />}</span>}
     />
   );
 }

@@ -479,6 +479,7 @@ Teamradio vraagt ongeveer elke 30 dagen opnieuw inloggen via een browserextensie
 - **Gordijn, zonwering, garagedeur en poort** staan zo ver open als de gemelde positie. Op een gegroepeerde kaart bewegen alleen rolluiken mee. **Raam en slot:** open of dicht. Een slot is pas open als het dat meldt, dus niet tijdens het draaien of bij een storing.
 - **Thermostaat:** de vlam flakkert als hij echt verwarmt (`hvac_action`). De sneeuwvlok staat bewust stil. **Airco:** lucht stroomt bij koelen, verwarmen, drogen of ventileren. **Afzuigkap:** als de ventilator aan staat. Bij een stekker niet, want die zegt alleen dat er stroom op staat.
 - De tekeningen staan in `Tile/parts.jsx`. Gebruik geen `id` in een svg: hetzelfde icoon staat vaker op een pagina. Afsnijden kan met een svg in een svg.
+- Een **lamp** gaat aan en uit met dezelfde beweging, heen en terug: het licht komt op terwijl de vulling van de lamp naar zijn helderheid loopt. Een lamp die uit is meldt geen kleur, dus de tegel onthoudt de laatste (`--glow`) alleen om het licht te laten doven. Een kleurverloop kan zelf niet vervagen: alles wat oplicht is daarom een laag met een dekking.
 - Een verandering telt alleen als je hem ziet gebeuren, niet bij het openen van een tabblad of als een apparaat weer bereikbaar wordt (`useChanged`).
 - Uit te zetten per tegel (`noSpin`, genoemd naar de ventilator) en per weergave (`appearance.motion`). Bij "beperk beweging" staat alles stil.
 - Gebruik voor beweging alleen `transform`, `opacity` en `clip-path`. Dat houdt het licht voor een wandtablet.

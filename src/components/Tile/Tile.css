@@ -66,20 +66,16 @@
 @keyframes roam { 20% { transform: translateX(-2.5px) rotate(-7deg); } 45% { transform: none; } 70% { transform: translateX(2.5px) rotate(7deg); } }
 .tile.is-popping .tile-icon, .tile.is-popping .tile-art { animation: icon-pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes icon-pop { 0% { transform: scale(0.72); } 60% { transform: scale(1.1); } }
-/* A lamp that goes on: its light spreads over the card from the icon. The span has the light that the card itself gets after this. */
-.lamp.is-blooming { background-image: none; }
+/* A lamp that goes on: a glow that spreads from the icon, without an edge. The light of the card itself is .lamp-light. */
 .lamp-bloom {
   --x: 31px; --y: 50%;
-  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: bloom 0.65s cubic-bezier(0.3, 0, 0.2, 1) both;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--light) var(--lamp-card), transparent), color-mix(in srgb, var(--light) 10%, transparent));
+  position: absolute; left: var(--x); top: var(--y); width: 200px; height: 200px; margin: -100px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 75%, transparent), color-mix(in srgb, var(--glow) 28%, transparent) 45%, transparent);
+  animation: bloom 0.68s cubic-bezier(0.2, 0.5, 0.4, 1) both;
 }
-.lamp.is-blooming > .lamp-fill { animation: bloom-fill 0.65s ease both; }
-.lamp-bloom::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at var(--x) var(--y), color-mix(in srgb, var(--light) 85%, transparent), transparent 75%); animation: bloom-glow 0.65s ease-out both; }
 .tile.is-tall > .lamp-bloom { --y: 30px; }
 .tile.is-small > .lamp-bloom { --x: 50%; --y: 18px; }
-@keyframes bloom { from { clip-path: circle(16px at var(--x) var(--y)); } to { clip-path: circle(150% at var(--x) var(--y)); } }
-@keyframes bloom-glow { from { opacity: 1; } to { opacity: 0; } }
-@keyframes bloom-fill { from { opacity: 0; } 40% { opacity: 0; } }
+@keyframes bloom { from { opacity: 1; transform: scale(0.2); } to { opacity: 0; transform: scale(2.4); } }
 .roll { display: inline-block; position: relative; vertical-align: bottom; overflow: hidden; }
 .roll i { display: block; font-style: normal; animation: roll-in 0.55s cubic-bezier(0.3, 0, 0.2, 1) both; }
 .roll i:first-child { position: absolute; inset: 0; animation-name: roll-out; }
@@ -169,18 +165,29 @@
 .lamp .tile-head { position: relative; }
 .lamp .tile-head:active .tile-icon { transform: scale(0.9); }
 .lamp .tile-icon { transition: background-color 0.5s ease, color 0.3s ease, box-shadow 0.5s ease, transform 0.2s ease; }
+/* --glow and --level: the light it gives, or gave (Tile.jsx). On and off are the same movement, back and forth: the light comes up while the
+   fill runs from the lamp to its brightness. A gradient cannot fade by itself, so everything that lights up is a layer with an opacity. */
+.lamp-light {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.45s ease;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--glow) var(--lamp-card), transparent), color-mix(in srgb, var(--glow) 10%, transparent));
+}
 .lamp-fill {
-  position: absolute; inset: 0; opacity: 0; transform-origin: left; transform: scaleX(var(--level));
-  background: linear-gradient(90deg, color-mix(in srgb, var(--light) var(--lamp-from), transparent), color-mix(in srgb, var(--light) var(--lamp-to), transparent));
-  transition: transform 0.5s cubic-bezier(0.3, 1, 0.5, 1), opacity 0.4s ease;
+  position: absolute; inset: 0; transform-origin: left; transform: scaleX(0.12); transition: transform 0.6s cubic-bezier(0.3, 0.6, 0.2, 1);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--glow) var(--lamp-from), transparent), color-mix(in srgb, var(--glow) var(--lamp-to), transparent));
 }
-.lamp.is-lit {
-  background-image: linear-gradient(120deg, color-mix(in srgb, var(--light) var(--lamp-card), transparent), color-mix(in srgb, var(--light) 10%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--light) 45%, transparent), 0 8px 24px -10px color-mix(in srgb, var(--light) 60%, transparent);
-}
-.lamp.is-lit .lamp-fill { opacity: 1; }
+.lamp.is-lit > .lamp-light { opacity: 1; }
+.lamp.is-lit .lamp-fill, .lamp.is-calm .lamp-fill { transform: scaleX(var(--level)); }
+.lamp:not(.bundle) .tile-icon { position: relative; }
+.lamp:not(.bundle) .tile-icon::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 35%, #fff, var(--glow) 75%); opacity: 0; transition: opacity 0.45s ease; }
+.lamp.is-lit:not(.bundle) .tile-icon::before { opacity: 1; }
+.lamp:not(.bundle) .tile-icon svg { position: relative; }
+/* Most lamps answer right away: only one that takes longer shows that we wait. */
+.lamp > .is-pending { animation-delay: 0.6s; }
+.lamp.is-lit { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--light) 45%, transparent), 0 8px 24px -10px color-mix(in srgb, var(--light) 60%, transparent); }
+.bundle.lamp.is-lit { background-image: linear-gradient(120deg, color-mix(in srgb, var(--light) var(--lamp-card), transparent), color-mix(in srgb, var(--light) 10%, transparent)); }
+.bundle.lamp.is-lit > .bundle-head .tile-icon { background: radial-gradient(circle at 50% 35%, #fff, var(--light) 75%); }
 .lamp.is-lit > .tile-head .tile-icon, .bundle.lamp.is-lit > .bundle-head .tile-icon {
-  background: radial-gradient(circle at 50% 35%, #fff, var(--light) 75%); color: #4a3000; color: color-mix(in srgb, var(--light) 25%, #2a1c00);
+  color: #4a3000; color: color-mix(in srgb, var(--light) 25%, #2a1c00);
   box-shadow: 0 0 16px color-mix(in srgb, var(--light) 75%, transparent);
 }
 .lamp.is-lit .tile-status { color: var(--label); opacity: 0.75; }
