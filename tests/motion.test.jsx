@@ -1,7 +1,7 @@
 // Tiles that move along, and the background that follows the day.
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { isRunning, machineRuns, motionOf, movingIcon, openOf, rolls } from "../src/components/Tile/motion.jsx";
+import { bundleIcon, bundleMotion, isRunning, machineRuns, motionOf, movingIcon, openOf, rolls } from "../src/components/Tile/motion.jsx";
 import { dayColors, dayExamples, phases } from "../src/components/Background/day.js";
 import { cssColor } from "../src/components/Background/layers.js";
 import { sanitize } from "../src/settings/store.js";
@@ -105,3 +105,24 @@ describe("the background of the day", () => {
 });
 
 it("moving is on unless you turn it off", () => expect([sanitize({}).appearance.motion, sanitize({ appearance: { motion: false } }).appearance.motion]).toEqual([true, false]));
+
+describe("a grouped card", () => {
+  const cover = (id, device_class, current_position) => make(`cover.${id}`, current_position ? "open" : "closed", { device_class, current_position });
+  const card = (...list) => [{ states: Object.fromEntries(list.map((e) => [e.entity_id, e])) }, { members: list.map((e) => ({ id: e.entity_id, entity: e.entity_id })) }];
+  it("moves if everything in it moves in the same way", () => {
+    for (const [kind, motion] of [["shutter", "slats"], ["curtain", "curtain"], ["awning", "awning"], ["garage", "garage"], ["gate", "gate"]]) expect(bundleMotion(...card(cover("a", kind, 0), cover("b", kind, 100)))).toBe(motion);
+    expect(bundleMotion(...card(make("light.a", "on"), make("light.b", "off")))).toBe("glow");
+    expect(bundleMotion(...card(cover("a", "curtain", 0), cover("b", "awning", 0)))).toBe(null);
+    expect(bundleMotion(...card(make("light.a", "on"), cover("b", "curtain", 0)))).toBe(null);
+    expect(bundleMotion(...card(make("switch.a", "on"), make("switch.b", "on")))).toBe(null);
+    expect(bundleMotion({ states: {} }, { members: [] })).toBe(null);
+    const [hass, tile] = card(cover("a", "curtain", 0));
+    expect(bundleMotion(hass, { ...tile, icon: "plant" })).toBe(null);
+  });
+  it("shows the middle of what can be reached", () => {
+    const draw = (...list) => renderToStaticMarkup(bundleIcon(...card(...list)));
+    expect(draw(cover("a", "curtain", 0), cover("b", "curtain", 100))).toBe(draw(cover("a", "curtain", 50)));
+    expect(draw(cover("a", "curtain", 100), { ...cover("b", "curtain", 0), state: "unavailable" })).toBe(draw(cover("a", "curtain", 100)));
+    expect(bundleIcon(...card(make("light.a", "on")))).toBe(undefined);
+  });
+});

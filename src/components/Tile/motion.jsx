@@ -107,14 +107,18 @@ export const openOf = (e) => (domainOf(e.entity_id) === "binary_sensor" ? (e.sta
 const LOCK_OPEN = ["unlocked", "open", "opening"]; // while it turns it stays as it was
 const PARTS = { slats: Shutter, curtain: Drapes, awning: AwningOut, garage: GarageDoor, gate: SlidingGate, window: SwingWindow };
 
-// A card with several shutters: the middle of them, as a cover group of Home Assistant reports it. null: not all of them are shutters with that icon.
+// A card with several devices moves if they all move in the same way: lamps glow, and covers show the middle of their positions, as a cover group of
+// Home Assistant reports it. null: they are not all the same, or the card has an icon that cannot move.
 export function bundleMotion(hass, tile) {
-  const all = tile.members.map((m) => ({ e: hass.states[m.entity], m }));
-  return all.length && (!tile.icon || tile.icon === "shutter") && all.every(({ e, m }) => e && domainOf(e.entity_id) === "cover" && motionOf(e, { ...m, icon: tile.icon }) === "slats") ? "slats" : null;
+  const all = tile.members.map((m) => [hass.states[m.entity], m]);
+  if (!all.length || !all.every(([e]) => e && ["cover", "light"].includes(domainOf(e.entity_id)))) return null;
+  const [first, ...others] = all.map(([e, m]) => motionOf(e, { ...m, icon: tile.icon }));
+  return (first === "glow" || PARTS[first]) && others.every((x) => x === first) ? first : null;
 }
-export function bundleIcon(hass, tile, size = 22) {
+export function bundleIcon(hass, tile, { filled, size = 22 } = {}) {
+  const Part = PARTS[bundleMotion(hass, tile)];
   const all = tile.members.map((m) => hass.states[m.entity]).filter((e) => !isUnavailable(e));
-  return bundleMotion(hass, tile) && all.length ? <Shutter open={all.reduce((sum, e) => sum + openOf(e), 0) / all.length} size={size} /> : undefined;
+  return Part && all.length ? <Part open={all.reduce((sum, e) => sum + openOf(e), 0) / all.length} size={size} filled={filled} /> : undefined;
 }
 
 // The icon that takes the place of the usual one, and the class that makes it move: { icon, className }. Nothing special: {}.
