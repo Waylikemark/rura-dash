@@ -28,6 +28,7 @@ const sourcesIn = (x) => {
 };
 export function musicLibrary(get, args) {
   if (get === "sources") return SOURCES;
+  if (get === "covers") return Object.fromEntries(queue.slice(args.offset, args.offset + args.limit).map((x) => [x.queue_item_id, x.media_item.image]));
   const at = (list) => list.map((x) => ({ ...x, sources: sourcesIn(x) })).filter((x) => !args.source || x.sources.includes(args.source));
   if (get === "library") return at(LIBRARY[args.kind].filter((x) => has(x, args.search) && (!args.favorite || favorites.has(x.uri)))).slice(args.offset, args.offset + args.limit);
   if (get === "artist") return at(LIBRARY.album.filter((x) => args.uri.endsWith(`/${encodeURIComponent(x.artists[0].name)}`)));
@@ -57,8 +58,10 @@ export function changeQueue(service, itemId) {
   return songOf({ media_id: queue[0].media_item.uri });
 }
 
+// Like the real thing: only the song that plays and the next one come with a cover; for the others there is musicLibrary("covers").
+const plain = (x, i) => (i < 2 ? x : { ...x, media_item: { ...x.media_item, image: null, album: undefined } });
 export function musicService(service, data) {
-  if (service === "get_queue") return { [data.entity_id]: { items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: viaOf(started ?? queue[0].media_item) } }, next_item: queue[1], ...(data.limit && { queue_items: queue.slice(data.offset, data.offset + data.limit) }) } };
+  if (service === "get_queue") return { [data.entity_id]: { queue_id: "demo", items: queue.length, current_index: 0, current_item: { ...queue[0], stream_details: { provider: viaOf(started ?? queue[0].media_item) } }, next_item: queue[1], ...(data.limit && { queue_items: queue.map(plain).slice(data.offset, data.offset + data.limit) }) } };
   if (service === "get_library") return { items: LIBRARY[data.media_type].filter((x) => has(x, data.search) && (!data.favorite || !data.search || favorites.has(x.uri))).slice(data.offset, data.offset + data.limit) };
   if (service === "search") return Object.fromEntries(Object.entries(LIBRARY).map(([kind, list]) => [PLURAL[kind], !data.media_type || data.media_type.includes(kind) ? list.filter((x) => has(x, data.name)).slice(0, data.limit) : []]));
   return null;

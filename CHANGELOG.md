@@ -24,6 +24,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Afstandsbediening: zachter en harder staan in dezelfde rij als Terug en Beginscherm. Het typveld verschijnt alleen als de Apple TV om tekst vraagt (#81).
 
 ### Opgelost
+- In de wachtrij van Music Assistant had alleen het eerstvolgende nummer een hoes. Nu staan ze er allemaal (#88).
 - Een raamsensor krijgt automatisch een raam als icoon in plaats van een deur (#87).
 - Een zelfgekozen icoon werkte niet op de tegel van een thermostaat (#86).
 - Bij het kiezen van een icoon is "Automatisch" nu altijd het icoon dat de tegel echt krijgt, en staat hetzelfde icoon er niet meer twee keer (#86).
