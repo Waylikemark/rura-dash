@@ -20,6 +20,7 @@ import { entityIcon } from "../../icons/index.js";
 import { useNow } from "../../hass/useNow.js";
 import DocumentSheet from "./DocumentSheet.jsx";
 import Info from "./Info.jsx";
+import MembersSheet from "./MembersSheet.jsx";
 import PersonMap from "./PersonMap.jsx";
 import { morph, snapshot } from "./morph.js";
 import { mediumHeight, progress, settle, velocityOf, visual } from "./detents.js";
@@ -39,7 +40,7 @@ import { isWeather } from "../../hass/weather.js";
 import MediaControls, { MediaHead } from "./MediaControls.jsx";
 import { selectOption, moveCover, toggle, turn, setTargetTemp, setEffect, setMode, setPosition } from "../../hass/actions.js";
 
-const DetailContext = createContext({ open: () => {}, openDocument: () => {}, openPlayer: () => {}, close: () => {} });
+const DetailContext = createContext({ open: () => {}, openDocument: () => {}, openPlayer: () => {}, openMembers: () => {}, close: () => {} });
 export const useDetail = () => useContext(DetailContext);
 
 // Sheet that slides up from the bottom with the full controls of one device (open), with a pdf (openDocument), or with what plays
@@ -48,10 +49,12 @@ export function DetailProvider({ children }) {
   const [tile, setTile] = useState(null);
   const [doc, setDoc] = useState(null); // see f1/documents.js
   const [player, setPlayer] = useState(null);
+  const [members, setMembers] = useState(null); // a kind of hass/now.js
   const came = useRef(null);
   const [api] = useState(() => ({
     openDocument: setDoc,
-    close: () => (setPlayer(null), setTile(null)),
+    openMembers: setMembers,
+    close: () => (setPlayer(null), setTile(null), setMembers(null)),
     // from: the sheet that is open now, if this one takes its place (morph.js). view: see Player.jsx.
     open: (x, from = null) => (setPlayer(null), setTile(x), (came.current = snapshot(from))),
     openPlayer: (x, { view = null, from = null } = {}) => (setTile(null), setPlayer({ tile: x, view }), (came.current = snapshot(from))),
@@ -59,6 +62,7 @@ export function DetailProvider({ children }) {
   return (
     <DetailContext.Provider value={api}>
       {children}
+      {members && <Guard name="the list of devices" watch={[members]} fallback={<SheetProblem close={() => setMembers(null)} />}><MembersSheet kind={members} close={() => setMembers(null)} /></Guard>}
       {tile && <Guard name="the detail sheet" watch={[tile]} fallback={<SheetProblem close={() => setTile(null)} />}><Sheet tile={tile} from={came.current} close={() => setTile(null)} /></Guard>}
       {player && <Guard name="the player" watch={[player]} fallback={<SheetProblem close={() => setPlayer(null)} />}><Player tile={player.tile} view={player.view} from={came.current} close={() => setPlayer(null)} /></Guard>}
       {doc && <Guard name="the document" watch={[doc]} fallback={<SheetProblem close={() => setDoc(null)} />}><DocumentSheet doc={doc} close={() => setDoc(null)} /></Guard>}

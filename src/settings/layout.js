@@ -61,6 +61,9 @@ export function addF1(hass, tabId, groupId, options) {
 }
 
 // The block with what matters now (hass/now.js), with the parts that are not one device to begin with.
+// The tile of a device on one of the tabs, on its own or in a grouped card.
+export const tileFor = (tabs, entity) => tabs.flatMap((t) => t.groups.flatMap((g) => g.tiles.flatMap((x) => x.members ?? [x]))).find((x) => x.entity === entity);
+
 export const isNow = (x) => typeof x?.now === "string";
 export function addNow(hass, tabId, groupId, kinds) {
   const id = newId();

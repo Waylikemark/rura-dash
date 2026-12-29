@@ -1,0 +1,12 @@
+.detail-sheet.members-sheet { height: auto; max-height: 78%; padding: 26px 0 0; }
+.members-grip { position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--label-3); }
+.members-sheet header { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 20px 14px; touch-action: none; }
+.members-sheet header > div { flex: 1; min-width: 0; }
+.members-sheet h2 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
+.members-sheet header p { margin: 2px 0 0; font-size: 14px; color: var(--label-2); }
+.members-off { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--orange); color: #fff; cursor: pointer; transition: background-color 0.3s ease; }
+.members-off:active { opacity: 0.6; }
+.members-off:disabled { background: var(--pressed); color: var(--label-2); cursor: default; }
+.members-off:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.members-in { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 22px; display: grid; gap: 16px; }
+.members-sheet h3 { margin: 0 4px 8px; font-size: 14px; font-weight: 600; color: var(--label-2); }

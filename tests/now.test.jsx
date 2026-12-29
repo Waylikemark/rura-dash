@@ -1,10 +1,10 @@
 // The block "Nu": what is in it follows the reported states.
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { firstChoice, firstRain, formOf, isTrue, lampsOf, rowOf, rowsOf, statesOf, suggestionsOf, whenText } from "../src/hass/now.js";
+import { firstChoice, firstRain, formOf, isTrue, lampsOf, membersOf, membersText, rowOf, rowsOf, statesOf, suggestionsOf, whenText } from "../src/hass/now.js";
 import { NowView } from "../src/components/Now/NowBlock.jsx";
 import { sanitize } from "../src/settings/store.js";
-import { isNow, tileEntities, tileName } from "../src/settings/layout.js";
+import { isNow, tileEntities, tileFor, tileName } from "../src/settings/layout.js";
 
 const make = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes: { friendly_name: entity_id.split(".")[1], ...attributes } });
 const home = (...all) => ({ states: Object.fromEntries(all.map((e) => [e.entity_id, e])), entities: {}, devices: {}, areas: {} });
@@ -64,6 +64,35 @@ describe("the parts that are not one device", () => {
     expect(rowOf(weather("cloudy"), { id: "1", kind: "rain" }, extra())).toBe(null);
     expect(firstRain([hour(17, { precipitation: 0 }), hour(18, { precipitation: 1 })], NOW).precipitation).toBe(1);
   });
+});
+
+describe("a tap on a row", () => {
+  it("about more than one device leads to those devices, by the tile you made for them", () => {
+    const hass = home(make("light.a", "on"), make("light.b", "on"), make("light.c", "off"));
+    const all = tabs("light.a", "light.b", "light.c");
+    expect(rowOf(hass, { id: "1", kind: "lights" }, extra({ tabs: all })).members).toBe("lights");
+    expect(membersOf(hass, "lights", all).map((e) => e.entity_id)).toEqual(["light.a", "light.b"]);
+    expect(rowOf(home(make("light.a", "on")), { id: "1", kind: "lights" }, extra({ tabs: all })).members).toBe(undefined); // one: that lamp itself
+    expect(membersOf(hass, "future", all)).toEqual([]);
+    const own = { id: "m", entity: "light.b", name: "Mine" };
+    expect(tileFor([{ groups: [{ tiles: [{ id: "x", members: [own] }] }] }], "light.b")).toBe(own);
+  });
+  it("the sheet says how many it still holds for", () => {
+    expect([membersText("lights", 3, 3, ["Hall", "Attic"]), membersText("lights", 1, 3, []), membersText("lights", 0, 3, [])]).toEqual([{ title: "3 lampen aan", sub: "Hall en Attic" }, { title: "1 lamp aan", sub: "2 uit" }, { title: "Alle lampen uit", sub: "3 uit" }]);
+    expect([membersText("openings", 2, 3, []), membersText("openings", 0, 1, [])]).toEqual([{ title: "2 open", sub: "1 dicht" }, { title: "Alles dicht", sub: "1 dicht" }]);
+  });
+});
+
+it("a player says what it plays, and what you chose yourself comes first", () => {
+  const row = (state, attributes, item = {}) => rowOf(home(make("media_player.a", state, attributes)), { id: "1", entity: "media_player.a", when: "always", ...item }, extra());
+  const song = { media_title: "Song", media_artist: "Singer", media_content_type: "music" };
+  expect(row("playing", song)).toMatchObject({ title: "Song", sub: "Singer · a", player: true });
+  expect(row("paused", song)).toMatchObject({ title: "Song", sub: "Gepauzeerd · Singer · a" });
+  expect(row("playing", { ...song, media_content_type: "tvshow" }).sub).toBe("a");
+  expect(row("playing", song, { name: "Mine" })).toMatchObject({ title: "Mine", sub: "Singer", player: true });
+  expect(row("playing", { media_title: "TV", source: "TV" }).player).toBe(false); // sound of the tv cannot be paused
+  expect(row("on", {})).toMatchObject({ title: "a" });
+  expect(row("idle", song).player).toBe(undefined);
 });
 
 it("one part that goes wrong does not take the others along", () => {

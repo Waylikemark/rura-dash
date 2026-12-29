@@ -12,7 +12,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - De grote speler toont via welke dienst de muziek echt speelt. Is dat een andere dan je koos, dan krijg je een melding (#80).
 - Iedereen ziet de bibliotheek van het eigen account. Een muziekdienst die in Music Assistant privé is, ziet alleen de eigenaar (#80).
 - Tegels bewegen mee met wat het apparaat meldt: een lamp gloeit op, een rolluik zakt, een wasmachine draait, een deur gaat open en cijfers rollen door. Ook gordijn, zonwering, garagedeur, poort, raam, slot, thermostaat, vaatwasser, airco en afzuigkap bewegen mee. Uit te zetten per tegel bij Icoon, of voor alles bij Uiterlijk › Beweging (#83, #87).
-- Nieuw blok "Nu": toont alleen wat er op dit moment speelt, zoals lampen die aan zijn, een open deur, regen op komst of een apparaat dat bezig is. Je kiest zelf wat erin kan staan, wanneer, en de vorm: kaart, strook of één groot. Toe te voegen bij Toevoegen › Blokken (#84).
+- Nieuw blok "Nu": toont alleen wat er op dit moment speelt, zoals lampen die aan zijn, een open deur, regen op komst of een apparaat dat bezig is. Een tik op "7 lampen aan" opent een lijst met die lampen, waar je ze los of allemaal uitzet. Je kiest zelf wat erin kan staan, wanneer, en de vorm: kaart, strook of één groot. Toe te voegen bij Toevoegen › Blokken (#84, #91).
 - Nieuwe achtergrond "Met de dag mee", die verkleurt van zonsopkomst tot nacht. Te kiezen bij Uiterlijk (#83).
 
 ### Verbeterd

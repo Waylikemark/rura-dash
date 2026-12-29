@@ -4,6 +4,7 @@
 // when: "states" (one of these states) | "above" | "below" (a number) | "coming" (a time that is still to come) | "always".
 import { entityIcon, iconById, weatherIcon } from "../icons/index.js";
 import { contentText } from "./content.js";
+import { isTvSound, isVideo, stateWord, titleOf } from "./nowplaying.js";
 import { roomOf } from "./rooms.js";
 import { domainOf, entityName, isOn, isUnavailable, kindOf, statusText } from "./selectors.js";
 import { comingHours, givesHours, hourName, isWeather } from "./weather.js";
@@ -79,7 +80,8 @@ export function whenText(hass, e, item) {
 }
 
 // ---- What it says ----
-const roomsOf = (hass, list) => [...new Set(list.map((e) => hass.areas?.[roomOf(hass, e.entity_id)]?.name).filter(Boolean))];
+export const roomNameOf = (hass, id) => hass.areas?.[roomOf(hass, id)]?.name;
+const roomsOf = (hass, list) => [...new Set(list.map((e) => roomNameOf(hass, e.entity_id)).filter(Boolean))];
 const some = (names) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} en ${names.length - 2} meer` : names.length > 1 ? `${names.slice(0, -1).join(", ")} en ${names.at(-1)}` : names[0] ?? "");
 
 // The lamps on your tabs. A group whose lamps are there too does not count, otherwise they would count twice.
@@ -89,6 +91,15 @@ export function lampsOf(hass, tabs) {
 }
 const OPENS = ["door", "window", "opening", "garage_door"];
 export const openingsOf = (hass) => Object.keys(hass.states).filter((id) => id.startsWith("binary_sensor.") && !hass.entities?.[id]?.hidden).map((id) => hass.states[id]).filter((e) => OPENS.includes(e.attributes.device_class));
+
+// What is behind a row about more than one device, and how the sheet with those devices is called (MembersSheet.jsx).
+// on: how many it still holds for, of all that were in it since the sheet opened.
+export const membersOf = (hass, kind, tabs) => (kind === "lights" ? lampsOf(hass, tabs) : kind === "openings" ? openingsOf(hass) : []).filter(isOn);
+export function membersText(kind, on, all, rooms) {
+  const lights = kind === "lights";
+  const title = lights ? (on ? `${on} ${on === 1 ? "lamp" : "lampen"} aan` : "Alle lampen uit") : on ? `${on} open` : "Alles dicht";
+  return { title, sub: on < all ? `${all - on} ${lights ? "uit" : "dicht"}` : some(rooms) };
+}
 
 // The source for rain: the one you chose, else the first that gives hours.
 export const rainSource = (hass, item) => (item?.source ? hass.states[item.source] : Object.keys(hass.states).filter(isWeather).map((id) => hass.states[id]).find(givesHours));
@@ -100,15 +111,15 @@ export const colorOf = (item) => item.color ?? KINDS[item.kind]?.color ?? DEFAUL
 const DEFAULT_COLOR = { light: "orange", vacuum: "teal", person: "green", media_player: "pink", climate: "orange", fan: "teal", binary_sensor: "orange" };
 const special = {
   lights(hass, item, { tabs }) {
-    const on = lampsOf(hass, tabs).filter(isOn);
+    const on = membersOf(hass, "lights", tabs);
     if (!on.length) return null;
     const rooms = some(roomsOf(hass, on));
-    return on.length === 1 ? { title: `${entityName(on[0])} is aan`, sub: rooms, entity: on[0].entity_id } : { title: `${on.length} lampen aan`, sub: rooms };
+    return on.length === 1 ? { title: `${entityName(on[0])} is aan`, sub: rooms, entity: on[0].entity_id } : { title: `${on.length} lampen aan`, sub: rooms, members: "lights" };
   },
   openings(hass) {
-    const open = openingsOf(hass).filter(isOn);
+    const open = membersOf(hass, "openings");
     if (!open.length) return null;
-    return open.length === 1 ? { title: entityName(open[0]), sub: "Staat open", entity: open[0].entity_id } : { title: `${open.length} deuren en ramen open`, sub: some(open.map(entityName)) };
+    return open.length === 1 ? { title: entityName(open[0]), sub: "Staat open", entity: open[0].entity_id } : { title: `${open.length} deuren en ramen open`, sub: some(open.map(entityName)), members: "openings" };
   },
   rain(hass, item, { hours, now }) {
     const e = rainSource(hass, item);
@@ -133,10 +144,16 @@ export function rowOf(hass, item, extra) {
   }
   const e = hass.states[item.entity];
   if (!isTrue(e, item, extra.now)) return null;
+  // A player that plays something says what that is, as the bar at the bottom does. What you chose yourself comes first.
+  const title = domainOf(e.entity_id) === "media_player" && ["playing", "paused", "buffering"].includes(e.state) && titleOf(e);
+  const player = title && {
+    title: item.name || title, player: !isTvSound(e),
+    sub: item.content ? contentText(hass, e, item.content, "", extra.now) : [stateWord(e), !isTvSound(e) && !isVideo(hass, e) && e.attributes.media_artist, !item.name && entityName(e)].filter(Boolean).join(" · "),
+  };
   const share = item.bar && e.attributes.unit_of_measurement === "%" ? parseFloat(e.state) : NaN;
   return {
     ...base, title: item.name || entityName(e), sub: contentText(hass, e, item.content, statusText(hass, e, extra.now), extra.now), entity: item.entity,
-    icon: entityIcon(e.entity_id, e, item.icon, item.name), color: colorOf(item), ...(share >= 0 && { share: Math.min(100, share) }),
+    icon: entityIcon(e.entity_id, e, item.icon, item.name), color: colorOf(item), ...(share >= 0 && { share: Math.min(100, share) }), ...player,
   };
 }
 // One item that goes wrong does not take the others with it.
