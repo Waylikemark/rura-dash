@@ -58,7 +58,7 @@ async function withCovers(hass, id, queue, items, offset) {
   }
   return items.map((x) => (x.image ? x : { ...x, image: covers.get(x.key) ?? null }));
 }
-// { items: what comes after this song, total: how many that are, now: what plays and via: the music service it comes from (only Music Assistant), loose: nothing of this queue plays
+// { queue: its id in Music Assistant, items: what comes after this song, total: how many that are, now: what plays and via: the music service it comes from (only Music Assistant), loose: nothing of this queue plays
 // now, so it is the whole queue }.
 export async function queueOf(hass, host, count = QUEUE_PAGE) {
   const leader = leaderOf(hass, host);
@@ -74,7 +74,7 @@ export async function queueOf(hass, host, count = QUEUE_PAGE) {
     // Older versions of Home Assistant only give the next one.
     const pages = serviceOf(hass, "music_assistant", "get_queue").fields?.limit;
     const list = !total ? [] : pages ? (await ask({ limit: count, offset: start })).queue_items ?? [] : [now.next_item].filter(Boolean);
-    return { items: await withCovers(hass, id, pages && now.queue_id, list.map(fromMass), start), total, now: now.current_item?.media_item ?? null, via: now.current_item?.stream_details?.provider ?? null, loose: now.current_index == null };
+    return { items: await withCovers(hass, id, pages && now.queue_id, list.map(fromMass), start), total, now: now.current_item?.media_item ?? null, via: now.current_item?.stream_details?.provider ?? null, queue: now.queue_id ?? null, loose: now.current_index == null };
   }
   const r = await respond(hass, "sonos", "get_queue", { entity_id: id });
   const all = r?.[id] ?? [];
@@ -185,15 +185,35 @@ export function timerOf(hass, host) {
 }
 
 // ---- Favorite ----
-// Music Assistant has a button that makes what plays now a favorite. There is none to undo it.
+// Home Assistant has a button of Music Assistant that makes what plays now a favorite. There is none to undo it.
 export function favoriteButtonOf(hass, host) {
   const button = isMusicAssistant(hass, host) ? sibling(hass, host, "button", "favorite_now_playing") : null;
   return button && button.state !== "unavailable" ? button : null;
 }
-// Is this one of the favorites? The queue keeps what it was when it started, so we ask the library. now: the media_item of queueOf.
-export async function isFavorite(hass, host, now) {
-  const artist = now.artists?.[0]?.name;
+// Without our own integration we can only look it up in the library. There is more than one version of a song: another one does not count.
+// (library: they are the same if the address is, or else name, version and artist.)
+async function inLibrary(hass, host, now) {
+  const artist = now.artists?.[0]?.name ?? "";
+  const title = now.version ? `${now.name} (${now.version})` : now.name;
   const found = await libraryOf(hass, host, now.media_type, { search: now.name, favorite: true });
-  return found.some((x) => x.id === now.uri || (x.name === now.name && (x.artist ?? "").split(", ")[0] === (artist ?? "")));
+  return found.some((x) => x.id === now.uri || (x.title === title && (x.artist ?? "").split(", ")[0] === artist));
 }
-export const makeFavorite = (hass, button) => hass.callService("button", "press", { entity_id: button.entity_id });
+// Is what plays a favorite of the one it plays for? data: of queueOf. { is, direct: it can be set and undone through our own integration }.
+// Radio: Music Assistant looks up the song itself when you press, so whether that one is a favorite we do not know (is: null).
+export async function favoriteOf(hass, host, data) {
+  const { now, queue } = data ?? {};
+  if (!now || now.media_type === "radio") return { is: null, direct: false };
+  try {
+    return await askMusic(hass, leaderOf(hass, host).entity_id, "favorite", { queue, uri: now.uri });
+  } catch (error) {
+    console.warn("Whether this is a favorite we ask the library", error);
+    return { is: await inLibrary(hass, host, now), direct: false };
+  }
+}
+// Rejects if it did not work. Returns the state afterwards, as Music Assistant reports it.
+export async function setFavorite(hass, host, button, data, direct, on) {
+  if (direct) return askMusic(hass, leaderOf(hass, host).entity_id, "favorite", { queue: data.queue, uri: data.now.uri, set: on });
+  if (!on) throw new Error("this version of Music Assistant cannot do that");
+  await hass.callService("button", "press", { entity_id: button.entity_id });
+  return favoriteOf(hass, host, data);
+}

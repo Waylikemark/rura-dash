@@ -1,6 +1,6 @@
 // What is in the bar above the tab bar, and how far a song is.
 import { describe, expect, it } from "vitest";
-import { LINGER_MS, clockText, isTvSound, isVideo, nowPlaying, othersOf, playerCan, positionOf, titleOf, turnTo, withFront } from "../src/hass/nowplaying.js";
+import { LINGER_MS, clockText, coverOf, isTvSound, isVideo, nowPlaying, othersOf, playerCan, positionOf, titleOf, turnTo, withFront } from "../src/hass/nowplaying.js";
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -9,6 +9,12 @@ const player = (name, state, attributes = {}, { since = 60_000, ...reg } = {}) =
   attributes: { friendly_name: name, media_title: "Lied", media_artist: "Band", media_content_type: "music", ...attributes },
 });
 const home = (...list) => ({ states: Object.fromEntries(list.map((e) => [e.entity_id, e])), entities: Object.fromEntries(list.map((e) => [e.entity_id, { entity_id: e.entity_id, ...e.reg }])), devices: { a: { name: "Woonkamer" }, b: { name: "Woonkamer" } } });
+const at = (attributes) => coverOf({ attributes });
+it("takes the cover through Home Assistant if there is one", () => {
+  expect(at({ entity_picture: "http://music.example:8097/imageproxy/1", entity_picture_local: "/api/media_player_proxy/media_player.a?token=1" })).toBe("/api/media_player_proxy/media_player.a?token=1");
+  expect(at({ entity_picture: "/api/x" })).toBe("/api/x");
+  expect(at({ entity_picture: "https://img.example/1", entity_picture_local: null })).toBe("https://img.example/1");
+});
 const tabs = (...tiles) => [{ groups: [{ tiles: tiles.map((t) => (typeof t === "string" ? { id: t, entity: `media_player.${t}` } : t)) }] }];
 const shown = (hass, t) => nowPlaying(hass, t, NOW).map((x) => x.e.entity_id.split(".")[1]);
 

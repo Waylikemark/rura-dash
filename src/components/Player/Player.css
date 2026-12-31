@@ -63,7 +63,7 @@
 .player .player-title { display: flex; align-items: center; gap: 12px; }
 .player-title > div { flex: 1; min-width: 0; }
 .player-heart { flex: none; width: 44px; height: 44px; margin-right: -8px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: rgb(255 255 255 / 0.85); cursor: pointer; }
-.player-heart.is-on { color: #fff; cursor: default; }
+.player-heart.is-on { color: #fff; }
 .player-heart:active:not(:disabled) { background: var(--pressed); }
 .has-panel h2 { -webkit-line-clamp: 1; font-size: 17px; }
 .has-panel .player-title p { font-size: 14px; }

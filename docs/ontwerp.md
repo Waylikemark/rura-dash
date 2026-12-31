@@ -280,6 +280,7 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 **Grote speler** (`components/Player/`): opent vanuit de balk en vanuit het detailblad. Hij werkt met elke mediaspeler; wat een speler niet ondersteunt, staat er niet. Zonder titel of bij tv-geluid zou hij bijna leeg zijn (`fillsPlayer`). Dan opent de balk het detailblad, met alle bediening.
 
 - De voortgang rekenen we uit met de laatst gemelde plek en tijd. Zonder lengte (radio) is er geen balkje.
+- **Hoes** (`coverOf`): `entity_picture_local` als die er is, anders `entity_picture`. Bij een speler van Music Assistant is `entity_picture` vaak een adres binnen je huis. Buitenshuis en op een pagina met https laadt dat niet. De andere loopt via Home Assistant.
 - De achtergrond is de hoes zelf, klein getekend, vervaagd en vergroot. Dat is veel lichter dan een groot vlak vervagen.
 - De tekst is altijd wit op een donkere versie van de hoes, ook in de lichte weergave.
 - Onderaan staan **Muziek**, **Wachtrij**, **Luidsprekers** en **Slaaptimer**, elk alleen als de speler het kan. De laatste drie komen op de plek van de hoes. Kijk je film of tv, dan blijven alleen de luidsprekers over: de rest, en ook het hartje, gaat over muziek.
@@ -293,7 +294,11 @@ Bij een onbekende of aangenomen stand (`assumed_state`, zoals bij 433 MHz) toont
 - Home Assistant meldt een gewijzigde wachtrij niet. We halen hem opnieuw op bij elk nummer en elke 15 seconden.
 - **Luidsprekers:** we tonen de spelers van dezelfde integratie. Home Assistant zegt niet wie bij wie past; lukt het niet, dan melden we dat. Verplaatsen kan alleen met Music Assistant.
 - **Slaaptimer:** van Music Assistant (vanaf 2027.1), en anders van Sonos zelf. Of er een timer loopt, meldt alleen Music Assistant, met twee sensoren die standaard uit staan. Zonder die melding zeggen we dat we het niet weten.
-- **Favoriet:** de knop van Music Assistant kan alleen toevoegen. Of een nummer favoriet is, vragen we aan de bibliotheek, want de wachtrij bewaart de stand van toen hij begon.
+- **Favoriet:** een tik op het hartje maakt het nummer favoriet, nog een tik haalt het weer weg.
+  - In Music Assistant heeft iedereen eigen favorieten. We lezen en wijzigen die van degene voor wie het nummer speelt, want daar hoort de muziekdienst bij. Is die niet bekend, dan die van degene die kijkt.
+  - Dit loopt via onze integratie (`music_library.py`, vraag `favorite`). Die kijkt alleen naar het nummer dat nu speelt. Een andere uitvoering van hetzelfde nummer telt niet mee.
+  - Namens iemand wijzigen kan vanaf Music Assistant 2.12. Een oudere server negeert namens wie we het vragen. Daar gebruiken we voor toevoegen de knop van Home Assistant, en kan weghalen niet.
+  - Na elke tik vragen we de stand opnieuw op. Het hartje toont wat Music Assistant meldt, niet waar je op tikte. Bij radio is de stand niet bekend.
 
 ### Muziekbibliotheek
 
@@ -301,7 +306,7 @@ Zoeken, bladeren en afspelen (`hass/music.js`, `components/Music/`, `pages/Music
 
 - **Welke speler:** heeft een speler een tweeling in Music Assistant, dan gebruiken we die, want daar zitten alle muziekdiensten in. We herkennen hem aan de kenmerken van het apparaat (serienummer, MAC-adres) en anders aan de naam (`twinOf`). Passen er meer, dan gokken we niet. Per tegel te kiezen bij **Meer** (`tile.music`). Een streamingkastje of tv telt niet mee, want bladeren toont daar apps.
 - **Music Assistant:** lijsten via `music_assistant.get_library` (per 50, tijdens het scrollen), zoeken via `music_assistant.search`, en de inhoud van een album via het gewone bladeren van Home Assistant. Velden die een oudere versie niet kent, sturen we niet mee.
-- **Muziekdiensten** (`hass/musicSources.js`, `music_library.py`): de acties van Home Assistant melden niet van welke dienst iets komt. Daarom vraagt onze integratie het aan de API van Music Assistant, met het adres en token van de Music Assistant-integratie. Alleen lezen, alleen vaste vragen, en altijd namens het account dat kijkt. Lukt dat niet, dan werkt alles via de acties zoals hierboven, zonder diensten.
+- **Muziekdiensten** (`hass/musicSources.js`, `music_library.py`): de acties van Home Assistant melden niet van welke dienst iets komt. Daarom vraagt onze integratie het aan de API van Music Assistant, met het adres en token van de Music Assistant-integratie. Alleen lezen (behalve het hartje, zie hierboven), alleen vaste vragen, en namens het account dat kijkt. Lukt dat niet, dan werkt alles via de acties zoals hierboven, zonder diensten.
   - De naam staat er alleen bij meer dan één dienst, met het icoon ervoor. Dat icoon komt van de Music Assistant-server (`providers/icon`) en gaat ongewijzigd in een `<img>`. In deze repo staan geen merklogo's, en het demohuis toont een gekleurde stip. De naam staat er altijd bij. De keuze geldt per apparaat.
   - **Afspelen via de gekozen dienst:** Music Assistant heeft daar geen veld voor. Een afspeellijst speelt altijd via zijn eigen dienst, maar bij een album of nummer kiest Music Assistant: eerst een dienst van degene voor wie het speelt, anders de beste kwaliteit. Ook het adres van een nummer dwingt niets af. Daarom spelen we af namens de eigenaar van de dienst (`username` bij `music_assistant.play_media`, `play_as` in `music_library.py`).
   - Mag de integratie de eigenaar niet zien (dienst alleen met bepaalde leden gedeeld), dan nemen we een gebruiker voor wie dit de enige muziekdienst is. Is die er niet, dan sturen we niet en gokken we niet.

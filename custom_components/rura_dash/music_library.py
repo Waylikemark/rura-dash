@@ -2,7 +2,8 @@
 
 The actions of Home Assistant do not say from which service something is, and cannot filter on it. The server of Music Assistant can: this asks it
 through its documented interface (POST /api, see /api-docs on the server). The address and the token are those of the Music Assistant integration
-and never go to the dashboard. The dashboard can only ask for what is in COMMANDS; everything is read only.
+and never go to the dashboard. The dashboard can only ask for what is in here. Everything is read only, except whether the song that plays now is
+a favorite.
 
 We ask on behalf of the account of Home Assistant that is looking, as the integration of Home Assistant does too. So who has made a service
 private in Music Assistant is the only one who sees it.
@@ -19,6 +20,7 @@ MAX_ITEMS = 100
 MAX_QUEUE = 500
 MAX_USERS = 20
 MAX_ICON = 100_000  # characters
+FAVORITE_FOR_USER = 145  # from this version of the interface (Music Assistant 2.12) a favorite can be set on behalf of someone
 
 
 def _text(value, limit=200):
@@ -196,17 +198,52 @@ async def _add_icons(call, sources):
     return [{**x, **({"icon": found[x["id"].partition("--")[0]]} if found[x["id"].partition("--")[0]] else {})} for x in sources]
 
 
+async def favorite(call, args, user_id):
+    """Return whether what plays is a favorite, and with "set" make it one or not: {"is": bool, "direct": bool}.
+
+    Every user of Music Assistant has favorites of his own. The one that counts is who the song plays for, as with the button of Music Assistant:
+    that is whose service it comes from. Only if nobody is known it is the one who is looking. direct: this server lets us set it. An older one
+    ignores on whose behalf we ask, so there we do not try.
+    """
+    uri, wanted = _text(args.get("uri"), 500), args.get("set")
+    if wanted not in (True, False, None):
+        raise ValueError("not a choice")
+    viewer = {"provider": "homeassistant", "user_id": user_id, "required": False}
+    now = (await call("player_queues/get", {"queue_id": _text(args.get("queue")), "user": viewer}) or {}).get("current_item") or {}
+    if (now.get("media_item") or {}).get("uri") != uri:
+        raise ValueError("something else plays now")
+    user = now.get("userid") or viewer
+
+    async def read():
+        item = await call("music/item_by_uri", {"uri": uri, "user": user}) or {}
+        return item, item.get("provider") == "library" and item.get("favorite") is True
+
+    item, is_favorite = await read()
+    direct = ((await call("info", {}) or {}).get("schema_version") or 0) >= FAVORITE_FOR_USER
+    if wanted is not None and wanted != is_favorite:
+        if not direct:
+            raise ValueError("this server cannot do that")
+        if wanted:
+            await call("music/favorites/add_item", {"item": uri, "user": user})
+        else:
+            await call("music/favorites/remove_item", {"media_type": item["media_type"], "library_item_id": item["item_id"], "user": user})
+        is_favorite = (await read())[1]
+    return {"is": is_favorite, "direct": direct}
+
+
 async def ask(session, server, token, get, args, user_id):
     """Ask the server and return the answer for the dashboard."""
     parts = urllib.parse.urlsplit(server)
     if parts.scheme not in ("http", "https") or not parts.netloc or not token:
         raise ValueError("no access to the server")
     base = server.rstrip("/")
-    name, data = command(get, args, user_id)
 
     async def call(name, data):
         return await _call(session, base, token, name, data)
 
+    if get == "favorite":
+        return await favorite(call, args, user_id)
+    name, data = command(get, args, user_id)
     result = answer(get, await call(name, data), base)
     if get == "sources" and len(result) > 1:
         return await _add_icons(call, await _add_play_as(call, result))

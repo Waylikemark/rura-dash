@@ -16,9 +16,9 @@ import { ServiceIcon } from "../Music/ServiceIcon.jsx";
 import { sourceName, useSources } from "../../hass/musicSources.js";
 import { useNavigate } from "../../hass/navigation.js";
 import { musicPath } from "../../pages/MusicPage.jsx";
-import { NEXT_REPEAT, clockText, isTvSound, isVideo, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
+import { NEXT_REPEAT, clockText, coverOf, isTvSound, isVideo, othersOf, playerCan, positionOf, stateWord, titleOf } from "../../hass/nowplaying.js";
 import { entityName, mediaCan, stepsVolume } from "../../hass/selectors.js";
-import { favoriteButtonOf, hostOf, isFavorite, makeFavorite, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../../hass/playerExtras.js";
+import { favoriteButtonOf, favoriteOf, hostOf, setFavorite, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../../hass/playerExtras.js";
 import { QueuePanel, SpeakersPanel, TimerPanel } from "./Panels.jsx";
 import { useQueue } from "./useQueue.js";
 import { useNow } from "../../hass/useNow.js";
@@ -61,39 +61,48 @@ function Volume({ e }) {
   return stepsVolume(e) ? <VolumeButtons e={e} /> : null;
 }
 
-// What plays now becomes a favorite. Filled only if Home Assistant says it is one; it cannot be undone from here.
-function Favorite({ host, button, now, say }) {
+// Makes what plays a favorite, or takes it back. Filled only if Music Assistant says it is one; until we know, it cannot be pressed.
+// queue: of useQueue. Without one we do not know what plays, but the button of Music Assistant does.
+function Favorite({ host, button, queue, say }) {
   const { hass } = useHass();
+  const { data } = queue;
+  const now = data?.now, uri = now?.uri ?? null;
+  const waits = queue.has && !data && !queue.failed;
   const [busy, setBusy] = useState(false);
-  const [is, setIs] = useState(false);
-  const alive = useRef(true);
+  const [known, setKnown] = useState({}); // { uri, is, direct }
+  const turn = useRef(0); // an answer that comes late does not replace a newer one
   const ask = async () => {
-    try {
-      const yes = Boolean(now) && (await isFavorite(hass, host, now));
-      if (alive.current) setIs(yes);
-    } catch (error) {
-      console.error("Asking for the favorites failed", error);
-    }
+    const mine = ++turn.current;
+    const answer = await favoriteOf(hass, host, data).catch((error) => (console.error("Asking for the favorites failed", error), { is: null, direct: false }));
+    if (mine === turn.current) setKnown({ uri, ...answer });
+    return answer;
   };
   useEffect(() => {
-    alive.current = true;
-    ask();
-    return () => void (alive.current = false);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!waits && !busy) ask();
+    return () => void turn.current++;
+  }, [now, waits]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = !waits && known.uri === uri;
+  const is = ready && known.is === true;
   const press = async () => {
+    if (is && !known.direct) return say("Weghalen kan vanaf Music Assistant 2.12", true);
+    turn.current++;
     setBusy(true);
     try {
-      await makeFavorite(hass, button);
-      say("Toegevoegd aan je favorieten");
-      await ask();
+      const answer = await setFavorite(hass, host, button, data, known.direct, !is);
+      setKnown({ uri, ...answer });
+      if (answer.is === is) say(is ? "Weghalen is niet gelukt" : "Music Assistant heeft het niet opgeslagen", true);
+      else say(is ? "Uit je favorieten gehaald" : "Toegevoegd aan je favorieten");
     } catch (error) {
-      console.error("Making a favorite failed", error);
-      say("Favoriet maken is niet gelukt", true);
+      console.error("Changing a favorite failed", error);
+      // Music Assistant keeps it first and then tells the service: that can go wrong halfway.
+      const after = await ask();
+      if (after.is === !is) say(is ? "Alleen weg in Music Assistant, niet bij de muziekdienst" : "Alleen opgeslagen in Music Assistant, niet bij de muziekdienst", true);
+      else say(is ? "Weghalen is niet gelukt" : "Favoriet maken is niet gelukt", true);
     }
     setBusy(false);
   };
-  const label = is ? "Staat in je favorieten" : "Favoriet maken";
-  return <button type="button" className={`player-heart ${is ? "is-on" : ""} ${busy ? "is-pending" : ""}`} aria-label={label} title={label} disabled={is || busy} onClick={press}><Heart size={24} weight={is ? "fill" : "bold"} /></button>;
+  const label = is ? "Uit favorieten halen" : "Favoriet maken";
+  return <button type="button" className={`player-heart ${is ? "is-on" : ""} ${busy || !ready ? "is-pending" : ""}`} aria-pressed={is} aria-label={label} title={label} disabled={busy || !ready} onClick={press}><Heart size={24} weight={is ? "fill" : "bold"} /></button>;
 }
 
 const REPEAT_TEXT = { off: "Herhalen: uit", all: "Herhalen: alles", one: "Herhalen: dit nummer" };
@@ -122,7 +131,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
     timer.current = setTimeout(() => setNotice(null), isProblem ? 5000 : 2500);
   };
   const a = e.attributes;
-  const title = titleOf(e);
+  const title = titleOf(e), cover = coverOf(e);
   // Watching something: then nothing here is about the music that this player could play too.
   const video = Boolean(title) && e.state !== "idle" && isVideo(hass, e);
   const can = playerCan(e);
@@ -149,7 +158,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
     <div className="detail" ref={root}>
       <div className="detail-backdrop" onClick={() => dismiss()} />
       <div ref={sheet} className={`detail-sheet player ${shown ? "has-panel" : ""}`} style={{ "--sheet-t": 1 }} role="dialog" aria-modal="true" aria-label={`Speler ${name}`} {...handlers}>
-        <div className="player-back" aria-hidden>{a.entity_picture && title && <img key={a.entity_picture} src={a.entity_picture} alt="" />}</div>
+        <div className="player-back" aria-hidden>{cover && title && <img key={cover} src={cover} alt="" />}</div>
         <span className="detail-grabber" aria-hidden />
         <div className="player-top">
           <GlassButton icon={CaretDown} label="Sluiten" onClick={() => dismiss()} />
@@ -167,7 +176,7 @@ function Large({ hass, detail, navigate, root, sheet, dismiss, handlers, e, tile
           <div className="player-title">
             {shown && title && <span className="playing-art"><Artwork e={e} /></span>}
             <div><h2>{title ?? (e.state === "playing" ? "Speelt" : "Er speelt niets")}</h2><p>{below}</p></div>
-            {heart && <Favorite key={queue.data?.now?.uri ?? title} host={host} button={heart} now={queue.data?.now} say={say} />}
+            {heart && <Favorite host={host} button={heart} queue={queue} say={say} />}
           </div>
           {title && !shown && <Progress key={`${title}|${a.media_duration}`} e={e} can={can} />}
           {!isTvSound(e) && <div className="player-buttons">

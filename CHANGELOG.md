@@ -16,6 +16,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Nieuwe achtergrond "Met de dag mee", die verkleurt van zonsopkomst tot nacht. Te kiezen bij Uiterlijk (#83).
 
 ### Verbeterd
+- Het hartje in de grote speler werkt nu ook andersom: tik nog een keer om een nummer uit je favorieten te halen. Hiervoor is Music Assistant 2.12 of nieuwer nodig (#93).
 - Een lamp dooft nu geleidelijk uit op de tegel. Eerst was het licht in één keer weg (#89).
 - Speelt er meer tegelijk, dan zie je dat meteen in de balk onderin: de hoes van de andere speler staat ernaast. Een tik wisselt ze om. Bij drie of meer opent een tik een lijst, waarin je elke speler los kunt pauzeren (#85).
 - Het detailblad van een mediaspeler is opgeruimd. Bovenaan staat wat er speelt, met de aan/uit-knop ernaast. Een tik daarop opent de grote speler. Bij muziek staan er nu ook knoppen voor vorige, pauze en volgende (#81).
@@ -25,6 +26,9 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Afstandsbediening: zachter en harder staan in dezelfde rij als Terug en Beginscherm. Het typveld verschijnt alleen als de Apple TV om tekst vraagt (#81).
 
 ### Opgelost
+- Het hartje was soms al gevuld terwijl alleen een andere uitvoering van het nummer favoriet was. Je kon er dan niet op tikken. Ook kijkt het nu naar de favorieten van degene voor wie de muziek speelt (#93).
+- Mislukt het hartje, dan zie je of het nummer nergens is opgeslagen of alleen niet bij de muziekdienst (#93).
+- Buitenshuis en via https had een speler van Music Assistant geen hoes in de balk en de grote speler (#93).
 - In de wachtrij van Music Assistant had alleen het eerstvolgende nummer een hoes. Nu staan ze er allemaal (#88).
 - Een raamsensor krijgt automatisch een raam als icoon in plaats van een deur (#87).
 - Een zelfgekozen icoon werkte niet op de tegel van een thermostaat (#86).
