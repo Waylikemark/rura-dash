@@ -76,11 +76,17 @@
 .player-panel button:active { opacity: 0.6; }
 .player-panel button:disabled { cursor: default; opacity: 1; }
 .player-panel em { flex: none; font-style: normal; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--label-2); }
-.player-queue li { display: flex; align-items: center; }
+.player-queue li { position: relative; display: flex; align-items: center; }
+.player-queue.is-sorting li { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* The row you drag follows your finger directly and floats above the rest. */
+.player-queue.is-sorting li.is-dragging { z-index: 1; margin: 0 -10px; padding: 0 10px; border-radius: 14px; background: rgb(70 72 84 / 0.96); box-shadow: 0 10px 30px rgb(0 0 0 / 0.4); transition: none; }
 .player-song { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 0; }
 .player-song .music-cover { flex: none; width: 44px; border-radius: 10px; }
 .player-song .music-text { flex: 1; min-width: 0; }
-.player .player-remove { flex: none; width: 44px; height: 44px; margin-right: -8px; padding: 0; display: grid; place-items: center; color: var(--label-2); }
+.player .player-remove, .player .player-grip { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; color: var(--label-2); }
+.player .player-queue li > button:last-child:not(.player-song) { margin-right: -10px; }
+.player .player-grip { cursor: grab; touch-action: none; }
+.player .player-grip:active { cursor: grabbing; opacity: 1; color: #fff; }
 .player-speakers li { padding: 2px 0 10px; }
 .player-speakers li + li { border-top: 0.5px solid var(--label-3); }
 .player-check { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 0; font-size: 17px; }
