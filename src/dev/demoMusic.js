@@ -57,6 +57,14 @@ function favorite({ uri, set }) {
   if (set != null) set ? favorites.add(uri) : favorites.delete(uri);
   return { is: favorites.has(uri), direct: true };
 }
+// The next song is already on the speaker, as with the real thing: that one cannot change.
+export function moveInQueue({ how, item, after }) {
+  const at = queue.findIndex((x) => x.queue_item_id === item);
+  if (at < 2) return { locked: true };
+  const [song] = queue.splice(at, 1);
+  if (how === "move") queue.splice(after ? queue.findIndex((x) => x.queue_item_id === after) + 1 : 2, 0, song);
+  return { locked: false };
+}
 export function changeQueue(service, itemId) {
   const at = queue.findIndex((x) => x.queue_item_id === itemId);
   if (at < 0) return null;

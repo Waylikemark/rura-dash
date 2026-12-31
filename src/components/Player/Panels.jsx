@@ -1,55 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, X } from "@phosphor-icons/react";
+import { ArrowRight, Check } from "@phosphor-icons/react";
 import LevelSlider from "../controls/LevelSlider/LevelSlider.jsx";
-import Cover from "../Music/Cover.jsx";
 import { useHass } from "../../hass/HassContext.jsx";
 import { setVolume } from "../../hass/actions.js";
-import { clockText } from "../../hass/nowplaying.js";
-import { TIMER_MINUTES, canChangeQueue, canStopAfterSong, changeQueue, hasVolume, joinSpeaker, leaderCanLeave, leaveGroup, moveMusic, setTimer, speakersOf, targetsOf, timerOf } from "../../hass/playerExtras.js";
+import { TIMER_MINUTES, canStopAfterSong, hasVolume, joinSpeaker, leaderCanLeave, leaveGroup, moveMusic, setTimer, speakersOf, targetsOf, timerOf } from "../../hass/playerExtras.js";
 import { entityName } from "../../hass/selectors.js";
 
 const time = (d) => d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-
-// What comes next. Tap a song to jump to it, the cross takes it out.
-export function QueuePanel({ host, queue, say }) {
-  const { hass } = useHass();
-  const [busy, setBusy] = useState(null);
-  const { data, failed, reload, more } = queue;
-  const can = canChangeQueue(hass, host);
-  const change = async (item, how) => {
-    if (busy) return;
-    setBusy(item.key);
-    try {
-      await changeQueue(hass, host, item, how);
-    } catch (error) {
-      console.error("Changing the queue failed", item, error);
-      say(how === "play" ? "Afspelen is niet gelukt" : "Weghalen is niet gelukt", true);
-    }
-    await reload();
-    setBusy(null);
-  };
-  if (failed) return <div className="player-empty" role="alert"><p>De wachtrij kan nu niet opgehaald worden.</p><button type="button" onClick={reload}>Opnieuw proberen</button></div>;
-  if (!data) return <p className="player-empty" role="status">Laden…</p>;
-  return (
-    <>
-      <h3>{data.loose ? "In de wachtrij" : "Hierna"}</h3>
-      {!data.items.length && <p className="player-empty">Hierna staat er niets in de wachtrij.</p>}
-      <ul className="player-queue">
-        {data.items.map((x) => (
-          <li key={x.key} className={busy === x.key ? "is-pending" : ""}>
-            <button type="button" className="player-song" disabled={!can.play} aria-label={`${x.title} afspelen`} onClick={() => change(x, "play")}>
-              <Cover player={host} item={x} />
-              <span className="music-text"><b>{x.title}</b>{x.artist && <small>{x.artist}</small>}</span>
-              {x.seconds > 0 && <em>{clockText(x.seconds)}</em>}
-            </button>
-            {can.remove && <button type="button" className="player-remove" aria-label={`${x.title} uit de wachtrij halen`} title="Weghalen" onClick={() => change(x, "remove")}><X size={16} weight="bold" /></button>}
-          </li>
-        ))}
-      </ul>
-      {data.total > data.items.length && data.items.length > 1 && <button type="button" className="player-wide" onClick={more}>Meer tonen</button>}
-    </>
-  );
-}
 
 // Which speakers play along, how loud each of them is, and moving the music. A tick is what Home Assistant reports; until then it is pending.
 const JOIN_MS = 15_000;

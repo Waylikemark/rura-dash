@@ -1,6 +1,6 @@
 // The queue, speakers that play along, the sleep timer and favorites: of which player they are, and what Home Assistant gets.
 import { describe, expect, it, vi } from "vitest";
-import { changeQueue, favoriteButtonOf, favoriteOf, hasQueue, hostOf, joinSpeaker, leaderCanLeave, queueOf, setFavorite, setTimer, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../src/hass/playerExtras.js";
+import { canChangeQueue, changeQueue, favoriteButtonOf, favoriteOf, hasQueue, hostOf, joinSpeaker, leaderCanLeave, queueOf, setFavorite, setTimer, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../src/hass/playerExtras.js";
 
 const GROUPING = 524288;
 const player = (name, platform, state = "idle", attributes = {}) => ({ entity_id: `media_player.${name}`, platform, device: `${platform}_${name}`, state, attributes: { friendly_name: name, supported_features: GROUPING | 4, ...attributes } });
@@ -54,7 +54,7 @@ describe("the queue", () => {
     const q = await queueOf(hass, sonos);
     expect(q.items.map((x) => x.title)).toEqual(["c", "d"]);
     expect(q).toMatchObject({ total: 2, loose: false, now: null });
-    await changeQueue(hass, sonos, q.items[0], "play");
+    await changeQueue(hass, sonos, q, q.items[0], "play");
     expect(hass.callService).toHaveBeenCalledWith("sonos", "play_queue", { entity_id: "media_player.s", queue_position: 2 });
   });
   it("of Sonos is not what comes next while the radio plays", async () => {
@@ -68,7 +68,7 @@ describe("the queue", () => {
     const hass = home([sonos], { answers: () => ({ "media_player.s": list }) });
     const q = await queueOf(hass, sonos);
     list = songs.slice(1);
-    await expect(changeQueue(hass, sonos, q.items[0], "remove")).rejects.toThrow();
+    await expect(changeQueue(hass, sonos, q, q.items[0], "remove")).rejects.toThrow();
     expect(hass.callService).not.toHaveBeenCalled();
   });
   const mass = player("m", "music_assistant", "playing", { active_queue: "q" });
@@ -80,8 +80,26 @@ describe("the queue", () => {
     const q = await queueOf(hass, member);
     expect(q.items.map((x) => x.title)).toEqual(["b", "c"]);
     expect(q).toMatchObject({ total: 2, now: { name: "a" } });
-    await changeQueue(hass, member, q.items[1], "remove");
+    await changeQueue(hass, member, q, q.items[1], "remove");
     expect(hass.callService).toHaveBeenCalledWith("music_assistant", "remove_queue_item", { entity_id: "media_player.m", queue_item_id: "c" });
+  });
+  it("is changed through our own integration, also with a Home Assistant that cannot do it", async () => {
+    const hass = home([mass], { services: { music_assistant: { get_queue: { fields: { limit: {} } } } } });
+    const own = vi.fn(async () => ({ locked: false }));
+    hass.callWS = vi.fn(async (msg) => (msg.type === "config/entity_registry/get" ? { config_entry_id: "ma" } : own(msg)));
+    const data = { queue: "q1" };
+    expect(canChangeQueue(hass, mass, data)).toEqual({ play: true, remove: true, move: true });
+    expect(canChangeQueue(hass, mass, undefined)).toEqual({ play: false, remove: false, move: false });
+    await changeQueue(hass, mass, data, { key: "c" }, "move", { key: "a" });
+    expect(own.mock.calls[0][0]).toMatchObject({ get: "change_queue", args: { queue: "q1", how: "move", item: "c", after: "a" } });
+    own.mockResolvedValue({ locked: true });
+    await expect(changeQueue(hass, mass, data, { key: "c" }, "remove")).rejects.toMatchObject({ locked: true });
+    own.mockRejectedValue(new Error("no"));
+    await expect(changeQueue(hass, mass, data, { key: "c" }, "move")).rejects.toThrow("no");
+    expect(hass.callService).not.toHaveBeenCalled();
+  });
+  it("of Sonos itself: songs can go, but not move", () => {
+    expect(canChangeQueue(home([sonos]), sonos, {})).toEqual({ play: true, remove: true, move: false });
   });
   it("of an older Home Assistant only has the next song", async () => {
     const hass = home([mass], { services: { music_assistant: { get_queue: { fields: {} } } }, answers: () => ({ "media_player.m": { items: 9, current_index: 0, next_item: item("b") } }) });

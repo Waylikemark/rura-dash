@@ -3,7 +3,7 @@
 The actions of Home Assistant do not say from which service something is, and cannot filter on it. The server of Music Assistant can: this asks it
 through its documented interface (POST /api, see /api-docs on the server). The address and the token are those of the Music Assistant integration
 and never go to the dashboard. The dashboard can only ask for what is in here. Everything is read only, except whether the song that plays now is
-a favorite.
+a favorite, and the order of the queue.
 
 We ask on behalf of the account of Home Assistant that is looking, as the integration of Home Assistant does too. So who has made a service
 private in Music Assistant is the only one who sees it.
@@ -231,6 +231,44 @@ async def favorite(call, args, user_id):
     return {"is": is_favorite, "direct": direct}
 
 
+async def change_queue(call, args, user_id):
+    """Play, remove or move a song of the queue. Returns {"locked": True} if the speaker already has the song, so that it can no longer change.
+
+    move: right after the song "after", or as far to the front as possible without it. The dashboard names songs and no places, because the queue
+    can have changed in the meantime. The server checks whether this account may use the speaker.
+    """
+    how, item, after = args.get("how"), _text(args.get("item")), args.get("after")
+    where = {"queue_id": _text(args.get("queue")), "user": {"provider": "homeassistant", "user_id": user_id, "required": False}}
+    if how == "play":
+        await call("player_queues/play_index", {**where, "index": item})
+        return {"locked": False}
+    if how not in ("remove", "move"):
+        raise ValueError("unknown change")
+    now = await call("player_queues/get", where) or {}
+    start = now.get("current_index") or 0
+    ids = [x.get("queue_item_id") for x in await call("player_queues/items", {**where, "limit": MAX_QUEUE, "offset": start}) or []]
+    if item not in ids or (after is not None and after not in ids):
+        raise ValueError("the queue changed")
+    at = ids.index(item)
+    if how == "remove":
+        name, data = "player_queues/delete_item", {"item_id_or_index": item}
+    else:
+        shift = 0  # for the server this is: to the front
+        if after is not None:
+            new = ids.index(after)
+            shift = (new if new > at else new + 1) - at
+            if shift == 0:
+                return {"locked": False}
+        name, data = "player_queues/move_item", {"queue_item_id": item, "pos_shift": shift}
+    try:
+        await call(name, {**where, **data})
+    except ValueError:
+        if start + at <= (now.get("index_in_buffer") or 0):
+            return {"locked": True}
+        raise
+    return {"locked": False}
+
+
 async def ask(session, server, token, get, args, user_id):
     """Ask the server and return the answer for the dashboard."""
     parts = urllib.parse.urlsplit(server)
@@ -243,6 +281,8 @@ async def ask(session, server, token, get, args, user_id):
 
     if get == "favorite":
         return await favorite(call, args, user_id)
+    if get == "change_queue":
+        return await change_queue(call, args, user_id)
     name, data = command(get, args, user_id)
     result = answer(get, await call(name, data), base)
     if get == "sources" and len(result) > 1:

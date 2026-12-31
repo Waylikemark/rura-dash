@@ -102,18 +102,31 @@ export async function startedFrom(hass, e, { tries = 6, wait = 1200 } = {}) {
   return null;
 }
 
-export const canChangeQueue = (hass, host) => {
+// data: of queueOf. With Music Assistant our own integration can do it all; Home Assistant itself can play and remove from 2027.1. Sonos can not
+// move a song through Home Assistant.
+const QUEUE_ACTION = { music_assistant: { play: "play_queue_item", remove: "remove_queue_item" }, sonos: { play: "play_queue", remove: "remove_from_queue" } };
+export const canChangeQueue = (hass, host, data) => {
   const mass = isMusicAssistant(hass, host);
-  return { play: Boolean(mass ? serviceOf(hass, "music_assistant", "play_queue_item") : serviceOf(hass, "sonos", "play_queue")), remove: Boolean(mass ? serviceOf(hass, "music_assistant", "remove_queue_item") : serviceOf(hass, "sonos", "remove_from_queue")) };
+  const can = (how) => Boolean((mass && data?.queue) || serviceOf(hass, mass ? "music_assistant" : "sonos", QUEUE_ACTION[mass ? "music_assistant" : "sonos"][how]));
+  return { play: can("play"), remove: can("remove"), move: Boolean(mass && data?.queue) };
 };
-// how: "play" or "remove". Sonos only knows a place in the queue. If the queue changed in the meantime there is something else at that place,
-// so we look first. Rejects if it is no longer there.
-export async function changeQueue(hass, host, item, how) {
+// how: "play", "remove" or "move" (then after: the item it comes behind, null for the front). Sonos only knows a place in the queue. If the queue
+// changed in the meantime there is something else at that place, so we look first. Rejects if it did not work; error.locked: the speaker already
+// has this song.
+export async function changeQueue(hass, host, data, item, how, after = null) {
   const entity_id = leaderOf(hass, host).entity_id;
-  if (isMusicAssistant(hass, host)) return hass.callService("music_assistant", how === "play" ? "play_queue_item" : "remove_queue_item", { entity_id, queue_item_id: item.key });
+  if (isMusicAssistant(hass, host)) {
+    const service = QUEUE_ACTION.music_assistant[how];
+    const answer = await askMusic(hass, entity_id, "change_queue", { queue: data.queue, how, item: item.key, after: after?.key ?? null }).catch((error) => {
+      if (!service || !serviceOf(hass, "music_assistant", service)) throw error;
+      return hass.callService("music_assistant", service, { entity_id, queue_item_id: item.key });
+    });
+    if (answer?.locked) throw Object.assign(new Error("the speaker already has this song"), { locked: true });
+    return;
+  }
   const all = (await respond(hass, "sonos", "get_queue", { entity_id }))?.[entity_id] ?? [];
   if (all[item.index]?.media_content_id !== item.id) throw new Error("the queue changed");
-  return hass.callService("sonos", how === "play" ? "play_queue" : "remove_from_queue", { entity_id, queue_position: item.index });
+  await hass.callService("sonos", QUEUE_ACTION.sonos[how], { entity_id, queue_position: item.index });
 }
 
 // ---- Speakers ----

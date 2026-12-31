@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components/rura_dash"))
-from music_library import _add_icons, answer, command, favorite, icon, owners, play_as, slim  # noqa: E402
+from music_library import _add_icons, answer, change_queue, command, favorite, icon, owners, play_as, slim  # noqa: E402
 
 BASE = "http://music.example:8095"
 
@@ -93,6 +93,59 @@ class FavoriteTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=args):
                 self.ask(self.server(), **args)
         self.assertFalse([x for x in self.calls if "favorites" in x[0]])
+
+
+class QueueTest(unittest.TestCase):
+    """A small server that moves and removes as Music Assistant does: "a" was played, "b" plays, "c" is already on the speaker."""
+
+    def server(self, held=2):
+        self.queue, self.calls = list("abcdefg"), []
+
+        async def call(name, data):
+            self.calls.append(name)
+            self.assertEqual((data["queue_id"], data["user"]["user_id"]), ("q", "me"))
+            if name == "player_queues/get":
+                return {"current_index": 1, "index_in_buffer": held}
+            if name == "player_queues/items":
+                return [{"queue_item_id": x} for x in self.queue[data["offset"] :]]
+            if name == "player_queues/play_index":
+                return None
+            at = self.queue.index(data.get("queue_item_id") or data["item_id_or_index"])
+            if at <= held:
+                raise ValueError("the server answered 500")
+            if name == "player_queues/delete_item":
+                self.queue.pop(at)
+                return None
+            new = held + 1 if data["pos_shift"] == 0 else at + data["pos_shift"]
+            if held < new <= len(self.queue):
+                self.queue.insert(new, self.queue.pop(at))
+            return None
+
+        return call
+
+    def change(self, call, **args):
+        locked = asyncio.run(change_queue(call, {"queue": "q", **args}, "me"))["locked"]
+        return "locked" if locked else "".join(self.queue)
+
+    def test_moves_behind_a_song(self):
+        for item, after, expected in (("d", "f", "abcefdg"), ("g", "d", "abcdgef"), ("d", "g", "abcefgd"), ("g", "c", "abcgdef"), ("e", "d", "abcdefg"), ("f", None, "abcfdeg")):
+            self.assertEqual(self.change(self.server(), how="move", item=item, after=after), expected, (item, after))
+
+    def test_removes_and_plays(self):
+        self.assertEqual(self.change(self.server(), how="remove", item="e"), "abcdfg")
+        self.assertEqual(self.change(self.server(), how="play", item="e"), "abcdefg")
+        self.assertEqual(self.calls, ["player_queues/play_index"])
+
+    def test_the_speaker_already_has_it(self):
+        self.assertEqual(self.change(self.server(), how="move", item="c", after="e"), "locked")
+        self.assertEqual(self.change(self.server(), how="remove", item="c"), "locked")
+        self.assertEqual(self.change(self.server(held=1), how="remove", item="c"), "abdefg")
+
+    def test_refuses_the_rest(self):
+        for args in ({"how": "clear", "item": "d"}, {"how": "move", "item": "x"}, {"how": "move", "item": "d", "after": "a"}, {"how": "remove", "item": 3}, {"how": "remove"}):
+            with self.assertRaises(ValueError, msg=args):
+                self.change(self.server(), **args)
+            self.assertEqual("".join(self.queue), "abcdefg")
 
 
 class AnswerTest(unittest.TestCase):

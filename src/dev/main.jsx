@@ -1,5 +1,5 @@
 import { forecast } from "./demoWeather.js";
-import { changeQueue, makeFavorite, musicLibrary, browseMusic, musicService, songOf } from "./demoMusic.js";
+import { changeQueue, makeFavorite, moveInQueue, musicLibrary, browseMusic, musicService, songOf } from "./demoMusic.js";
 import "../panel.jsx";
 import { hsColor } from "../hass/selectors.js";
 import * as demo from "./demoHome.js";
@@ -387,6 +387,11 @@ function callWS(msg) {
   if (msg.type === "frontend/get_system_data") return OLD ? tooOld() : Promise.resolve({ value: systemStore[msg.key] ?? null });
   if (msg.type === "logbook/get_events") return logbook(msg);
   if (msg.type === "call_service" && msg.domain === "music_assistant") return Promise.resolve({ response: musicService(msg.service, msg.service_data) });
+  if (msg.type === "rura_dash/music_library" && msg.get === "change_queue" && !QUERY.has("nosources")) {
+    const { how, item } = msg.args;
+    if (how !== "play") return new Promise((r) => setTimeout(() => r(moveInQueue(msg.args)), 300));
+    return callService("music_assistant", "play_queue_item", { entity_id: Object.values(states).find((e) => e.attributes.active_queue)?.entity_id, queue_item_id: item }).then(() => ({ locked: false }));
+  }
   if (msg.type === "rura_dash/music_library") return QUERY.has("nosources") ? Promise.reject({ code: "unknown_command" }) : new Promise((r) => setTimeout(() => r(musicLibrary(msg.get, msg.args)), 120));
   if (msg.type === "media_player/browse_media") return Promise.resolve(browseMusic(msg.media_content_id));
   if (msg.type === "config/entity_registry/get") return Promise.resolve({ entity_id: msg.entity_id, config_entry_id: "demo_entry", options: registryOptions?.[msg.entity_id] ?? {} });

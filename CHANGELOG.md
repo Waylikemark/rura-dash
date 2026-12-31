@@ -16,6 +16,7 @@ De nieuwste versie staat bovenaan. Het nummer tussen haakjes verwijst naar de pu
 - Nieuwe achtergrond "Met de dag mee", die verkleurt van zonsopkomst tot nacht. Te kiezen bij Uiterlijk (#83).
 
 ### Verbeterd
+- De wachtrij van Music Assistant is aan te passen: versleep een nummer met de greep, haal het weg met het kruisje of tik erop om het meteen af te spelen. Bij de wachtrij van Sonos zelf kun je nummers weghalen, maar niet verplaatsen (#94).
 - Het hartje in de grote speler werkt nu ook andersom: tik nog een keer om een nummer uit je favorieten te halen. Hiervoor is Music Assistant 2.12 of nieuwer nodig (#93).
 - Een lamp dooft nu geleidelijk uit op de tegel. Eerst was het licht in één keer weg (#89).
 - Speelt er meer tegelijk, dan zie je dat meteen in de balk onderin: de hoes van de andere speler staat ernaast. Een tik wisselt ze om. Bij drie of meer opent een tik een lijst, waarin je elke speler los kunt pauzeren (#85).
