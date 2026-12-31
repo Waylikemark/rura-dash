@@ -30,6 +30,7 @@ const sourcesIn = (x) => {
 };
 export function musicLibrary(get, args) {
   if (get === "sources") return SOURCES;
+  if (get === "favorite") return favorite(args);
   if (get === "covers") return Object.fromEntries(queue.slice(args.offset, args.offset + args.limit).map((x) => [x.queue_item_id, x.media_item.image]));
   const at = (list) => list.map((x) => ({ ...x, sources: sourcesIn(x) })).filter((x) => !args.source || x.sources.includes(args.source));
   if (get === "library") return at(LIBRARY[args.kind].filter((x) => has(x, args.search) && (!args.favorite || favorites.has(x.uri)))).slice(args.offset, args.offset + args.limit);
@@ -52,6 +53,10 @@ const has = (x, text) => `${x.name} ${x.artists?.[0]?.name ?? ""}`.toLowerCase()
 let queue = LIBRARY.track.slice(0, 14).map((media_item, i) => ({ queue_item_id: `demo${i}`, name: media_item.name, duration: 180 + ((i * 37) % 90), media_item }));
 const favorites = new Set();
 export const makeFavorite = () => void favorites.add(queue[0].media_item.uri);
+function favorite({ uri, set }) {
+  if (set != null) set ? favorites.add(uri) : favorites.delete(uri);
+  return { is: favorites.has(uri), direct: true };
+}
 export function changeQueue(service, itemId) {
   const at = queue.findIndex((x) => x.queue_item_id === itemId);
   if (at < 0) return null;

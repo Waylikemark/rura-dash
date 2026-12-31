@@ -26,6 +26,10 @@ export const TV_SOUND = "Geluid van de tv";
 export const fillsPlayer = (e) => Boolean(e.attributes.media_title) && !isTvSound(e);
 export const titleOf = (e) => (isTvSound(e) ? TV_SOUND : e.attributes.media_title);
 
+// The cover. entity_picture can be an address on the server of Music Assistant inside your house: Home Assistant thinks everyone can get that,
+// but a page with https or a phone away from home cannot. entity_picture_local is the same cover through Home Assistant itself.
+export const coverOf = (e) => e.attributes.entity_picture_local ?? e.attributes.entity_picture;
+
 const plays = (e) => ["playing", "buffering"].includes(e.state);
 const lingers = (e, now) => ["paused", "idle", "on"].includes(e.state) && Boolean(e.attributes.media_title) && now - Date.parse(e.last_changed) < LINGER_MS;
 

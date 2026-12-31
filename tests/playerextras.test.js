@@ -1,6 +1,6 @@
 // The queue, speakers that play along, the sleep timer and favorites: of which player they are, and what Home Assistant gets.
 import { describe, expect, it, vi } from "vitest";
-import { changeQueue, favoriteButtonOf, hasQueue, hostOf, isFavorite, joinSpeaker, leaderCanLeave, queueOf, setTimer, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../src/hass/playerExtras.js";
+import { changeQueue, favoriteButtonOf, favoriteOf, hasQueue, hostOf, joinSpeaker, leaderCanLeave, queueOf, setFavorite, setTimer, speakersOf, targetsOf, timerOf, timerPlayerOf } from "../src/hass/playerExtras.js";
 
 const GROUPING = 524288;
 const player = (name, platform, state = "idle", attributes = {}) => ({ entity_id: `media_player.${name}`, platform, device: `${platform}_${name}`, state, attributes: { friendly_name: name, supported_features: GROUPING | 4, ...attributes } });
@@ -174,14 +174,45 @@ describe("the sleep timer and favorites", () => {
     expect(timerPlayerOf(hass, both[1])).toBe(both[0]);
     expect(timerPlayerOf(home([both[1]], { services: { music_assistant: older } }), both[1])).toBe(null);
   });
-  it("asks the library what is a favorite, not the queue", async () => {
-    const track = (uri, name, by) => ({ uri, name, media_type: "track", artists: [{ name: by }] });
-    const hass = home([m], { answers: () => ({ items: [track("library://track/4", "Tide", "Lumen")] }) });
+  const track = (uri, name, by, version = "") => ({ uri, name, version, media_type: "track", artists: [{ name: by }] });
+  const withOwn = (hass, own) => {
     const ws = hass.callWS;
-    hass.callWS = vi.fn(async (msg) => (msg.type === "config/entity_registry/get" ? { config_entry_id: "x" } : ws(msg)));
-    expect(await isFavorite(hass, m, track("apple_music://track/9", "Tide", "Lumen"))).toBe(true);
-    expect(await isFavorite(hass, m, track("library://track/4", "Tide", "Other"))).toBe(true);
-    expect(await isFavorite(hass, m, track("apple_music://track/9", "Tide", "Other"))).toBe(false);
+    hass.callWS = vi.fn(async (msg) => (msg.type === "config/entity_registry/get" ? { config_entry_id: "x" } : msg.type === "rura_dash/music_library" ? own(msg) : ws(msg)));
+    return hass;
+  };
+  it("asks our own integration whether what plays is a favorite, and changes it there", async () => {
+    let is = false;
+    const own = vi.fn(async ({ get, args }) => {
+      if (get !== "favorite") throw new Error("no");
+      if (args.set != null) is = args.set;
+      return { is, direct: true };
+    });
+    const hass = withOwn(home([m]), own);
+    const data = { queue: "q", now: track("library://track/4", "Tide", "Lumen") };
+    expect(await favoriteOf(hass, m, data)).toEqual({ is: false, direct: true });
+    expect(await setFavorite(hass, m, {}, data, true, true)).toEqual({ is: true, direct: true });
+    expect(await setFavorite(hass, m, {}, data, true, false)).toEqual({ is: false, direct: true });
+    expect(own.mock.calls.at(-1)[0]).toMatchObject({ config_entry_id: "ma", args: { queue: "q", uri: "library://track/4", set: false } });
+    expect(hass.callService).not.toHaveBeenCalled();
+  });
+  it("without it: asks the library, where another version of the song does not count", async () => {
+    const hass = withOwn(home([m], { answers: () => ({ items: [track("library://track/4", "Tide", "Lumen")] }) }), async () => Promise.reject(new Error("unknown_command")));
+    const is = async (now) => (await favoriteOf(hass, m, { queue: "q", now })).is;
+    expect(await is(track("apple_music://track/9", "Tide", "Lumen"))).toBe(true);
+    expect(await is(track("library://track/4", "Tide", "Other"))).toBe(true);
+    expect(await is(track("apple_music://track/9", "Tide", "Other"))).toBe(false);
+    expect(await is(track("apple_music://track/8", "Tide", "Lumen", "2023 Remaster"))).toBe(false);
+  });
+  it("an older server: the button adds, taking back is not possible", async () => {
+    const hass = withOwn(home([m]), async () => ({ is: true, direct: false }));
+    const data = { queue: "q", now: track("library://track/4", "Tide", "Lumen") };
+    expect(await setFavorite(hass, m, { entity_id: "button.x" }, data, false, true)).toEqual({ is: true, direct: false });
+    expect(hass.callService).toHaveBeenCalledWith("button", "press", { entity_id: "button.x" });
+    await expect(setFavorite(hass, m, { entity_id: "button.x" }, data, false, false)).rejects.toThrow();
+  });
+  it("does not know which song the radio plays", async () => {
+    expect(await favoriteOf(home([m]), m, { queue: "q", now: { media_type: "radio", uri: "r" } })).toEqual({ is: null, direct: false });
+    expect(await favoriteOf(home([m]), m, undefined)).toEqual({ is: null, direct: false });
   });
   it("finds the favorite button of the same device", () => {
     const button = { entity_id: "button.x", key: "favorite_now_playing", platform: "music_assistant", device: m.device, state: "unknown", attributes: {} };

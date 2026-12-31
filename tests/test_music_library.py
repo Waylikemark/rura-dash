@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components/rura_dash"))
-from music_library import _add_icons, answer, command, icon, owners, play_as, slim  # noqa: E402
+from music_library import _add_icons, answer, command, favorite, icon, owners, play_as, slim  # noqa: E402
 
 BASE = "http://music.example:8095"
 
@@ -41,6 +41,58 @@ class CommandTest(unittest.TestCase):
         for get, args in (("config/providers", {}), ("library", {"kind": "../config"}), ("library", {}), ("library", {"kind": "album", "limit": -1}), ("search", {"text": ""}), ("search", {"text": 3}), ("artist", {"uri": "library://album/1"}), ("tracks", {"uri": "library://artist/1"}), ("tracks", {"uri": "library://album/"}), ("tracks", {}), ("library", {"kind": "album", "source": ["a"]})):
             with self.assertRaises(ValueError, msg=(get, args)):
                 command(get, args, "me")
+
+
+class FavoriteTest(unittest.TestCase):
+    """A small server with favorites for each user, as Music Assistant keeps them."""
+
+    URI = "apple_music://track/9"
+
+    def server(self, schema=145, owner="u1", plays=URI):
+        self.likes, self.calls = {"u2": True}, []
+
+        async def call(name, data):
+            self.calls.append((name, data))
+            user = data.get("user") if isinstance(data.get("user"), str) else "viewer"
+            if name == "player_queues/get":
+                return {"current_item": {"userid": owner, "media_item": {"uri": plays}}}
+            if name == "info":
+                return {"schema_version": schema}
+            if name == "music/item_by_uri":
+                return {"provider": "library", "item_id": "4", "media_type": "track", "favorite": self.likes.get(user)}
+            self.likes[user] = True if name.endswith("add_item") else None
+            return None
+
+        return call
+
+    def ask(self, call, **args):
+        return asyncio.run(favorite(call, {"queue": "q", "uri": self.URI, **args}, "me"))
+
+    def test_belongs_to_who_it_plays_for(self):
+        call = self.server()
+        self.assertEqual(self.ask(call), {"is": False, "direct": True})
+        self.assertEqual(self.ask(call, set=True), {"is": True, "direct": True})
+        self.assertEqual(self.likes, {"u1": True, "u2": True})
+        self.assertEqual(self.ask(call, set=False), {"is": False, "direct": True})
+        self.assertEqual(self.calls[-2], ("music/favorites/remove_item", {"media_type": "track", "library_item_id": "4", "user": "u1"}))
+        self.assertEqual(self.likes["u2"], True)
+
+    def test_nobody_known_then_who_is_looking(self):
+        self.ask(self.server(owner=None), set=True)
+        self.assertTrue(self.likes["viewer"])
+
+    def test_an_older_server_is_only_read(self):
+        call = self.server(schema=133, owner="u2")
+        self.assertEqual(self.ask(call), {"is": True, "direct": False})
+        with self.assertRaises(ValueError):
+            self.ask(call, set=False)
+        self.assertFalse([x for x in self.calls if "favorites" in x[0]])
+
+    def test_only_what_plays_now(self):
+        for args in ({"uri": "other://track/1", "set": True}, {"set": "yes"}, {"uri": ""}, {"queue": None}):
+            with self.assertRaises(ValueError, msg=args):
+                self.ask(self.server(), **args)
+        self.assertFalse([x for x in self.calls if "favorites" in x[0]])
 
 
 class AnswerTest(unittest.TestCase):
